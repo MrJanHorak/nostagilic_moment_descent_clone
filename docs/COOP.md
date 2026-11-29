@@ -119,6 +119,7 @@ The host can share the invite link from the waiting room and see each pilot join
 
 - Shot-opened door progress and reactor health are sent by the server, including to late joiners.
 - The exploration map on each screen shows only that pilot's discoveries.
+- After the final mission (Core of the Matter) the team sees the epilogue, and the room waits 45 s instead of 10 s before restarting. The miners count is the pilot's own best campaign runs plus this team run.
 - Story radio follows each screen's pilot; recovered logs and miners are synchronized from the server.
 - Lag compensation for hits was added on November 25 (see below).
 

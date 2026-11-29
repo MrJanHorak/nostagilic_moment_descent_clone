@@ -6,6 +6,8 @@ import { MAX_COOP_PLAYERS, MAX_PLAYERS, MIN_FIRE_INTERVAL_MS, TICK_RATE, packQua
 
 /** Seconds between the end of a match and the automatic rematch. */
 export const REMATCH_DELAY_MS = 10000;
+/** After a co-op mission that ends on a choice, time to read the epilogue. */
+export const EPILOGUE_DELAY_MS = 45000;
 const STEP = 1 / TICK_RATE;
 /** Expensive perception and route decisions run at 10 Hz; flight still runs at 60 Hz. */
 const BOT_DECISION_STEPS = 6;
@@ -172,10 +174,17 @@ export default class MatchRoom {
       this.overTick = this.tick;
       this.events.push(this.mode === 'coop' ? { t: 'mission-over', result: game.session.phase === 'completed' ? 'extracted' : 'failed' }
         : { t: 'match-over', winner: this.match?.winnerId ?? null });
-    } else if (this.overTick !== null && game.session.phase !== 'playing' && (this.tick - this.overTick) * STEP * 1000 >= REMATCH_DELAY_MS) {
+    } else if (this.overTick !== null && game.session.phase !== 'playing' && (this.tick - this.overTick) * STEP * 1000 >= this.rematchDelayMs()) {
       this.start(Math.floor(this.random() * 4294967296));
     }
     this.tick++;
+  }
+
+  /** How long the result stays up before the next round: longer after a co-op
+   * extraction from a mission with a final choice, so teams can read the epilogue. */
+  rematchDelayMs() {
+    const game = this.game, interaction = game.levelManager?.interaction;
+    return this.mode === 'coop' && game.session.phase === 'completed' && interaction?.chosenId && interaction.choiceIds?.length ? EPILOGUE_DELAY_MS : REMATCH_DELAY_MS;
   }
 
   /** A pilot's quick-chat or ping, to relay to the room; null when they signal too fast.
@@ -256,7 +265,7 @@ export default class MatchRoom {
       coop: this.coopState(forId),
       match: match ? { over: match.over, winner: match.winnerId, fragLimit: match.rules.fragLimit, timeLeftMs: Math.max(0, match.rules.timeLimitMs - game.session.timeMs),
         standings: match.standings(), respawnInMs: match.respawns.has(forId) ? Math.max(0, /** @type {number} */ (match.respawns.get(forId)) - game.session.timeMs) : null,
-        rematchInMs: this.overTick === null ? null : Math.max(0, REMATCH_DELAY_MS - (this.tick - this.overTick) * STEP * 1000) } : null,
+        rematchInMs: this.overTick === null ? null : Math.max(0, this.rematchDelayMs() - (this.tick - this.overTick) * STEP * 1000) } : null,
       events,
     };
   }

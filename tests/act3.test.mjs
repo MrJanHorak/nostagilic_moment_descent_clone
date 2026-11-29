@@ -85,3 +85,17 @@ test('each Act 3 mission plays through: bosses fall, the choice locks, the epilo
     } else assert.equal(game.nextMissionIndex(), index + 1);
   }
 });
+
+test('an online team that finishes the final mission gets the epilogue, counting this run’s rescues', t => {
+  const game = headlessGame(t);
+  const index = game.levelManager.levels.findIndex(level => level.id === FINAL_CHOICE.missionId);
+  assert.ok(game.startSession({ endless: false, levelIndex: index, seed: 3, coop: true }));
+  game.levelManager.interaction.chosenId = FINAL_CHOICE.free;
+  game.story.summary = () => ({ logsFound: 0, logsTotal: 0, logIds: [], rescued: 2, survivorsTotal: 2 });
+  game.online = /** @type {any} */ ({ holdStill() {} });
+  game.mission.completed = true;
+  game.completeSession();
+  assert.equal(game.lastEnding?.choice, 'free');
+  assert.ok(game.lastEnding.rescued >= 2, 'this run’s miners count');
+  game.online = null;
+});

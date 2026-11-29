@@ -317,7 +317,7 @@ Added November 25, 2026. An optional top-level `generators` list (up to 16). Eac
 - Generated robots never count toward `requiredEnemyIds` and drop no salvage.
 - `id` must not clash with entity or relay ids, and `roomId` must name a room. Older versions reject `generators`.
 - See [PHASE_5.md](PHASE_5.md).
-- The editor places generators with **Place robot generator here…** (right-click in a room) and lists or removes them under **Robot generators…**.
+- The editor places generators with **Place robot generator here…** (right-click in a room) and lists or removes them under **Robot generators…** The 3D view shows each generator as a magenta ring.
 
 ## Version 17: choice relays
 

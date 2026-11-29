@@ -1,7 +1,6 @@
-import { createHash, verify } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes, verify } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
 import { parseProgress } from '../src/js/core/ProgressBackup.js';
 
 const CERT_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
@@ -50,12 +49,19 @@ export function createAccountStore(dataDir) {
       return data;
     } catch (error) { if (error.code === 'ENOENT') return { revision: 0, progress: null }; throw error; }
   };
+  /** Queue per user so a delete and a write never interleave. @param {string} uid @param {() => Promise<any>} task */
+  const queued = (uid, task) => {
+    const operation = (pending.get(uid) ?? Promise.resolve()).catch(() => {}).then(task);
+    pending.set(uid, operation);
+    return operation.finally(() => { if (pending.get(uid) === operation) pending.delete(uid); });
+  };
   return {
     read,
+    /** Delete a user's cloud save (the account itself lives in Firebase). @param {string} uid */
+    remove: uid => queued(uid, async () => { try { await unlink(pathFor(uid)); } catch (error) { if (error.code !== 'ENOENT') throw error; } }),
     async write(uid, revision, progress) {
       parseProgress(JSON.stringify(progress));
-      const previous = pending.get(uid) ?? Promise.resolve();
-      const operation = previous.catch(() => {}).then(async () => {
+      return queued(uid, async () => {
         const current = await read(uid);
         if (revision !== current.revision) return { conflict: true, revision: current.revision };
         await mkdir(directory, { recursive: true });
@@ -64,8 +70,6 @@ export function createAccountStore(dataDir) {
         await writeFile(temp, JSON.stringify(next)); await rename(temp, path);
         return next;
       });
-      pending.set(uid, operation);
-      try { return await operation; } finally { if (pending.get(uid) === operation) pending.delete(uid); }
     },
   };
 }

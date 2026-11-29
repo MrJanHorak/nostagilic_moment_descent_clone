@@ -28,6 +28,7 @@ import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
 import Hangar, { creditsForRun } from './core/Hangar.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
+import Account from './net/Account.js';
 import { QUICK_CHAT, SignalLimiter, aimPoint, cleanSignal } from './core/TeamSignals.js';
 import TeamMarkers from './ui/TeamMarkers.js';
 import OnlineMatch, { describeNetError } from './net/OnlineMatch.js';
@@ -495,11 +496,14 @@ export default class Game {
     // Daily challenge: keep the best run of the day and the streak.
     this.lastDaily = this.daily && this.currentLevelIndex === this.daily.levelIndex
       ? { challenge: this.daily, ...(this.dailyRecords ??= new DailyRecords()).record(this.daily.dayKey, { timeMs: this.session.timeMs, medal: this.lastRating?.medal ?? null }) } : null;
+    // Signed-in pilots: send the new records to the account.
+    void this.account?.syncNow();
     const showResults = () => {
       this.uiManager.showCompletion(this.lastDaily ? false : this.userCampaign ? this.nextUserCampaignIndex() !== null : this.nextMissionIndex() !== -1, progress, campaignProgress);
       this.submitToLeaderboard(rated);
     };
-    this.lastEnding = progress ? this.campaignEndingFor(rated) : null;
+    // Online teams that finish the final mission see the epilogue too.
+    this.lastEnding = progress || (this.online && this.coop) ? this.campaignEndingFor(rated) : null;
     if (this.lastEnding && this.uiManager.showEpilogue) this.uiManager.showEpilogue(this.lastEnding, showResults);
     else showResults();
     return true;
@@ -514,7 +518,9 @@ export default class Game {
     const choice = chosen === FINAL_CHOICE.free ? 'free' : chosen === FINAL_CHOICE.destroy ? 'destroy' : null;
     if (!choice) return null;
     const total = campaignDocuments.reduce((sum, document) => sum + (/** @type {any} */ (document).story?.survivors?.length ?? 0), 0);
-    const rescued = campaignDocuments.reduce((sum, document) => sum + (this.campaignProgress.get(document.id)?.mostRescued ?? 0), 0);
+    // Best run of each mission; this run counts too (online runs are not saved to the campaign).
+    const rescued = campaignDocuments.reduce((sum, document) => sum + Math.max(this.campaignProgress.get(document.id)?.mostRescued ?? 0,
+      document.id === level.id ? this.lastStorySummary?.rescued ?? 0 : 0), 0);
     return { ...campaignEnding(choice, rescued, total), choice, rescued, total };
   }
 
@@ -596,7 +602,23 @@ export default class Game {
 
   resetCampaignProgress() {
     this.campaignProgress.reset();
+    void this.account?.syncNow();
     return this.campaignProgress.saveStatus;
+  }
+
+  /** The pilot account (email sign-in and cloud saves), created with the main menu. */
+  accountService() {
+    if (!this.account) { this.account = new Account({ onProgressChanged: () => this.reloadProgress() }); void this.account.start(); }
+    return this.account;
+  }
+
+  /** Saved progress changed underneath the game (a cloud sync or sign-out): re-read it. */
+  reloadProgress() {
+    this.campaignProgress = new CampaignProgress();
+    this.hangar = null;
+    this.dailyRecords = null;
+    const menu = this.uiManager?.startScreen;
+    if (menu?.isConnected && menu.style.display !== 'none') this.uiManager.createStartScreen();
   }
 
   nextMission() {

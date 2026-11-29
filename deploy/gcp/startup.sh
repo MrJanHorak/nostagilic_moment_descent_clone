@@ -15,6 +15,10 @@ meta() { curl -sf -H 'Metadata-Flavor: Google' "http://metadata.google.internal/
 REPO=$(meta instance/attributes/repo); REPO=${REPO:-https://github.com/MrJanHorak/nostagilic_moment_descent_clone.git}
 BRANCH=$(meta instance/attributes/branch); BRANCH=${BRANCH:-main}
 ORIGINS=$(meta instance/attributes/allow-origins); ORIGINS=${ORIGINS:-https://aishootergame.netlify.app}
+# Pilot accounts (email sign-in): the web API key from Identity Platform / Firebase.
+# The project defaults to this VM's own Google Cloud project.
+AUTH_KEY=$(meta instance/attributes/firebase-web-api-key)
+AUTH_PROJECT=$(meta instance/attributes/firebase-project-id); AUTH_PROJECT=${AUTH_PROJECT:-$(meta project/project-id)}
 IP=$(meta instance/network-interfaces/0/access-configs/0/external-ip)
 DOMAIN=$(meta instance/attributes/domain); DOMAIN=${DOMAIN:-${IP//./-}.sslip.io}
 APP=/opt/descended
@@ -55,6 +59,7 @@ Wants=network-online.target
 User=descended
 WorkingDirectory=$APP
 Environment=NODE_ENV=production PORT=8787 HOST=127.0.0.1 ALLOW_ORIGINS=$ORIGINS DATA_DIR=/var/lib/descended
+Environment=FIREBASE_PROJECT_ID=$AUTH_PROJECT FIREBASE_WEB_API_KEY=$AUTH_KEY
 ExecStart=/usr/bin/node server/index.mjs
 Restart=always
 RestartSec=2

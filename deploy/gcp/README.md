@@ -119,6 +119,12 @@ The host-controlled online waiting room needs both the updated website and the u
     --metadata=allow-origins=https://aishootergame.netlify.app,http://localhost:5173
   ```
 - **Leaderboards and shared levels:** the server keeps them in `/var/lib/descended` (`scores.json` and `levels/`), which survives updates and restarts. Back it up with `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo tar czf - /var/lib/descended' > descended-data.tgz`.
+- **Pilot accounts (email sign-in and cloud saves):** turn on the **Email/Password** provider in Identity Platform (or Firebase Authentication) for this project and add your Netlify site to its *Authorized domains*. Copy the web API key (Identity Platform → Application setup details, or Firebase → Project settings → Web API key) into the VM's metadata and rerun the startup script:
+  ```bash
+  gcloud compute instances add-metadata descended-server --zone=us-east1-b \
+    --metadata=firebase-web-api-key=<web API key>
+  ```
+  The server checks sign-in tokens against this VM's own project; if the accounts live in another project, also add `firebase-project-id=<project id>`. Saves are kept in `/var/lib/descended/accounts/`, one file per account. The website needs no extra setting: once `https://<ip-with-dashes>.sslip.io/account/config` answers `{"enabled":true,...}`, the main menu shows **SIGN IN**. The web API key is public by design; restrict it in Cloud Console → Credentials to your site's address and to the *Identity Toolkit API* and *Token Service API*.
 - **Removing a shared level:** set an admin token once (`sudo systemctl edit descended`, add `Environment=ADMIN_TOKEN=<long random text>` under `[Service]`, then `sudo systemctl restart descended`). Then run `curl -X DELETE -H "Authorization: Bearer <token>" https://<ip-with-dashes>.sslip.io/levels/<id>`. The level id is in the address of `/levels`.
 - **Your own domain:** point an A record at the static IP, run `add-metadata ... --metadata=domain=play.example.com`, and rerun the startup script. Caddy fetches a certificate for it.
 - **Stop paying for anything:** `gcloud compute instances delete descended-server --zone=us-east1-b && gcloud compute addresses delete descended-ip --region=us-east1`. Do this if you leave the free tier, because a static IP left without a VM is billed.

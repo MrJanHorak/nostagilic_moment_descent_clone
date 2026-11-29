@@ -9,7 +9,8 @@ import UserCampaignLibrary from '../core/UserCampaignLibrary.js';
 import { missionLabel } from './UserCampaigns.js';
 import NavigationDisplay from './NavigationDisplay.js';
 import { formatMissionTime } from '../core/CampaignProgress.js';
-import { exportProgress, importProgress, parseProgress, MAX_BACKUP_BYTES } from '../core/ProgressBackup.js';
+import openAccount, { accountButtonLabel } from './AccountPanel.js';
+import { createGameServerApi } from '../net/GameServerApi.js';
 import { DIFFICULTIES } from '../core/Difficulty.js';
 import { keyLabel } from '../core/ControlBindings.js';
 import CommsPanel from './CommsPanel.js';
@@ -671,7 +672,7 @@ class UIManager {
       const hangarLabel = () => { hangarButton.textContent = `HANGAR · ${(this.game.hangar ??= new Hangar()).credits} CREDITS`; };
       hangarLabel();
       Object.assign(hangarButton.style, { display: 'block', margin: '14px auto', padding: '10px 20px', color: '#ffe7a8', background: '#3c2e10', border: '1px solid #b8914a', borderRadius: '5px', font: '16px system-ui', cursor: 'pointer' });
-      hangarButton.onclick = () => openHangar(this.game.hangar ??= new Hangar(), { onClose: () => { hangarLabel(); hangarButton.focus(); } });
+      hangarButton.onclick = () => openHangar(this.game.hangar ??= new Hangar(), { onClose: () => { hangarLabel(); hangarButton.focus(); void this.game.account?.syncNow(); } });
       startScreen.firstElementChild.appendChild(hangarButton);
       const onlineButton = document.createElement('button');
       onlineButton.id = 'play-online-btn'; onlineButton.textContent = 'PLAY ONLINE · ANARCHY & CO-OP';
@@ -694,43 +695,35 @@ class UIManager {
           streak ? `Streak ${streak} day${streak === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
         Object.assign(dailyStatus.style, { margin: '0 auto 10px', textAlign: 'center', color: '#ffe7a8', font: '13px system-ui', position: 'relative', zIndex: '2' });
         startScreen.firstElementChild.append(dailyButton, dailyStatus);
+        // Today's server board, when a game server is set.
+        const dailyBoard = document.createElement('p');
+        dailyBoard.id = 'daily-leaderboard';
+        Object.assign(dailyBoard.style, { margin: '0 auto 10px', textAlign: 'center', color: '#e8c97a', font: '12px system-ui', position: 'relative', zIndex: '2', minHeight: '1em' });
+        dailyStatus.after(dailyBoard);
+        const api = createGameServerApi();
+        if (api.available) void api.leaderboard(daily.id).then(result => {
+          if (!dailyBoard.isConnected || !Array.isArray(result?.entries) || !result.entries.length) return;
+          dailyBoard.textContent = `Today’s top pilots: ${result.entries.slice(0, 3).map((/** @type {any} */ entry, /** @type {number} */ i) => `${i + 1}. ${entry.name} ${formatMissionTime(entry.timeMs)}`).join(' · ')}`;
+        });
       }
       const settingsButton = this.createSettingsButton();
       Object.assign(settingsButton.style, { display: 'block', margin: '16px auto 0' });
       startScreen.querySelector('.title-container').appendChild(settingsButton);
-      const transfer = document.createElement('div');
-      Object.assign(transfer.style, { display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', margin: '10px auto' });
-      const exportButton = document.createElement('button'), importButton = document.createElement('button');
-      exportButton.id = 'export-progress-btn'; exportButton.textContent = 'EXPORT PROGRESS';
-      importButton.id = 'import-progress-btn'; importButton.textContent = 'IMPORT PROGRESS';
-      for (const button of [exportButton, importButton]) Object.assign(button.style, { padding: '7px 10px', color: '#ccefff', background: '#16344b', border: '1px solid #4b91a9', borderRadius: '5px', cursor: 'pointer' });
-      const file = document.createElement('input'); file.type = 'file'; file.accept = '.json,application/json'; file.hidden = true;
-      const transferStatus = document.createElement('p'); transferStatus.id = 'progress-transfer-status'; transferStatus.setAttribute('role', 'status');
-      Object.assign(transferStatus.style, { color: '#bdeafa', textAlign: 'center', font: '13px system-ui', margin: '4px' });
-      exportButton.onclick = () => {
-        try {
-          const blob = new Blob([exportProgress(globalThis.localStorage)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob), link = document.createElement('a');
-          link.href = url; link.download = 'descended-progress.json'; link.click(); URL.revokeObjectURL(url);
-          transferStatus.textContent = 'Progress exported. Copy the file to your other computer.';
-        } catch { transferStatus.textContent = 'Could not export progress from browser storage.'; }
-      };
-      importButton.onclick = () => file.click();
-      file.onchange = async () => {
-        const selected = file.files?.[0]; file.value = '';
-        if (!selected) return;
-        try {
-          if (selected.size > MAX_BACKUP_BYTES) throw new Error('This progress file is too large.');
-          const text = await selected.text();
-          // Validate before asking to replace the current browser's progress.
-          parseProgress(text);
-          if (!globalThis.confirm('Replace this browser’s campaign progress, hangar and daily records with the backup? Export the current progress first if you want to keep it.')) return;
-          importProgress(globalThis.localStorage, text);
-          globalThis.location.reload();
-        } catch (error) { transferStatus.textContent = /** @type {Error} */ (error).message || 'Could not import progress.'; }
-      };
-      transfer.append(exportButton, importButton, file);
-      startScreen.querySelector('.title-container').append(transfer, transferStatus);
+      // Pilot account: shown once the game server says sign-in is on.
+      const account = this.game.accountService?.();
+      if (account) {
+        const accountButton = document.createElement('button');
+        accountButton.id = 'account-btn';
+        Object.assign(accountButton.style, { display: 'block', margin: '10px auto', padding: '8px 14px', color: '#ccefff', background: '#16344b', border: '1px solid #4b91a9', borderRadius: '5px', cursor: 'pointer', font: '14px system-ui' });
+        const showAccount = () => {
+          accountButton.style.display = account.status.enabled ? 'block' : 'none';
+          accountButton.textContent = accountButtonLabel(account.status);
+        };
+        accountButton.onclick = () => openAccount(account, { onClose: () => document.getElementById('account-btn')?.focus() });
+        startScreen.querySelector('.title-container').append(accountButton);
+        showAccount();
+        const unsubscribe = account.subscribe(() => { if (!accountButton.isConnected) { unsubscribe(); return; } showAccount(); });
+      }
       Object.assign(startScreen.querySelector('.title-container').style, {
         boxSizing: 'border-box', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto' });
 

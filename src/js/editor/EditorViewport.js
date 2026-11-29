@@ -226,6 +226,15 @@ export default class EditorViewport {
       marker.position.fromArray(toWorld(room, placement.position)); marker.userData.roomId = room.id; marker.userData.contentId = placement.id;
       this.world.add(marker); this.markers.push(marker);
     }
+    // Robot generators (format 16): a magenta ring. Edit them under Robot generators…;
+    // clicking one selects its room.
+    for (const generator of /** @type {any[]} */ (/** @type {any} */ (document).generators ?? [])) {
+      const room = rooms.get(generator.roomId); if (!room) continue;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.16, 8, 20), new THREE.MeshBasicMaterial({ color: 0xff4fd8 }));
+      ring.position.fromArray(toWorld(room, generator.position)); ring.userData.roomId = room.id; ring.userData.generatorId = generator.id;
+      ring.name = `generator:${generator.id}`;
+      this.world.add(ring);
+    }
     this.setSelection(this.selected); this.render();
   }
   /** @param {string} id */

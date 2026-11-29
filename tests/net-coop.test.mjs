@@ -164,3 +164,14 @@ test('live co-op: a client game flies a mission online with puppet robots, share
   await until(() => game.session.phase === 'playing' && match.coopState?.lives === 4, 'mission restarted', 14000);
   assert.ok(game.coop, 'still co-op after the restart');
 });
+
+test('after the final choice mission the room waits long enough to read the epilogue', async t => {
+  const { EPILOGUE_DELAY_MS, REMATCH_DELAY_MS } = await import('../src/js/net/MatchRoom.js');
+  const r = room(t, { mode: 'coop', mapId: 'core-of-the-matter' }); r.join('Ana');
+  const interaction = r.game.levelManager.interaction;
+  assert.equal(r.rematchDelayMs(), REMATCH_DELAY_MS, 'still playing');
+  r.game.session.transition('completed');
+  assert.equal(r.rematchDelayMs(), REMATCH_DELAY_MS, 'no choice made yet');
+  interaction.chosenId = interaction.choiceIds[0];
+  assert.equal(r.rematchDelayMs(), EPILOGUE_DELAY_MS);
+});

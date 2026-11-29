@@ -29,11 +29,14 @@ export const API_LIMITS = Object.freeze({
 });
 const LEVEL_ID = /^[a-z0-9]{10}$/;
 
-/** @param {{dataDir?: string | null, allowOrigins?: string[] | null, missionIds?: Iterable<string>, adminToken?: string | null, now?: () => number}} options */
-export async function createHttpApi({ dataDir = null, allowOrigins = null, missionIds = [], adminToken = null, firebaseProjectId = null, now = () => Date.now() } = {}) {
+/** @param {{dataDir?: string | null, allowOrigins?: string[] | null, missionIds?: Iterable<string>, adminToken?: string | null,
+ *   firebaseProjectId?: string | null, firebaseApiKey?: string | null, verifyAccount?: ((token: string) => Promise<string>) | null, now?: () => number}} options */
+export async function createHttpApi({ dataDir = null, allowOrigins = null, missionIds = [], adminToken = null, firebaseProjectId = null, firebaseApiKey = null,
+  verifyAccount: verifier = null, now = () => Date.now() } = {}) {
   const missions = new Set(missionIds);
-  const accounts = dataDir && firebaseProjectId ? createAccountStore(dataDir) : null;
-  const verifyAccount = firebaseProjectId ? createFirebaseVerifier(firebaseProjectId) : null;
+  // Accounts (cloud saves) need a place to store them and a way to check sign-in tokens.
+  const verifyAccount = verifier ?? (firebaseProjectId ? createFirebaseVerifier(firebaseProjectId) : null);
+  const accounts = dataDir && verifyAccount ? createAccountStore(dataDir) : null;
   /** mission id -> best entries @type {Record<string, {name: string, timeMs: number, score: number, medal: string | null, difficulty: string, at: string}[]>} */
   let scores = {};
   /** @type {{id: string, name: string, author: string, rooms: number, version: number, createdAt: string, downloads: number}[]} */
@@ -121,7 +124,11 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     }
     if (allowOrigins && request.headers.origin && !origin) { send(response, 403, { error: 'origin' }, null); return true; }
     try {
-      if (url.pathname === '/account/progress' && ['GET', 'PUT'].includes(request.method ?? '')) {
+      // ── Accounts: the browser asks whether sign-in is offered, then reads and writes its save ──
+      if (url.pathname === '/account/config' && request.method === 'GET') {
+        send(response, 200, accounts && firebaseApiKey ? { enabled: true, apiKey: firebaseApiKey } : { enabled: false }, origin); return true;
+      }
+      if (url.pathname === '/account/progress' && ['GET', 'PUT', 'DELETE'].includes(request.method ?? '')) {
         if (!accounts || !verifyAccount) { send(response, 503, { error: 'accounts-unavailable' }, origin); return true; }
         const bearer = /^Bearer ([A-Za-z0-9_.-]+)$/.exec(request.headers.authorization ?? '');
         if (!bearer) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
@@ -129,6 +136,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
         try { uid = await verifyAccount(bearer[1]); }
         catch (error) { send(response, /** @type {Error} */ (error).message === 'unauthorized' ? 401 : 503, { error: 'authentication-failed' }, origin); return true; }
         if (request.method === 'GET') { send(response, 200, await accounts.read(uid), origin); return true; }
+        if (request.method === 'DELETE') { await accounts.remove(uid); send(response, 200, { revision: 0 }, origin); return true; }
         const body = await readBody(request);
         if (!Number.isSafeInteger(body?.revision) || body.revision < 0) { send(response, 400, { error: 'bad-revision' }, origin); return true; }
         try { parseProgress(JSON.stringify(body.progress)); } catch { send(response, 400, { error: 'invalid-progress' }, origin); return true; }

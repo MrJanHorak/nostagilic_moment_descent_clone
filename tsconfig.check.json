@@ -146,6 +146,10 @@
     "src/js/net/LagCompensation.js",
     "src/js/net/GameServerApi.js",
     "src/js/editor/RelayRulesDialog.js",
-    "src/js/ui/HangarPanel.js"
+    "src/js/ui/HangarPanel.js",
+    "src/js/core/ProgressBackup.js",
+    "src/js/core/ProgressSync.js",
+    "src/js/net/Account.js",
+    "src/js/ui/AccountPanel.js"
   ]
 }
