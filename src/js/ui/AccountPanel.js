@@ -42,7 +42,7 @@ export default function openAccount(account, { onClose = () => {} } = {}) {
       color: primary ? '#001018' : '#dcf8ff', background: primary ? '#38d0f0' : '#24485c', border: `1px solid ${primary ? '#8be8f0' : '#5e9cae'}` });
     return element;
   };
-  const input = (/** @type {string} */ id, /** @type {string} */ label, /** @type {string} */ type, /** @type {string} */ autocomplete) => {
+  const input = (/** @type {string} */ id, /** @type {string} */ label, /** @type {string} */ type, /** @type {AutoFill} */ autocomplete) => {
     const wrap = document.createElement('label'); Object.assign(wrap.style, { display: 'grid', gap: '4px', fontSize: '14px', color: '#9fd8ea' });
     const field = document.createElement('input'); field.id = id; field.type = type; field.autocomplete = autocomplete; field.required = true;
     Object.assign(field.style, { padding: '9px 10px', font: '15px system-ui', color: '#eaffff', background: '#0b2230', border: '1px solid #4b91a9', borderRadius: '5px' });
