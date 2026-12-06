@@ -10,6 +10,11 @@ import { MIN_FIRE_INTERVAL_MS, PROTOCOL_VERSION } from './Protocol.js';
 import { InputHistory, ServerClock, SnapshotInterpolator, reconcileShip } from './ClientPrediction.js';
 import { fitEnemyCollider } from '../entities/EnemyFactory.js';
 
+/** The network panel looks back this far (snaps, snapshot gaps). */
+export const NET_REPORT_WINDOW_MS = 10000;
+/** The server counts as busy at this share of its wall clock spent simulating. */
+export const SERVER_BUSY_PCT = 70;
+
 /** Ship colours by join order, so every pilot is easy to tell apart. */
 export const PILOT_COLOURS = [0xe8554e, 0x4ea8e8, 0x6fdc5a, 0xf2c84b, 0xc46ef0, 0xf28c3c, 0x5ee6d8, 0xf0f0f0];
 const CONNECT_TIMEOUT_MS = 8000;
@@ -64,6 +69,10 @@ export default class OnlineMatch {
     this.closedByUs = false; this.connected = false;
     this.lastPing = -Infinity; this.rttMs = null;
     this.stats = { snapshots: 0, reconciles: 0, snaps: 0, lastError: 0 };
+    /** When recent position snaps happened (local ms), for the network panel. @type {number[]} */ this.snapTimes = [];
+    /** Local arrival time of the last snapshot, and the longest gap between snapshots lately. */
+    /** @type {number | null} */ this.lastSnapshotAt = null;
+    /** @type {{at: number, gap: number}[]} */ this.snapshotGaps = [];
     this.scratch = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
   }
 
@@ -228,6 +237,11 @@ export default class OnlineMatch {
   onSnapshot(snapshot) {
     const game = this.game, gameState = game.gameState, now = this.now();
     this.stats.snapshots++;
+    if (this.lastSnapshotAt !== null) {
+      this.snapshotGaps.push({ at: now, gap: now - this.lastSnapshotAt });
+      while (this.snapshotGaps.length && /** @type {any} */ (this.snapshotGaps[0]).at < now - NET_REPORT_WINDOW_MS) this.snapshotGaps.shift();
+    }
+    this.lastSnapshotAt = now;
     this.clock.sample(snapshot.timeMs, now);
     for (const event of snapshot.events ?? []) if (event.t === 'match-start' && event.seed !== this.seed) this.restart(event.seed);
     this.lastSnapshot = snapshot;
@@ -290,7 +304,8 @@ export default class OnlineMatch {
     const result = reconcileShip(ship, state, pending, {
       colliders: game.levelManager?.currentLevel?.kind === 'arena' ? game.levelManager.solidColliders : null,
       speedMultiplier: gameState.speedMultiplier, unsentLook: this.look });
-    this.stats.reconciles++; this.stats.lastError = result.error; if (result.snapped) this.stats.snaps++;
+    this.stats.reconciles++; this.stats.lastError = result.error;
+    if (result.snapped) { this.stats.snaps++; this.snapTimes.push(this.now()); }
     ui?.updateHUD?.();
   }
 
@@ -425,10 +440,27 @@ export default class OnlineMatch {
     }
   }
 
-  /** Text for the HUD: room code and round trip. */
+  /** Connection and server health for the network panel (F8).
+   * `serverBusy` means the game server reported dropping game time, stalling or
+   * running near its limit in its last load window: the cause of ships jumping. */
+  netReport() {
+    const now = this.now(), load = this.lastSnapshot?.load ?? null;
+    while (this.snapTimes.length && /** @type {number} */ (this.snapTimes[0]) < now - NET_REPORT_WINDOW_MS) this.snapTimes.shift();
+    const gaps = this.snapshotGaps.filter(entry => entry.at >= now - NET_REPORT_WINDOW_MS);
+    return {
+      rttMs: this.rttMs === null ? null : Math.round(this.rttMs),
+      serverBusyPct: load?.busyPct ?? null, serverDroppedMs: load?.droppedMs ?? null, serverStalls: load?.stalls ?? null, inputBacklog: load?.backlog ?? null,
+      snapsRecent: this.snapTimes.length, lastErrorUnits: Math.round(this.stats.lastError * 100) / 100,
+      worstSnapshotGapMs: gaps.length ? Math.round(Math.max(...gaps.map(entry => entry.gap))) : null,
+      serverBusy: !!load && (load.droppedMs > 0 || load.stalls > 0 || load.busyPct >= SERVER_BUSY_PCT),
+    };
+  }
+
+  /** Text for the HUD: room code and round trip, and a warning when the server is struggling. */
   status() {
     const lives = this.mode === 'coop' && this.coopState ? ` · Team lives ${this.coopState.lives}` : '';
-    return `Room ${this.room ?? '----'}${this.rttMs === null ? '' : ` · ${Math.round(this.rttMs)} ms`}${lives}`;
+    const busy = this.netReport().serverBusy ? ' · SERVER BUSY (F8)' : '';
+    return `Room ${this.room ?? '----'}${this.rttMs === null ? '' : ` · ${Math.round(this.rttMs)} ms`}${lives}${busy}`;
   }
 
   close() {

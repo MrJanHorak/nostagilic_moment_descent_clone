@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { convexContact } from './ConvexSolid.js';
+import { nearbyColliders } from './ColliderGrid.js';
 
 const SKIN = 1e-5;
 const MAX_SUBSTEPS = 512;
@@ -50,23 +51,32 @@ export function moveSphere(position, velocity, delta, colliders, radius = 0.5) {
   const coveredTime = limited ? delta * budget / travel : delta;
   const steps = Math.max(1, Math.min(MAX_SUBSTEPS, Math.ceil(Math.min(travel, budget) / (radius * 0.25))));
   let collided = false, unresolved = false;
+  // Broad phase: the colliders near the whole move. If a push ever carries the
+  // sphere outside that region (recovery from deep overlap), use the full list.
+  const reach = Math.min(travel, budget) + radius * 2 + 1;
+  const lo = position.clone().subScalar(reach), hi = position.clone().addScalar(reach);
+  let pool = nearbyColliders(colliders, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
+  const inside = () => position.x - radius > lo.x && position.y - radius > lo.y && position.z - radius > lo.z &&
+    position.x + radius < hi.x && position.y + radius < hi.y && position.z + radius < hi.z;
   for (let step = 0; step < steps; step++) {
     const previous = position.clone();
     position.addScaledVector(velocity, coveredTime / steps);
     for (let pass = 0; pass < MAX_CONTACT_PASSES; pass++) {
       let found = false;
-      for (const collider of colliders) {
+      for (const collider of pool) {
         const hit = solidContact(position, radius, collider);
         if (!hit) continue;
         collided = found = true;
         position.addScaledVector(hit.normal, hit.depth + SKIN);
+        if (pool !== colliders && !inside()) pool = colliders;
         const inwardSpeed = velocity.dot(hit.normal);
         if (inwardSpeed < 0) velocity.addScaledVector(hit.normal, -inwardSpeed);
       }
       if (!found) break;
     }
     // Conflicting solids/invalid space must stop motion, never eject through a wall.
-    if (colliders.some(collider => solidContact(position, radius - SKIN / 2, collider))) {
+    if (pool !== colliders && !inside()) pool = colliders;
+    if (pool.some(collider => solidContact(position, radius - SKIN / 2, collider))) {
       position.copy(previous); velocity.set(0, 0, 0); unresolved = true; break;
     }
   }

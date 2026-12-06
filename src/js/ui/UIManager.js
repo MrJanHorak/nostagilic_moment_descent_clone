@@ -14,6 +14,7 @@ import { createGameServerApi } from '../net/GameServerApi.js';
 import { DIFFICULTIES } from '../core/Difficulty.js';
 import { keyLabel } from '../core/ControlBindings.js';
 import CommsPanel from './CommsPanel.js';
+import NetPanel from './NetPanel.js';
 import MissionLogPanel from './MissionLogPanel.js';
 import { optionalSummary } from '../core/MissionStatus.js';
 import { MEDAL_ICONS, MEDAL_LABELS } from '../core/MissionRating.js';
@@ -29,6 +30,8 @@ class UIManager {
     this.gameState = gameState;
     this.audioManager = audioManager;
     this.comms = new CommsPanel();
+    /** Online network panel (F8). */
+    this.netPanel = new NetPanel(() => /** @type {any} */ (this).game?.online ?? null);
 
     this.startScreen = null;
     this.transientElements = new Set();

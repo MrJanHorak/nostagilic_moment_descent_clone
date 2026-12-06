@@ -1,5 +1,6 @@
 import { Mesh, MeshBasicMaterial, ShaderMaterial, Vector3 } from 'three';
 import { hasLineOfSight } from '../utils/combatTrace.js';
+import { markDynamic } from '../utils/ColliderGrid.js';
 import { DOOR_OPEN_SECONDS } from './SlidingDoor.js';
 
 export const INTERACTION_DISTANCE = 2.5;
@@ -56,6 +57,7 @@ export default class RelayController {
         const mesh = group?.children.find(child => child.name === name);
         const collider = colliders.find(value => 'id' in value && value.id === name);
         if (!mesh || !collider || !('box' in collider)) throw new Error(`Missing door panel: ${name}`);
+        markDynamic(collider, colliders); // Panels slide, so the wall broad phase always checks them.
         return { mesh, collider, side, origin: mesh.position.clone(), box: collider.box.clone() };
       }),
     }));

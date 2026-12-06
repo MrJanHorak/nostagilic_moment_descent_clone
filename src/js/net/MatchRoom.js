@@ -11,8 +11,13 @@ export const EPILOGUE_DELAY_MS = 45000;
 const STEP = 1 / TICK_RATE;
 /** Expensive perception and route decisions run at 10 Hz; flight still runs at 60 Hz. */
 const BOT_DECISION_STEPS = 6;
+/** Queued inputs above this (about 130 ms) are worked off two per step, so a stall
+ * or a burst of packets does not leave a pilot permanently behind. */
+export const INPUT_BACKLOG_SOFT = 8;
+/** Queued inputs above this are applied at once (their thrust is lost; reconciliation fixes it). */
+export const INPUT_BACKLOG_MAX = 60;
 
-/** @typedef {{id: string, name: string, lastSeq: number, lastFireMs: number, rttMs: number | null}} RoomPlayer */
+/** @typedef {{id: string, name: string, lastSeq: number, queuedSeq: number, lastFireMs: number, rttMs: number | null}} RoomPlayer */
 /** @typedef {{t: 'shot', owner: string, weapon: string, p: number[], q: number[]} | {t: 'kill', victim: string, attacker: string | null}
  *  | {t: 'respawn', id: string} | {t: 'match-start', seed: number} | {t: 'match-over', winner: string | null}
  *  | {t: 'eshot', kind: string, p: number[], v: number[]} | {t: 'down', id: string} | {t: 'relay', id: string, by: string | null}
@@ -46,6 +51,7 @@ export default class MatchRoom {
     /** Pilots announced as down. @type {Set<string>} */ this.downIds = new Set();
     this.signals = new SignalLimiter();
     /** @type {Map<string, RoomPlayer>} */ this.players = new Map();
+    /** Client inputs waiting for their simulation step. @type {Map<string, import('./Protocol.js').InputMessage[]>} */ this.inputQueues = new Map();
     /** Events since the last snapshot. @type {RoomEvent[]} */ this.events = [];
     this.tick = 0; this.nextId = 1; this.seed = 0;
     /** @type {Set<string>} */ this.bots = new Set();
@@ -53,6 +59,8 @@ export default class MatchRoom {
     /** @type {Map<string, {command: any, remaining: number}>} */ this.botCommands = new Map();
     /** @type {'easy' | 'normal' | 'hard'} */ this.botDifficulty = 'normal';
     /** @type {number | null} */ this.overTick = null;
+    /** The game server's latest load totals, passed on to clients. @type {{busyPct: number, droppedMs: number, stalls: number} | null} */
+    this.serverLoad = null;
     this.start(seed ?? Math.floor(random() * 4294967296));
   }
 
@@ -76,7 +84,7 @@ export default class MatchRoom {
   /** A new pilot joins the match in progress. @param {string} name @returns {RoomPlayer} */
   join(name) {
     if (this.full) throw new Error('room-full');
-    const player = { id: `p${this.nextId++}`, name, lastSeq: -1, lastFireMs: -Infinity, rttMs: null };
+    const player = { id: `p${this.nextId++}`, name, lastSeq: -1, queuedSeq: -1, lastFireMs: -Infinity, rttMs: null };
     this.players.set(player.id, player);
     this.game.addPilot(player.id);
     return player;
@@ -85,10 +93,39 @@ export default class MatchRoom {
   /** @param {string} id */
   leave(id) {
     if (!this.players.delete(id)) return false;
-    this.game.removePilot(id); this.bots.delete(id); this.botPilots.delete(id); this.botCommands.delete(id);
+    this.game.removePilot(id); this.inputQueues.delete(id); this.bots.delete(id); this.botPilots.delete(id); this.botCommands.delete(id);
     this.match?.scores.delete(id); this.match?.respawns.delete(id);
     return true;
   }
+
+  /** Queue one cleaned client input for the next simulation step (the game server
+   * uses this). The client predicts one input per 1/60 s step; applying exactly one
+   * per server step keeps the server's ship moving the same distance as the screen's,
+   * and `ack` then names only inputs whose thrust has really been simulated.
+   * @param {string} id @param {import('./Protocol.js').InputMessage} message */
+  queueInput(id, message) {
+    const player = this.players.get(id);
+    if (!player || message.seq <= Math.max(player.lastSeq, player.queuedSeq)) return false;
+    player.queuedSeq = message.seq;
+    if (message.rtt !== undefined) player.rttMs = message.rtt;
+    let queue = this.inputQueues.get(id);
+    if (!queue) { queue = []; this.inputQueues.set(id, queue); }
+    queue.push(message);
+    while (queue.length > INPUT_BACKLOG_MAX) this.input(id, /** @type {any} */ (queue.shift()));
+    return true;
+  }
+
+  /** Apply each pilot's next queued input (two when backed up; all of them between rounds). */
+  applyQueuedInputs() {
+    const playing = this.game.session.phase === 'playing';
+    for (const [id, queue] of this.inputQueues) {
+      let count = !playing ? queue.length : queue.length > INPUT_BACKLOG_SOFT ? 2 : 1;
+      while (count-- > 0 && queue.length) this.input(id, /** @type {any} */ (queue.shift()));
+    }
+  }
+
+  /** Inputs waiting in a pilot's queue. @param {string} id */
+  backlog(id) { return this.inputQueues.get(id)?.length ?? 0; }
 
   /** Applies one cleaned input. Old or repeated sequence numbers are ignored; the
    * turn is applied at once, the thrust is held until the next input, and firing
@@ -159,6 +196,7 @@ export default class MatchRoom {
   /** One fixed simulation step; also notes kills and respawns and runs the rematch. */
   step() {
     const game = this.game;
+    this.applyQueuedInputs();
     if (game.session.phase === 'playing') {
       this.updateBots();
       const before = new Set(game.gameState.pilots.filter(/** @param {any} pilot */ pilot => !pilot.alive).map(/** @param {any} pilot */ pilot => pilot.id));
@@ -258,6 +296,8 @@ export default class MatchRoom {
     const ammo = me ? Object.fromEntries(Object.entries(me.weaponInventory).filter(([, weapon]) => weapon.unlocked).map(([type, weapon]) => [type, Number.isFinite(weapon.ammo) ? weapon.ammo : -1])) : {};
     return {
       t: 'snapshot', tick: this.tick, timeMs: Math.round(game.session.timeMs), ack: player?.lastSeq ?? -1, ammo,
+      // Server health for the network panel: load, and this pilot's queued inputs.
+      load: { ...(this.serverLoad ?? { busyPct: 0, droppedMs: 0, stalls: 0 }), backlog: this.backlog(forId) },
       pilots,
       pickups: game.powerUpManager.powerups.map(/** @param {any} powerup */ powerup => powerup.spawnId).filter(Boolean),
       // Placed pickups someone has taken and that are waiting to return (clients hide these).

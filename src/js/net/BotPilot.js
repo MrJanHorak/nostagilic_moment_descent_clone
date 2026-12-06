@@ -8,6 +8,9 @@ const SKILLS = Object.freeze({
   hard: { turn: 0.065, fireMs: 180, aim: 0.13, strafe: 2.5 },
 });
 
+/** Opponents, nearest first, checked for a clear line of sight each decision. */
+export const LOS_CANDIDATES = 3;
+
 /** A server-controlled Anarchy pilot. It uses the same flight, weapons and pickups as players. */
 export default class BotPilot {
   /** @param {import('../levelDocument.js').LevelDocument} document @param {'easy' | 'normal' | 'hard'} [difficulty] @param {string} [id] */
@@ -25,8 +28,10 @@ export default class BotPilot {
     const solids = game.levelManager.solidColliders ?? [];
     const enemies = opponents.filter(other => other?.alive && other.ship);
     enemies.sort((a, b) => position.distanceToSquared(a.ship.group.position) - position.distanceToSquared(b.ship.group.position));
-    const enemy = enemies.find(other => hasLineOfSight(position, other.ship.group.position, solids)) ?? enemies[0];
-    const visible = !!enemy && hasLineOfSight(position, enemy.ship.group.position, solids);
+    // Look for a clear shot among the nearest few only, and test each line of sight once:
+    // these traces were most of a bot's cost on a busy server.
+    const seen = enemies.slice(0, LOS_CANDIDATES).find(other => hasLineOfSight(position, other.ship.group.position, solids));
+    const enemy = seen ?? enemies[0], visible = !!seen;
     const targetDistance = enemy ? position.distanceTo(enemy.ship.group.position) : Infinity;
     const inventory = pilot.weaponInventory;
     const usable = /** @param {string} type */ type => inventory[type]?.unlocked && inventory[type].ammo > 0;

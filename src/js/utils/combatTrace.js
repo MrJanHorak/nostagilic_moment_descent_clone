@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { convexSegmentFraction } from './ConvexSolid.js';
+import { nearbyColliders } from './ColliderGrid.js';
 
 // Fractions along a finite segment, including a start already inside a collider.
 // Expanded AABBs deliberately give shots a small, conservative edge clearance.
@@ -53,7 +54,11 @@ export function traceShot(start, end, { colliders = [], targets = [], player = n
       hit = { ...contact, fraction, point: new THREE.Vector3().lerpVectors(start, end, fraction) };
     }
   };
-  for (const collider of colliders) consider('convex' in collider && collider.convex ? convexSegmentFraction(start, end, collider.convex, radius)
+  // Only walls near the segment can be hit (broad phase; same order as the full list).
+  const pad = radius + 1e-6;
+  const nearby = nearbyColliders(colliders, Math.min(start.x, end.x) - pad, Math.min(start.y, end.y) - pad, Math.min(start.z, end.z) - pad,
+    Math.max(start.x, end.x) + pad, Math.max(start.y, end.y) + pad, Math.max(start.z, end.z) + pad);
+  for (const collider of nearby) consider('convex' in collider && collider.convex ? convexSegmentFraction(start, end, collider.convex, radius)
     : segmentBoxFraction(start, end, 'box' in collider ? collider.box : collider, radius), { kind: 'wall', target: collider });
   for (const target of targets) {
     if (target.isActive) consider(segmentBoxFraction(start, end, target.collider, radius), { kind: 'enemy', target });

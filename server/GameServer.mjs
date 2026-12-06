@@ -14,6 +14,12 @@ const HELLO_TIMEOUT_MS = 5000;
 const EMPTY_ROOM_MS = 30000;
 /** Most simulation steps run to catch up after a stall; the rest are skipped. */
 const MAX_CATCH_UP = 10;
+/** How often the server totals its load, and logs it when it is struggling. */
+export const LOAD_WINDOW_MS = 10000;
+/** Time spent simulating above this share of the wall clock is logged as a warning. */
+const BUSY_WARNING = 0.7;
+/** A gap between loop runs longer than this counts as a stall (the machine was throttled or busy). */
+const STALL_MS = 50;
 
 /**
  * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null}} [options]
@@ -30,7 +36,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     if (await api.handle(request, response)) return;
     if (request.url === '/health' || request.url === '/') {
       response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      response.end(JSON.stringify({ ok: true, game: 'descended', protocol: PROTOCOL_VERSION, rooms: rooms.size, players }));
+      response.end(JSON.stringify({ ok: true, game: 'descended', protocol: PROTOCOL_VERSION, rooms: rooms.size, players, load: lastLoad }));
       return;
     }
     response.writeHead(404).end();
@@ -94,7 +100,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
         for (const other of entry.sockets.values()) send(other, { t: 'started' });
         roster(entry);
       }
-      if (message.t === 'input' && pilotId && !entry.waiting) entry.room.input(pilotId, message);
+      if (message.t === 'input' && pilotId && !entry.waiting) entry.room.queueInput(pilotId, message);
       if (message.t === 'signal' && pilotId) {
         const relay = entry.room.signal(pilotId, message.signal);
         if (relay) for (const other of entry.sockets.values()) send(other, relay);
@@ -111,20 +117,49 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     });
   }
 
+  // Load accounting: how much of the wall clock the simulation uses, how much game
+  // time had to be dropped because the server could not keep up, and stalls.
+  const meter = { start: performance.now(), workMs: 0, steps: 0, roomSteps: 0, droppedSteps: 0, stalls: 0, maxGapMs: 0, maxWorkMs: 0 };
+  /** The last full window, for /health and the in-game network panel. */
+  let lastLoad = { windowMs: 0, busyPct: 0, avgStepMs: 0, maxWorkMs: 0, droppedMs: 0, stalls: 0, maxGapMs: 0, rooms: 0 };
+  function closeWindow(now) {
+    const elapsed = now - meter.start;
+    lastLoad = {
+      windowMs: Math.round(elapsed), busyPct: Math.round(meter.workMs / elapsed * 1000) / 10,
+      avgStepMs: meter.roomSteps ? Math.round(meter.workMs / meter.roomSteps * 1000) / 1000 : 0,
+      maxWorkMs: Math.round(meter.maxWorkMs * 10) / 10, droppedMs: Math.round(meter.droppedSteps * stepMs),
+      stalls: meter.stalls, maxGapMs: Math.round(meter.maxGapMs), rooms: [...rooms.values()].filter(entry => entry.sockets.size && !entry.waiting).length,
+    };
+    const struggling = lastLoad.droppedMs > 0 || lastLoad.stalls > 0 || lastLoad.busyPct >= BUSY_WARNING * 100;
+    if (struggling) {
+      const detail = [...rooms.values()].filter(entry => entry.sockets.size && !entry.waiting)
+        .map(entry => `${entry.room.code}(${entry.room.players.size} pilots, ${entry.room.bots.size} bots)`).join(' ');
+      log(`server load WARNING: busy ${lastLoad.busyPct}% of wall clock, ${lastLoad.avgStepMs} ms/room step, dropped ${lastLoad.droppedMs} ms of game time, ` +
+        `${lastLoad.stalls} stalls (longest gap ${lastLoad.maxGapMs} ms) over ${Math.round(elapsed / 1000)} s; rooms: ${detail || 'none'}`);
+    }
+    for (const entry of rooms.values()) entry.room.serverLoad = { busyPct: lastLoad.busyPct, droppedMs: lastLoad.droppedMs, stalls: lastLoad.stalls };
+    Object.assign(meter, { start: now, workMs: 0, steps: 0, roomSteps: 0, droppedSteps: 0, stalls: 0, maxGapMs: 0, maxWorkMs: 0 });
+  }
+
   // Fixed-step loop on wall-clock time, shared by every room.
   const stepMs = 1000 / TICK_RATE;
   let last = performance.now(), owed = 0;
   const loop = setInterval(() => {
     const now = performance.now();
-    owed += now - last; last = now;
+    const gap = now - last;
+    owed += gap; last = now;
+    if (gap > STALL_MS) meter.stalls++;
+    meter.maxGapMs = Math.max(meter.maxGapMs, gap);
     let steps = Math.floor(owed / stepMs);
     owed -= steps * stepMs;
-    if (steps > MAX_CATCH_UP) steps = MAX_CATCH_UP;
+    if (steps > MAX_CATCH_UP) { meter.droppedSteps += steps - MAX_CATCH_UP; steps = MAX_CATCH_UP; }
+    meter.steps += steps;
     for (const [code, entry] of rooms) {
       if (entry.emptySince !== null && Date.now() - entry.emptySince > EMPTY_ROOM_MS) {
         entry.room.dispose(); rooms.delete(code); log(`room ${code} closed`); continue;
       }
       if (!entry.sockets.size || entry.waiting) continue;
+      meter.roomSteps += steps;
       for (let i = 0; i < steps; i++) {
         entry.room.step();
         if (entry.room.tick % SNAPSHOT_EVERY === 0) {
@@ -133,13 +168,16 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
         }
       }
     }
+    const done = performance.now(), work = done - now;
+    meter.workMs += work; meter.maxWorkMs = Math.max(meter.maxWorkMs, work);
+    if (done - meter.start >= LOAD_WINDOW_MS) closeWindow(done);
   }, Math.max(4, Math.floor(stepMs / 2)));
 
   await new Promise((resolve, reject) => { http.once('error', reject); http.listen(port, host, resolve); });
   const actual = http.address().port;
   log(`DESCENDED game server on ws://${host}:${actual}/play (protocol ${PROTOCOL_VERSION})`);
   return {
-    port: actual, rooms,
+    port: actual, rooms, load: () => lastLoad,
     close: () => new Promise(resolve => {
       clearInterval(loop);
       for (const entry of rooms.values()) { for (const connection of entry.sockets.values()) connection.close(1001, 'server-closing'); entry.room.dispose(); }

@@ -115,6 +115,16 @@ One JSON text frame per message, each with a type field `t`.
 - Shots are limited to one per 100 ms, whatever the client sends.
 - Weapons switch only if the pilot has unlocked them.
 
+## Server load and smooth flight (December 6)
+
+A playtest with hard bots looked fine for a few minutes and then ships started jumping. The cause was server CPU: bots (mostly their shots, which checked every wall) pushed the e2-micro past its burst budget, the server fell behind 60 steps a second, and your own ship was snapped back to where the slow server had it.
+
+- **Cheaper simulation.** A wall grid (`src/js/utils/ColliderGrid.js`) means shots, line-of-sight checks and ship movement only test nearby walls; results are identical (tested with the grid on and off). Sliding door panels are flagged dynamic and always checked. Placed pickups no longer rebuild the pilot list for every spawn point each step, and bots test line of sight to their three nearest opponents once each. A 2-pilot, 6-hard-bot Foundry Ring room went from about 0.9 to 0.13 ms per server step on a desktop, close to the old cost of a room with no bots.
+- **One input per step.** The game server queues each pilot's inputs and applies one per simulation step (`MatchRoom.queueInput`), so the server flies your ship exactly as far as your screen predicted, and `ack` only covers inputs that were really simulated. A backlog over 8 is worked off two per step; over 60 is applied at once. Bots and tests still call `input` directly.
+- **Load logging.** Every 10 s the server totals how busy it was, how much game time it dropped and how many stalls it had. It logs `server load WARNING: …` (with each room's pilots and bots) when it drops time, stalls, or is over 70% busy. `/health` has the same figures under `load`.
+- **Network panel (F8).** In online play, F8 shows round trip, server busy %, game time dropped, stalls, your queued inputs, the worst snapshot gap, and how often your ship was snapped back. The HUD line adds `SERVER BUSY (F8)` while the server reports trouble.
+- **On the VM:** `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo journalctl -u descended --no-pager | grep "server load"'` shows whether a session was CPU-bound. If it still is, switch the VM to e2-small or e2-medium (paid; check the price first).
+
 ## Tests
 
 - `tests/anarchy.test.mjs` (6 tests):

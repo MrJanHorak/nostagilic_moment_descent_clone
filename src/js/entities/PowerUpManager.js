@@ -473,13 +473,17 @@ class PowerUpManager {
     const now = this.gameState?.session?.timeMs ?? 0;
     for (const [spawnId, at] of this.respawnAt) if (at <= now) { this.respawnAt.delete(spawnId); this.spawnedIds.delete(spawnId); }
 
+    // Pilot positions once per step, not once per spawn point (the server runs this 60 times a second).
+    /** @type {THREE.Vector3[] | null} */ let positions = null;
     for (const [index, spawnPoint] of level.powerupSpawns.entries()) {
       const spawnId = spawnPoint.id ?? `pickup:${index}`;
+      if (this.spawnedIds.has(spawnId) || this.remoteTaken?.has(spawnId)) continue;
       // Check if power-up should be visible now (based on player position)
-      const distanceToPlayer = Math.min(...this.collectors().map(candidate => spawnPoint.position.distanceTo(candidate.position)), Infinity);
+      positions ??= this.collectors().map(candidate => candidate.position);
+      const distanceToPlayer = Math.min(...positions.map(position => spawnPoint.position.distanceTo(position)), Infinity);
 
       // Only spawn if within reasonable distance and not already spawned
-      if (distanceToPlayer < 50 && !this.spawnedIds.has(spawnId) && !this.remoteTaken?.has(spawnId)) {
+      if (distanceToPlayer < 50) {
         this.spawnPowerup(spawnPoint.position, spawnPoint.powerupType, { persistent: true, spawnId });
         this.spawnedIds.add(spawnId);
       }
