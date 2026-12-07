@@ -2,6 +2,7 @@
 // and a shared library of player-made levels. Everything a client sends is checked:
 // names are cleaned, numbers bounded, levels fully validated, and each address is
 // rate limited. Data lives in DATA_DIR as JSON files (or in memory without one).
+import { clientAddress } from './ClientAddress.mjs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -88,7 +89,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
   }
   /** @param {string} kind @param {import('node:http').IncomingMessage} request @param {number} interval */
   function limited(kind, request, interval) {
-    const address = String(request.headers['x-forwarded-for'] ?? request.socket.remoteAddress ?? '').split(',')[0].trim();
+    const address = clientAddress(request);
     const key = `${kind}:${address}`, at = now();
     if (at - (recent.get(key) ?? -Infinity) < interval) return true;
     recent.set(key, at);

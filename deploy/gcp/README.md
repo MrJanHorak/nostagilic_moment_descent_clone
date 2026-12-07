@@ -69,7 +69,9 @@ Give it 2–3 minutes for the first boot, then open `https://<ip-with-dashes>.ss
 VITE_GAME_SERVER = wss://<ip-with-dashes>.sslip.io/play
 ```
 
-Then trigger a redeploy (Deploys → Trigger deploy). The lobby's *Game server* field now fills itself in. Players can still type another address.
+Then trigger a redeploy (Deploys → Trigger deploy). The lobby now plays on this server without showing its address. Players can still tick *Use a custom server* to type another one; accounts, scores and shared levels stay on this server either way.
+
+The server also caps rooms and connections (30 rooms, 200 connections, 8 per address, 6 new rooms per address per minute). To change them, add `Environment=MAX_ROOMS=…`, `MAX_CONNECTIONS=…` or `MAX_CONNECTIONS_PER_ADDRESS=…` with `sudo systemctl edit descended`, then restart. Refusals show in the log as `refused <address>: …`.
 
 ## Updating the server after you push
 

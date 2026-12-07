@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 /** The game server's HTTP side, as seen from the browser (Phase 5): mission
- * leaderboards and shared player levels. The server address comes from the online
- * lobby's saved server, else the build's VITE_GAME_SERVER. Every call fails soft:
- * no server, offline or an error all resolve to null. */
-import { normalizeServerUrl } from '../ui/OnlineLobby.js';
+ * leaderboards and shared player levels. These always use the official server (the
+ * build's VITE_GAME_SERVER, or this machine when playing locally), never a custom
+ * server typed in the lobby or named by an invite link, so a stranger's server never
+ * sees account tokens or supplies a sign-in key. Every call fails soft: no server,
+ * offline or an error all resolve to null. */
+import { normalizeServerUrl, officialServer } from '../ui/OnlineLobby.js';
 
 const LOBBY_KEY = 'descended.online.v1';
 const TIMEOUT_MS = 6000;
@@ -20,17 +22,18 @@ export function apiBase(play) {
   return parsed.toString().replace(/\/$/, '');
 }
 
-/** @param {any} [storage] @returns {{base: string | null, name: string}} */
-export function savedServer(storage = globalThis.localStorage) {
+/** The official server's HTTP base and the lobby's pilot name.
+ * @param {any} [storage] @param {{hostname?: string, protocol?: string} | null} [page]
+ * @returns {{base: string | null, name: string}} */
+export function savedServer(storage = globalThis.localStorage, page = globalThis.location ?? null) {
   let saved = {};
   try {
     saved = JSON.parse(storage?.getItem(LOBBY_KEY) ?? 'null') ?? {};
   } catch {
     /* storage unavailable */
   }
-  const configured = import.meta.env?.VITE_GAME_SERVER;
   return {
-    base: apiBase(/** @type {any} */ (saved).server || configured || null),
+    base: apiBase(officialServer(page) || null),
     name: String(/** @type {any} */ (saved).name ?? '').trim(),
   };
 }

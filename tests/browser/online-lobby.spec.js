@@ -20,6 +20,7 @@ test('development: the online lobby creates a room, shows the room code and anot
 
     // A bad code is caught before connecting; a missing room is explained by the server.
     await page.locator('#online-name').fill('Ana');
+    await page.locator('#online-custom-server').check();
     await page.locator('#online-server').fill(`127.0.0.1:${server.port}`);
     await page.locator('#online-room').fill('AB');
     await page.locator('#online-join').click();
@@ -62,6 +63,7 @@ test('development: the lobby creates a co-op room for a mission and shows team s
     await page.goto('http://127.0.0.1:5183/?smoke=1');
     await page.locator('#play-online-btn').click();
     await page.locator('#online-name').fill('Ana');
+    await page.locator('#online-custom-server').check();
     await page.locator('#online-server').fill(`127.0.0.1:${server.port}`);
     await page.locator('#online-mode').selectOption('coop:signal-breach');
     await page.locator('#online-create').click();
@@ -87,6 +89,7 @@ test('development: invited player waits with the host until the host starts', as
     await host.goto('http://127.0.0.1:5183/?smoke=1');
     await host.locator('#play-online-btn').click();
     await host.locator('#online-name').fill('Host');
+    await host.locator('#online-custom-server').check();
     await host.locator('#online-server').fill(`127.0.0.1:${server.port}`);
     await host.locator('#online-create').click();
     await expect(host.locator('#online-players')).toContainText('Host');
@@ -110,4 +113,17 @@ test('development: invited player waits with the host until the host starts', as
     await expect(guest.locator('#arena-guide')).toContainText('4 pilots');
     expect([...server.rooms.values()][0].room.botDifficulty).toBe('hard');
   } finally { await hostContext.close(); await guestContext.close(); await server.close(); }
+});
+
+test('development: an invite to another server ticks the custom server and warns before joining', async ({ page }) => {
+  const errors = []; page.on('pageerror', error => errors.push(error.message));
+  await page.goto('http://127.0.0.1:5183/?smoke=1&room=ABCD&server=ws%3A%2F%2F127.0.0.1%3A1%2Fplay');
+  await expect(page.locator('#online-lobby')).toBeVisible();
+  await expect(page.locator('#online-custom-server')).toBeChecked();
+  await expect(page.locator('#online-server')).toHaveValue('ws://127.0.0.1:1/play');
+  await expect(page.locator('#online-server-warning')).toContainText('another server (127.0.0.1:1)');
+  // Choosing the official server instead clears the warning.
+  await page.locator('#online-custom-server').uncheck();
+  await expect(page.locator('#online-server-warning')).toBeHidden();
+  expect(errors).toEqual([]);
 });

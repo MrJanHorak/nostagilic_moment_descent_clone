@@ -45,7 +45,7 @@ test('the server accepts daily boards from yesterday to tomorrow only', async ()
   const call = body => new Promise(resolve => {
     const response = { status: 0, body: '', writeHead(status) { this.status = status; return this; }, end(text) { this.body = text; resolve(this); } };
     const chunks = [Buffer.from(JSON.stringify(body))];
-    const request = { url: '/scores', method: 'POST', headers: { 'x-forwarded-for': String(Math.random()) }, socket: {},
+    const request = { url: '/scores', method: 'POST', headers: { 'x-forwarded-for': String(Math.random()) }, socket: { remoteAddress: '127.0.0.1' },
       on(event, handler) { if (event === 'data') chunks.forEach(handler); if (event === 'end') setImmediate(handler); return this; }, destroy() {} };
     api.handle(request, response);
   });

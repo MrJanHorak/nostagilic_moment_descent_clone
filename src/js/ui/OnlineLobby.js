@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 /** The online lobby: pilot name, game server address, and create or join a room
- * by its four-letter code. Invite links (?room=ABCD&server=...) open it filled in. */
+ * by its four-letter code. Invite links (?room=ABCD, plus &server=... for a server
+ * other than the official one) open it filled in. */
 import { cleanName, isRoomCode, ROOM_CODE_LENGTH } from '../net/Protocol.js';
 import { PILOT_COLOURS } from '../net/OnlineMatch.js';
 
@@ -30,11 +31,10 @@ export function normalizeServerUrl(input, page = null) {
   return url.toString();
 }
 
-/** The address to suggest: an invite's, the last one used, a build-time default
- * (VITE_GAME_SERVER), or this machine on the default port when playing locally.
- * @param {{hostname?: string, protocol?: string} | null} page @param {string | undefined} [configured] @param {string | null} [saved] */
-export function defaultServerUrl(page, configured, saved = null) {
-  if (saved) return saved;
+/** The official server: the build's VITE_GAME_SERVER, or this machine on the
+ * default port when playing locally. Empty when neither applies.
+ * @param {{hostname?: string, protocol?: string} | null} page @param {string | undefined} [configured] */
+export function officialServerUrl(page, configured) {
   if (configured) return normalizeServerUrl(configured, page) ?? '';
   const host = page?.hostname;
   if (
@@ -47,6 +47,34 @@ export function defaultServerUrl(page, configured, saved = null) {
   return '';
 }
 
+/** The official server for this page and build. Accounts, leaderboards and shared
+ * levels only ever talk to this one. @param {{hostname?: string, protocol?: string} | null} [page] */
+export function officialServer(page = globalThis.location ?? null) {
+  return officialServerUrl(page, import.meta.env?.VITE_GAME_SERVER);
+}
+
+/** Whether two typed addresses name the same play server.
+ * @param {string | null | undefined} a @param {string | null | undefined} b @param {{protocol?: string} | null} [page] */
+export function sameServer(a, b, page = null) {
+  const first = normalizeServerUrl(a ?? '', page);
+  return !!first && first === normalizeServerUrl(b ?? '', page);
+}
+
+/** Which server the lobby opens on. The official one unless the player chose a
+ * custom server earlier, the build has no official server, or an invite names
+ * another server (then fromInvite is true and the lobby warns before joining).
+ * @param {{page: {hostname?: string, protocol?: string} | null, configured?: string, saved?: any, invite?: {server?: string | null}}} options
+ * @returns {{official: string, custom: boolean, address: string, fromInvite: boolean}} */
+export function initialServerChoice({ page, configured, saved = {}, invite = {} }) {
+  const official = officialServerUrl(page, configured);
+  const remembered = typeof saved.customServer === 'string' ? saved.customServer : '';
+  if (invite.server && !sameServer(invite.server, official, page))
+    return { official, custom: true, address: invite.server, fromInvite: true };
+  if (!official)
+    return { official, custom: true, address: remembered || (typeof saved.server === 'string' ? saved.server : ''), fromInvite: false };
+  return { official, custom: !invite.server && saved.useCustom === true && !!remembered, address: remembered, fromInvite: false };
+}
+
 /** Room code and server from an invite link's query string. @param {string} search */
 export function parseInvite(search) {
   const params = new URLSearchParams(search);
@@ -57,11 +85,14 @@ export function parseInvite(search) {
   };
 }
 
-/** An invite link for this page. @param {string} href @param {string} room @param {string} server */
-export function inviteLink(href, room, server) {
+/** An invite link for this page. The official server is left out of the link, so
+ * only invites to another server carry ?server=.
+ * @param {string} href @param {string} room @param {string} server @param {string} [official] */
+export function inviteLink(href, room, server, official = '') {
   const url = new URL(href);
   url.searchParams.set('room', room);
-  url.searchParams.set('server', server);
+  if (server && !sameServer(server, official)) url.searchParams.set('server', server);
+  else url.searchParams.delete('server');
   url.hash = '';
   return url.toString();
 }
@@ -177,17 +208,65 @@ export default function createOnlineLobby(
     placeholder: 'Pilot',
     autocomplete: 'off',
   });
-  const server = field(
-    'Game server',
-    'online-server',
-    invite.server ?? defaultServerUrl(page, configured, saved.server ?? null),
-    { placeholder: 'wss://your-server.example.com/play', spellcheck: false },
-  );
+  // Server: the official one by default. "Use a custom server" reveals the address
+  // field; an invite to another server ticks it and shows a warning.
+  const choice = initialServerChoice({ page, configured, saved, invite });
+  const official = choice.official;
+  let fromInvite = choice.fromInvite;
+  const serverWrap = document.createElement('div');
+  Object.assign(serverWrap.style, { display: 'grid', gap: '6px' });
+  const customLabel = document.createElement('label');
+  Object.assign(customLabel.style, { display: 'flex', alignItems: 'center', gap: '8px', color: '#fff', cursor: 'pointer' });
+  const customBox = document.createElement('input');
+  customBox.type = 'checkbox';
+  customBox.id = 'online-custom-server';
+  customBox.checked = choice.custom;
+  customBox.disabled = !official;
+  const customText = document.createElement('span');
+  customText.textContent = 'Use a custom server';
+  customLabel.append(customBox, customText);
+  const officialNote = document.createElement('small');
+  officialNote.id = 'online-server-note';
+  officialNote.style.color = '#7fb9cc';
+  const server = field('Custom game server', 'online-server', choice.address, {
+    placeholder: 'wss://your-server.example.com/play',
+    spellcheck: false,
+    autocomplete: 'off',
+  });
   const hint = document.createElement('small');
   hint.textContent =
-    'Run one with "npm run server" (port 8787). Online sites need a wss:// address.';
+    'Run one with "npm run server" (port 8787). Online sites need a wss:// address. Your account, scores and shared levels always stay on the official server.';
   hint.style.color = '#7fb9cc';
   server.wrap.appendChild(hint);
+  const warning = document.createElement('p');
+  warning.id = 'online-server-warning';
+  warning.setAttribute('role', 'alert');
+  Object.assign(warning.style, { margin: '0', padding: '8px 10px', border: '1px solid #ff9a3c', borderRadius: '5px', color: '#ffd9a8', background: '#2a1606' });
+  serverWrap.append(customLabel, officialNote, server.wrap, warning);
+  const serverHost = () => {
+    try {
+      return new URL(normalizeServerUrl(server.input.value, page) ?? '').host;
+    } catch {
+      return server.input.value.trim();
+    }
+  };
+  const syncServer = () => {
+    server.wrap.style.display = customBox.checked ? 'grid' : 'none';
+    officialNote.textContent = !official
+      ? 'No official server is set for this build; enter one below.'
+      : customBox.checked
+        ? ''
+        : 'Playing on the official DESCENDED server.';
+    officialNote.style.display = officialNote.textContent ? '' : 'none';
+    const foreign = customBox.checked && fromInvite && !sameServer(server.input.value, official, page);
+    warning.textContent = foreign
+      ? `This invite uses another server (${serverHost()}), not the official one. Only join if you trust whoever sent the link. Your account, scores and shared levels stay on the official server either way.`
+      : '';
+    warning.style.display = foreign ? '' : 'none';
+  };
+  server.input.addEventListener('input', () => { fromInvite = false; syncServer(); });
+  customBox.addEventListener('change', () => { fromInvite = false; syncServer(); });
+  syncServer();
   // What a new room plays: Anarchy, or a co-op mission. Joining takes the room's choice.
   const modeWrap = document.createElement('label');
   Object.assign(modeWrap.style, { display: 'grid', gap: '4px' });
@@ -259,7 +338,7 @@ export default function createOnlineLobby(
     heading,
     intro,
     name.wrap,
-    server.wrap,
+    serverWrap,
     modeWrap,
     room.wrap,
     status,
@@ -275,6 +354,7 @@ export default function createOnlineLobby(
       join,
       name.input,
       server.input,
+      customBox,
       room.input,
       mode,
     ])
@@ -284,7 +364,8 @@ export default function createOnlineLobby(
   /** @param {string | null} code */
   async function go(code) {
     if (busy) return;
-    const url = normalizeServerUrl(server.input.value, page);
+    const custom = customBox.checked || !official;
+    const url = custom ? normalizeServerUrl(server.input.value, page) : official;
     if (!url) {
       status.textContent =
         'Enter the game server address, for example ws://localhost:8787.';
@@ -308,8 +389,11 @@ export default function createOnlineLobby(
         STORAGE_KEY,
         JSON.stringify({
           name: name.input.value.trim(),
-          server: url,
           mode: mode.value,
+          // A server that came from an invite link is never remembered as the default.
+          ...(fromInvite
+            ? { useCustom: saved.useCustom === true, customServer: saved.customServer }
+            : { useCustom: custom && !!official, customServer: custom ? url : saved.customServer }),
         }),
       );
     } catch {
@@ -332,7 +416,7 @@ export default function createOnlineLobby(
         globalThis.history?.replaceState?.(
           null,
           '',
-          inviteLink(page.href, match.room, url),
+          inviteLink(page.href, match.room, url, official),
         );
       } catch {
         /* not in a browser */
@@ -342,7 +426,7 @@ export default function createOnlineLobby(
       heading.textContent = 'WAITING ROOM';
       const detail = document.createElement('p');
       detail.textContent = `Room ${match.room} · ${match.mode === 'coop' ? 'Co-op' : 'Anarchy'} · ${match.mapId}`;
-      const link = field('Invite link', 'online-invite', inviteLink(page.href, match.room, url), { readOnly: true });
+      const link = field('Invite link', 'online-invite', inviteLink(page.href, match.room, url, official), { readOnly: true });
       const copy = button('COPY INVITE LINK', 'online-copy');
       const players = document.createElement('ul');
       players.id = 'online-players';

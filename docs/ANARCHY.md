@@ -43,7 +43,7 @@ Built by `scripts/build-foundry-ring.mjs`, which writes `src/js/core/levels/docu
 
 Run it with `npm run server` (default port 8787). `PORT`, `HOST` and `ALLOW_ORIGINS` (comma-separated, for example `https://your-site.netlify.app`) come from the environment. It has no dependencies beyond the game itself.
 
-- **Endpoints:** `GET /health` returns rooms, players and the protocol version. WebSocket play is at `/play`.
+- **Endpoints:** `GET /health` returns rooms, players, connections, whether the room limit is reached (`full`) and the protocol version. WebSocket play is at `/play`.
 - **Rooms:**
   - Each room has a four-letter code from letters that don't read alike.
   - Up to 8 pilots per room.
@@ -54,6 +54,12 @@ Run it with `npm run server` (default port 8787). `PORT`, `HOST` and `ALLOW_ORIG
   - All rooms share one fixed 60 Hz loop that catches up at most 10 steps after a stall.
 - **Snapshots** go to each player 20 times a second (`SNAPSHOT_EVERY = 3`).
 - **Rematch:** a finished match restarts by itself after 10 s with a new seed and the same pilots.
+- **Limits (Dec 7):** so one person or a script cannot swamp a small server (`SERVER_LIMITS` in `server/GameServer.mjs`):
+  - at most 30 rooms open at once (`MAX_ROOMS`) and 200 connections (`MAX_CONNECTIONS`);
+  - at most 8 connections from one address (`MAX_CONNECTIONS_PER_ADDRESS`), enough for a full room on one home network;
+  - one address may open 6 rooms a minute; joining existing rooms is not limited.
+  - Refusals reach the player as *server full*, *too many games from your network* or *wait a minute*, and are logged as `refused <address>: …`.
+  - The address comes from `X-Forwarded-For` only when the request arrives from the same machine (Caddy in the GCP setup); a client connecting directly cannot claim another address. The score and level-upload rate limits use the same rule (`server/ClientAddress.mjs`).
 - **WebSocket layer:** `server/WebSocket.mjs`, a small RFC 6455 implementation (text and control frames; client frames must be masked; 4 KB message limit).
 
 **Hosting:** Netlify serves static files only, so the server needs a Node host that allows WebSockets (Fly.io, Render, Railway, or any small VPS behind TLS, giving `wss://`). Bandwidth is small: a full 8-pilot snapshot is about 1–2 KB, 20 times a second per player.
@@ -62,10 +68,13 @@ Run it with `npm run server` (default port 8787). `PORT`, `HOST` and `ALLOW_ORIG
 
 1. Start a server: `npm run server` (port 8787), or deploy it to a Node host with WebSockets.
 2. In the game, choose **PLAY ONLINE · ANARCHY** on the start screen.
-3. Enter a pilot name and the server address. `localhost:8787`, `host:port`, `http(s)://` and `ws(s)://` all work; `/play` is added. A page served over https needs a `wss://` server.
-   - The address defaults to the last one used, then to `VITE_GAME_SERVER` (set it at build time for the hosted site), then to `ws://<this host>:8787/play` when the page is local.
+3. Enter a pilot name. The lobby plays on the **official server**: `VITE_GAME_SERVER` (set at build time for the hosted site), or `ws://<this host>:8787/play` when the page is local. Its address is not shown.
+   - To play elsewhere, tick **Use a custom server** and type the address. `localhost:8787`, `host:port`, `http(s)://` and `ws(s)://` all work; `/play` is added. A page served over https needs a `wss://` server. The choice is remembered for next time.
+   - A build with no official server (a hosted site without `VITE_GAME_SERVER`) shows only the address field.
+   - Accounts, cloud saves, leaderboards and shared levels always use the official server, never a custom one.
 4. **CREATE ROOM** makes a room; **JOIN ROOM** joins one by its four-letter code.
-5. Once in a room, the address bar becomes an invite link (`?room=ABCD&server=…`). The pause menu shows the room and has **COPY INVITE LINK**. Opening an invite link opens the lobby filled in.
+5. Once in a room, the address bar becomes an invite link (`?room=ABCD`). Invites to a custom server also carry `&server=…`. The pause menu shows the room and has **COPY INVITE LINK**. Opening an invite link opens the lobby filled in.
+   - An invite naming a server other than the official one ticks **Use a custom server** and shows a warning with that server's host name: only join if you trust whoever sent it. Such a server is used for that match only and is never remembered as the default.
 6. **RETURN TO BASE** (pause menu) or **LEAVE ROOM** (result screen) leaves. A dropped connection shows *Connection lost*.
 
 The HUD guide bar shows the room code, the round trip in milliseconds and the pilot count. Pausing does not stop the match: the server holds your ship still (thrust off) while the menu is open. After a match, the server starts the rematch by itself.
@@ -141,11 +150,14 @@ A playtest with hard bots looked fine for a few minutes and then ships started j
   - reconciliation: replay agrees with the server exactly, small errors ease in, big ones snap, unsent mouse turn is kept;
   - the server clock and its reset on a rematch;
   - interpolation, coasting and no blending across a respawn;
-  - lobby address handling, defaults and invite links;
+  - lobby address handling, the official server, custom servers, flagged invites and invite links without the official address;
+  - accounts, scores and shared levels ignore any server saved by the lobby or named by an invite;
   - readable server errors;
   - live: a headless browser-side game joins a real server, is refused a missing room, flies with prediction that settles within 1 unit of the server, sees a second pilot (named, coloured, interpolated near the server's pose), draws their shot, and leaves.
 - `tests/browser/anarchy.spec.js` opens the arena from the menu and checks the scoreline.
-- `tests/browser/online-lobby.spec.js` starts a game server, opens the lobby, checks the bad-code and missing-room messages, creates a room, sees the room code and a second pilot join and leave, and returns to base (the server sees the pilot leave).
+- `tests/browser/online-lobby.spec.js` starts a game server, opens the lobby, checks the bad-code and missing-room messages (after ticking *Use a custom server*), creates a room, sees the room code and a second pilot join and leave, and returns to base (the server sees the pilot leave).
+- The same file checks that an invite to another server ticks the custom server and shows the warning, and that unticking clears it.
+- `tests/net-server.test.mjs` also covers the per-address and room limits and the forwarded-address rule.
 - `tests/helpers/headlessGame.mjs` is the shared headless game, used by the multiplayer and Anarchy tests.
 
 ## Known gaps

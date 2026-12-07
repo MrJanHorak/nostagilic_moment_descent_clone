@@ -5,6 +5,7 @@ Added November 29, 2026. Replaces the short-lived EXPORT/IMPORT PROGRESS buttons
 ## What players see
 
 - The main menu shows **SIGN IN · SAVE PROGRESS TO AN ACCOUNT** once the game server reports that accounts are on. Without a server, or with accounts off, the button stays hidden and nothing changes.
+- Accounts always talk to the **official** game server (the build's `VITE_GAME_SERVER`, or this machine when playing locally), never a custom server typed in the lobby or named by an invite link. A stranger's server therefore never receives sign-in tokens and cannot hand out its own sign-in key (Dec 7).
 - The account screen offers sign in, create account and forgot password (email and password). A confirmation email is sent on sign-up but is not required.
 - When signed in, the button reads `ACCOUNT · email · SYNCED / SYNCING / OFFLINE / SIGN IN AGAIN`. The screen has **SYNC NOW**, **SIGN OUT** and **DELETE ACCOUNT**.
 - Playing without an account works as before: progress stays in the browser.

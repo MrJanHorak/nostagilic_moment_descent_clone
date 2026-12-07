@@ -4,6 +4,7 @@
 import { createServer } from 'node:http';
 import { acceptWebSocket } from './WebSocket.mjs';
 import { createHttpApi } from './HttpApi.mjs';
+import { clientAddress } from './ClientAddress.mjs';
 import { campaignDocuments } from '../src/js/core/levels/Campaign.js';
 import { teamDocuments } from '../src/js/core/levels/TeamMissions.js';
 import MatchRoom from '../src/js/net/MatchRoom.js';
@@ -20,12 +21,31 @@ export const LOAD_WINDOW_MS = 10000;
 const BUSY_WARNING = 0.7;
 /** A gap between loop runs longer than this counts as a stall (the machine was throttled or busy). */
 const STALL_MS = 50;
+/** Caps that stop one person (or a script) from swamping a small server. Override
+ * with the `limits` option, or MAX_ROOMS / MAX_CONNECTIONS / MAX_CONNECTIONS_PER_ADDRESS. */
+export const SERVER_LIMITS = Object.freeze({
+  /** Rooms open at once, waiting or playing. */
+  maxRooms: 30,
+  /** WebSocket connections at once. */
+  maxConnections: 200,
+  /** Connections from one address; 8 lets a full Anarchy room share one home network. */
+  connectionsPerAddress: 8,
+  /** New rooms one address may open per minute. */
+  roomsPerAddressPerMinute: 6,
+});
+const ROOM_RATE_WINDOW_MS = 60000;
 
 /**
- * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null}} [options]
+ * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null, limits?: Partial<typeof SERVER_LIMITS>}} [options]
  * @returns {Promise<{port: number, rooms: Map<string, any>, close: () => Promise<void>}>}
  */
-export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null } = {}) {
+export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null, limits = {} } = {}) {
+  const limit = { ...SERVER_LIMITS, ...limits };
+  /** address -> open connections */
+  const perAddress = new Map();
+  /** address -> times rooms were opened in the last minute */
+  const roomsOpened = new Map();
+  let connections = 0;
   /** code -> { room, sockets: Map<pilotId, connection>, emptySince } */
   const rooms = new Map();
   let players = 0;
@@ -36,7 +56,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     if (await api.handle(request, response)) return;
     if (request.url === '/health' || request.url === '/') {
       response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      response.end(JSON.stringify({ ok: true, game: 'descended', protocol: PROTOCOL_VERSION, rooms: rooms.size, players, load: lastLoad }));
+      response.end(JSON.stringify({ ok: true, game: 'descended', protocol: PROTOCOL_VERSION, rooms: rooms.size, players, connections, full: rooms.size >= limit.maxRooms, load: lastLoad }));
       return;
     }
     response.writeHead(404).end();
@@ -47,7 +67,17 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     const origin = request.headers.origin;
     if (allowOrigins && origin && !allowOrigins.includes(origin)) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
     const connection = acceptWebSocket(request, socket, { maxMessageBytes: MAX_MESSAGE_BYTES });
-    if (connection) welcome(connection);
+    if (!connection) return;
+    const address = clientAddress(request);
+    connections++; perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
+    connection.on('close', () => {
+      connections--;
+      const left = (perAddress.get(address) ?? 1) - 1;
+      if (left > 0) perAddress.set(address, left); else perAddress.delete(address);
+    });
+    if (connections > limit.maxConnections) { log(`refused ${address}: server full (${connections - 1} connections)`); fail(connection, 'server-full'); return; }
+    if ((perAddress.get(address) ?? 0) > limit.connectionsPerAddress) { log(`refused ${address}: too many connections`); fail(connection, 'too-many-connections'); return; }
+    welcome(connection, address);
   });
 
   const send = (connection, message) => connection.send(JSON.stringify(message));
@@ -68,7 +98,18 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     for (const connection of entry.sockets.values()) send(connection, message);
   }
 
-  function welcome(connection) {
+  /** Whether this address may open another room now (and records it if so). @param {string} address */
+  function mayOpenRoom(address) {
+    const now = Date.now();
+    const recent = (roomsOpened.get(address) ?? []).filter(time => now - time < ROOM_RATE_WINDOW_MS);
+    if (recent.length >= limit.roomsPerAddressPerMinute) { roomsOpened.set(address, recent); return false; }
+    recent.push(now); roomsOpened.set(address, recent);
+    if (roomsOpened.size > 10_000) for (const [key, times] of roomsOpened) if (!times.some(time => now - time < ROOM_RATE_WINDOW_MS)) roomsOpened.delete(key);
+    return true;
+  }
+
+  /** @param {any} connection @param {string} address */
+  function welcome(connection, address) {
     let pilotId = null, entry = null;
     const timer = setTimeout(() => { if (!pilotId) fail(connection, 'hello-timeout'); }, HELLO_TIMEOUT_MS);
     connection.on('message', text => {
@@ -78,6 +119,10 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
       if (message.t === 'ping') { send(connection, { t: 'pong', time: message.time, tick: entry?.room.tick ?? 0 }); return; }
       if (message.t === 'hello') {
         if (pilotId) return;
+        if (!message.room) {
+          if (rooms.size >= limit.maxRooms) { log(`refused ${address}: room limit (${rooms.size})`); fail(connection, 'server-full'); return; }
+          if (!mayOpenRoom(address)) { log(`refused ${address}: opening rooms too fast`); fail(connection, 'slow-down'); return; }
+        }
         try { entry = message.room ? rooms.get(message.room) : newRoom(message.mode, message.map, message.lobby === true); } catch { fail(connection, 'unknown-map'); return; }
         if (!entry) { fail(connection, 'room-not-found'); return; }
         if (entry.waiting && !message.lobby) { fail(connection, 'lobby-version'); return; }

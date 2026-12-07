@@ -3,7 +3,7 @@ import SettingsDialog from './SettingsDialog.js';
 import MineGuide from '../core/levels/document/MineGuide.js';
 import createMissionSelect from './MissionSelect.js';
 import createUserLevels from './UserLevels.js';
-import { inviteLink, parseInvite } from './OnlineLobby.js';
+import { inviteLink, officialServer, parseInvite } from './OnlineLobby.js';
 import UserLevelLibrary from '../core/UserLevelLibrary.js';
 import UserCampaignLibrary from '../core/UserCampaignLibrary.js';
 import { missionLabel } from './UserCampaigns.js';
@@ -1211,7 +1211,7 @@ class UIManager {
     const copy = document.createElement('button'); copy.type = 'button'; copy.id = 'copy-invite-btn'; copy.textContent = 'COPY INVITE LINK';
     Object.assign(copy.style, { padding: '8px 14px', cursor: 'pointer', font: 'bold 14px system-ui' });
     copy.onclick = async () => {
-      const link = inviteLink(globalThis.location.href, online.room ?? '', online.url);
+      const link = inviteLink(globalThis.location.href, online.room ?? '', online.url, officialServer());
       try { await navigator.clipboard.writeText(link); copy.textContent = 'COPIED'; } catch { copy.textContent = link; }
     };
     info.replaceChildren(text, copy);

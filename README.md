@@ -72,11 +72,11 @@ See [toolchain and verification](docs/TOOLCHAIN.md) for CI, profiling and the sc
 
 ## Online setup
 
-Run `npm run server` on a publicly reachable host. A site served over HTTPS needs a secure WebSocket endpoint, for example `wss://your-server.example.com/play`. Set `VITE_GAME_SERVER` to that address in Netlify with the **Builds** scope and the appropriate deploy context, then trigger a new build and deploy. Vite embeds this value in the client at build time; it is public. The lobby uses an invite's address first, then a previously saved address, then this build-time default.
+Run `npm run server` on a publicly reachable host. A site served over HTTPS needs a secure WebSocket endpoint, for example `wss://your-server.example.com/play`. Set `VITE_GAME_SERVER` to that address in Netlify with the **Builds** scope and the appropriate deploy context, then trigger a new build and deploy. Vite embeds this value in the client at build time. It is public, and that is fine: the server trusts nothing a client sends. The lobby plays on this official server without showing its address; players can tick **Use a custom server** to play elsewhere, and an invite naming another server shows a warning first. Accounts, scores and shared levels always use the official server.
 
 For a GCP VM with TLS, origin configuration, health checks and server updates, follow [the hosting guide](deploy/gcp/README.md). The health endpoint checks that the HTTP service responds; a successful room connection also depends on WebSocket access and the allowed origin.
 
-Scores and shared levels use the same server. A pilot name and server address from the online lobby are needed to submit scores. Server data persists only when the server is configured with a data directory; the GCP guide describes backups.
+Scores and shared levels use the same server. A pilot name from the online lobby is needed to submit scores. Server data persists only when the server is configured with a data directory; the GCP guide describes backups.
 
 ## Project layout
 

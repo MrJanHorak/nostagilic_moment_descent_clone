@@ -35,6 +35,9 @@ export function describeNetError(code) {
     'connection-lost': 'The connection to the game server was lost.',
     'unknown-map': 'The server does not have that mission.',
     'lobby-version': 'This room requires an updated game client. Reload the page.',
+    'server-full': 'The game server is full right now. Try again in a few minutes.',
+    'too-many-connections': 'Too many games are connected from your network. Close another tab or game and try again.',
+    'slow-down': 'Too many rooms were opened from your network. Wait a minute, then try again.',
   })[code] ?? `The server refused the connection (${code}).`;
 }
 

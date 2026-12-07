@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startGameServer } from '../server/GameServer.mjs';
+import { startGameServer, SERVER_LIMITS } from '../server/GameServer.mjs';
+import { clientAddress } from '../server/ClientAddress.mjs';
 import { connect as connectTcp } from 'node:net';
 import { parseFrame, frame } from '../server/WebSocket.mjs';
 
@@ -125,7 +126,7 @@ test('waiting room freezes the clock, restricts start to the host and transfers 
 });
 
 test('a room refuses a ninth player and other origins can be blocked', async t => {
-  const { port } = await server(t);
+  const { port } = await server(t, { limits: { connectionsPerAddress: 20 } });
   const host = await connect(port); host.send({ t: 'hello', protocol: 1, name: 'Host' });
   const { room } = await host.next(type('welcome'));
   for (let i = 0; i < 7; i++) { const guest = await connect(port); guest.send({ t: 'hello', protocol: 1, name: `G${i}`, room }); await guest.next(type('welcome')); }
@@ -139,4 +140,46 @@ test('a room refuses a ninth player and other origins can be blocked', async t =
   });
   assert.match(await upgrade('https://evil.example'), /403/);
   assert.match(await upgrade('https://descended.example'), /101/);
+});
+
+test('caps: connections per address, rooms per minute and total rooms are limited, and freed when pilots leave', async t => {
+  assert.ok(SERVER_LIMITS.connectionsPerAddress >= 8, 'a full Anarchy room fits behind one home network');
+  const capped = await server(t, { limits: { connectionsPerAddress: 2, roomsPerAddressPerMinute: 2, maxRooms: 50 } });
+  const first = await connect(capped.port), second = await connect(capped.port);
+  const third = await connect(capped.port);
+  assert.equal((await third.next(type('error'))).error, 'too-many-connections');
+  await third.closed;
+  first.socket.close(); await first.closed;
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const again = await connect(capped.port);
+  again.send({ t: 'hello', protocol: 1, name: 'Again' });
+  await again.next(type('welcome'));
+  second.socket.close(); again.socket.close(); await second.closed; await again.closed;
+
+  // Room creation is rate limited per address; joining an existing room is not.
+  const opener = await connect(capped.port); opener.send({ t: 'hello', protocol: 1, name: 'Two' });
+  const { room } = await opener.next(type('welcome'));
+  const fourth = await connect(capped.port); fourth.send({ t: 'hello', protocol: 1, name: 'Four' });
+  assert.equal((await fourth.next(type('error'))).error, 'slow-down', 'a third room inside a minute is refused');
+  await fourth.closed;
+  const joiner = await connect(capped.port); joiner.send({ t: 'hello', protocol: 1, name: 'Join', room });
+  await joiner.next(type('welcome'));
+  for (const client of [opener, joiner]) client.socket.close();
+
+  const small = await server(t, { limits: { maxRooms: 1 } });
+  const only = await connect(small.port); only.send({ t: 'hello', protocol: 1, name: 'Only' });
+  await only.next(type('welcome'));
+  const extra = await connect(small.port); extra.send({ t: 'hello', protocol: 1, name: 'Extra' });
+  assert.equal((await extra.next(type('error'))).error, 'server-full');
+  const health = await (await fetch(`http://127.0.0.1:${small.port}/health`)).json();
+  assert.equal(health.full, true);
+  only.socket.close();
+});
+
+test('forwarded addresses are only believed from the local proxy', () => {
+  const request = (remoteAddress, forwarded) => ({ socket: { remoteAddress }, headers: forwarded ? { 'x-forwarded-for': forwarded } : {} });
+  assert.equal(clientAddress(request('127.0.0.1', '1.2.3.4')), '1.2.3.4');
+  assert.equal(clientAddress(request('127.0.0.1', 'spoofed, 5.6.7.8')), '5.6.7.8', 'the proxy appends the address it saw');
+  assert.equal(clientAddress(request('9.9.9.9', '1.2.3.4')), '9.9.9.9', 'a direct client cannot claim another address');
+  assert.equal(clientAddress(request('::1')), '::1');
 });
