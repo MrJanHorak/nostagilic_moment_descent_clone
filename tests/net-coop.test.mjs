@@ -14,9 +14,9 @@ function room(t, options) {
 const run = (r, seconds) => { const events = []; for (let i = 0; i < Math.round(seconds * 60); i++) { r.step(); events.push(...r.takeEvents()); } return events; };
 
 test('hello chooses a mode and map when creating a room; inputs carry the relay key', () => {
-  const hello = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, name: 'Ana', mode: 'coop', map: 'the-seal' }));
+  const hello = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 2, name: 'Ana', mode: 'coop', map: 'the-seal' }));
   assert.equal(hello.ok, true); assert.equal(hello.message.mode, 'coop'); assert.equal(hello.message.map, 'the-seal');
-  const odd = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, mode: 'raid', map: '../etc' }));
+  const odd = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 2, mode: 'raid', map: '../etc' }));
   assert.equal(odd.message.mode, 'anarchy'); assert.equal(odd.message.map, null);
   const input = parseClientMessage(JSON.stringify({ t: 'input', seq: 1, input: {}, interact: true }));
   assert.equal(input.message.interact, true);
@@ -88,7 +88,7 @@ test('the server creates co-op rooms on request and refuses unknown maps', async
   t.after(() => server.close());
   const ask = hello => new Promise((resolve, reject) => {
     const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`);
-    socket.addEventListener('open', () => socket.send(JSON.stringify({ t: 'hello', protocol: 1, ...hello })));
+    socket.addEventListener('open', () => socket.send(JSON.stringify({ t: 'hello', protocol: 2, ...hello })));
     socket.addEventListener('message', event => { const message = JSON.parse(event.data); if (['welcome', 'error'].includes(message.t)) { socket.close(); resolve(message); } });
     socket.addEventListener('error', reject);
   });
@@ -117,7 +117,7 @@ test('live co-op: a client game flies a mission online with puppet robots, share
   const ben = new WebSocket(`ws://127.0.0.1:${server.port}/play`), benInbox = [];
   ben.addEventListener('message', event => benInbox.push(JSON.parse(event.data)));
   await new Promise(resolve => ben.addEventListener('open', resolve));
-  ben.send(JSON.stringify({ t: 'hello', protocol: 1, name: 'Ben', room: match.room }));
+  ben.send(JSON.stringify({ t: 'hello', protocol: 2, name: 'Ben', room: match.room }));
   t.after(() => ben.close());
   await until(() => game.gameState.pilot('p2'), 'Ben here');
   await until(() => match.coopState?.toughness === 1.6 && match.coopState?.lives === 4, 'team state');

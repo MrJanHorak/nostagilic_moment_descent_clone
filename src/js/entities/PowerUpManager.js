@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { hasLineOfSight } from '../utils/combatTrace.js';
 import { AUTHORED_PICKUPS } from '../core/levels/document/LevelContent.js';
 import { SALVAGE_WEAPONS } from './EnemySalvage.js';
+import { BOOST } from './Spaceship.js';
+
+/** Fusion fuel in one cell (a quarter of the tank: one second of boost). */
+export const FUSION_CELL_FUEL = 25;
+/** The ship a pickup's state belongs to (the local game state or another pilot's view). @param {any} state */
+const shipOf = state => (state.pilot ?? state.localPilot)?.ship ?? null;
 
 // Power-up type definitions
 export const powerupTypes = [
@@ -46,6 +52,20 @@ export const powerupTypes = [
       ui.showMessage(`PULSE AMMO +${weapon.ammo - before}`, 2000, '#ffa64d');
     },
     message: 'Pulse ammo refilled',
+  },
+  {
+    // Fusion cell: fuel for the boost (hold B or LT). Robots drop one when they blow up.
+    name: 'fusionCell',
+    color: 0xff7a1a,
+    size: 0.45,
+    duration: 0,
+    canCollect: (/** @type {any} */ state) => { const ship = shipOf(state); return !!ship && ship.boostFuel < BOOST.capacity; },
+    effect(/** @type {any} */ state, /** @type {any} */ ui) {
+      const added = shipOf(state)?.addBoostFuel(FUSION_CELL_FUEL) ?? 0;
+      ui.updateHUD();
+      ui.showMessage(`FUSION CELL +${Math.round(added)}% · Hold ${ui.boostKeyLabel?.() ?? 'B'} to boost`, 2200, '#ff9a3d');
+    },
+    message: 'Fusion cell',
   },
   {
     name: 'speedBoost',

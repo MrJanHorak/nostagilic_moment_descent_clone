@@ -147,8 +147,20 @@ class EnemyManager {
    * @param {import('../combatContracts.js').EnemyShooter & {target?: TargetChoice}} enemy @param {number} amount */
   damageTarget(enemy, amount) {
     const pilot = enemy.target?.pilot;
-    if (pilot && pilot !== this.gameState.localPilot) this.gameState.takeDamage(amount, pilot);
-    else this.gameState.takeDamage(amount);
+    const source = { from: enemy.mesh.position.clone(), color: /** @type {any} */ (enemy.type).color };
+    if (pilot && pilot !== this.gameState.localPilot) this.gameState.takeDamage(amount, pilot, null, source);
+    else this.gameState.takeDamage(amount, undefined, null, source);
+  }
+
+  /** Visual hit cues for a shot striking a robot: its shield flashes (cyan; amber off
+   * heavy front armour; white on the killing blow), and the crosshair shows a hit
+   * marker when the shot was this screen's. Works without sound.
+   * @param {any} enemy @param {any} projectile @param {THREE.Vector3} position @param {{armored?: boolean, kill?: boolean}} [result] */
+  showHitFeedback(enemy, projectile, position, { armored = false, kill = false } = {}) {
+    const radius = Math.max(0.6, (enemy.type?.size ?? 0.5) * 1.4);
+    this.effectsManager.createShieldImpact?.(enemy.mesh.position, radius, position, kill ? 0xffffff : armored ? 0xffaa33 : 0x66e0ff, enemy.mesh);
+    const local = this.gameState.localPilot?.id ?? 'local';
+    if (projectile?.ownerId === local || projectile?.ownerId === 'local') this.gameState.uiManager?.showHitMarker?.({ kill, armored });
   }
 
   /** Where the pilot who fired a shot is, if the shot names its owner.
@@ -284,6 +296,7 @@ class EnemyManager {
     if (side === 'front') this.onArmorHit?.(enemy);
     // Co-op: bigger teams face tougher robots (the damage they take is divided).
     enemy.health -= projectile.power * scale / (this.toughness || 1);
+    this.showHitFeedback(enemy, projectile, position, { armored: scale < 1, kill: enemy.health <= 0 });
     if (this.mineNavigation) this.minePursuit(this.enemies[index]).lastSeen = (this.shooterPosition(projectile) ?? this.aimOf(enemy).position).clone();
     this.effectsManager.createHitEffect(position.clone());
     if (this.audioManager?.initialized) {
@@ -917,6 +930,9 @@ class EnemyManager {
       if (this.levelManager?.currentLevel?.sourceDocument) {
         // Named after the robot, so an online client and the server agree on which salvage is which.
         this.powerUpManager?.spawnPowerup(enemy.mesh.position.clone(), MINE_SALVAGE[enemy.type.name], { persistent: true, spawnId: spawnId ? `salvage:${spawnId}` : null });
+        // Every wreck also leaves a fusion cell from its reactor, just above the salvage.
+        const core = enemy.mesh.position.clone(); core.y += 0.45;
+        this.powerUpManager?.spawnPowerup(core, 'fusionCell', { persistent: true, spawnId: spawnId ? `fusion:${spawnId}` : null });
       } else if (this.levelManager?.currentLevel?.kind !== 'arena') this.spawnEnemyDrop(enemy.mesh.position.clone(), enemy.type.name);
     }
     if (!this.isCurrent(generation, sessionId)) return true;
@@ -1000,7 +1016,7 @@ class EnemyManager {
       /** @type {readonly import('../combatContracts.js').EnemyDropType[]} */
       const powerupTypes = [
         'health',
-        'speedBoost',
+        'fusionCell',
         'weaponUpgrade',
         'ammoPickup',
       ];

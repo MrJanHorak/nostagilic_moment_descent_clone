@@ -38,8 +38,9 @@ export default class CockpitView {
   update(state, ship, map, enemies, closed, time, headlights = true) {
     // Instruments refresh at 10 Hz, but a shield change shows at once so the cockpit
     // never lags the HUD after a hit or repair.
-    const shieldChanged = state.playerHealth !== this.lastHealth;
+    const shieldChanged = state.playerHealth !== this.lastHealth || ship.boosting !== this.lastBoosting;
     if (!shieldChanged && time >= this.lastUpdate && time - this.lastUpdate < 100) return;
+    this.lastBoosting = ship.boosting;
     if (time < this.lastUpdate || this.lastUpdate === -Infinity) {
       this.damageAt = this.shotAt = -Infinity; this.lastHealth = state.playerHealth;
       this.lastWeapon = state.currentWeapon; this.lastAmmo = state.weaponInventory[state.currentWeapon].ammo; this.attitude.copy(ship.group.quaternion);
@@ -94,7 +95,13 @@ export default class CockpitView {
     systems.strokeStyle = color; systems.lineWidth = 4;
     systems.beginPath(); systems.moveTo(256, 207); systems.lineTo(282, 250); systems.lineTo(333, 280); systems.lineTo(333, 306); systems.lineTo(279, 285); systems.lineTo(256, 300); systems.lineTo(233, 285); systems.lineTo(179, 306); systems.lineTo(179, 280); systems.lineTo(230, 250); systems.closePath(); systems.stroke();
     text(systems, shield <= 30 ? 'SHIELD CRITICAL' : 'DEFENCE ONLINE', 256, 346, 22, color);
-    text(systems, `${ship.velocity.length().toFixed(1)} m/s`, 256, 402, 40, '#e6e6d1');
+    text(systems, `${ship.velocity.length().toFixed(1)} m/s`, 256, 390, 38, ship.boosting ? '#ffd08a' : '#e6e6d1');
+    // Fusion boost gauge along the bottom of the defence screen.
+    const fuel = Math.max(0, Math.min(100, ship.boostFuel ?? 0));
+    systems.fillStyle = '#2a1a0e'; systems.fillRect(136, 404, 240, 20);
+    systems.fillStyle = ship.boosting ? '#ffcf6a' : '#ff8a2a'; systems.fillRect(136, 404, 240 * fuel / 100, 20);
+    systems.strokeStyle = '#b8732f'; systems.lineWidth = 2; systems.strokeRect(136, 404, 240, 20);
+    text(systems, ship.boosting ? 'BURNING' : `FUSION ${Math.round(fuel)}%`, 256, 452, 20, ship.boosting ? '#ffd08a' : '#e0a464');
     // No gravity horizon: the small cue shows velocity in the ship's own axes.
     systems.strokeStyle = '#d7ad66'; systems.lineWidth = 3; systems.beginPath(); systems.moveTo(256, 264); systems.lineTo(256 + localVelocity.x * 8, 264 - localVelocity.y * 8); systems.stroke();
     systems.textAlign = 'left';

@@ -89,7 +89,7 @@ export interface EnemyLevelView {
     readonly rendering?: { readonly enemyAccentLights?: boolean };
   } | null;
 }
-export type EnemyDropType = 'health' | 'pulseAmmo' | 'speedBoost' | 'weaponUpgrade' | 'ammoPickup' | 'weaponPickup' | 'laserSalvage' | 'missileSalvage' | 'plasmaSalvage';
+export type EnemyDropType = 'health' | 'pulseAmmo' | 'speedBoost' | 'fusionCell' | 'weaponUpgrade' | 'ammoPickup' | 'weaponPickup' | 'laserSalvage' | 'missileSalvage' | 'plasmaSalvage';
 export interface EnemyDropSink {
   spawnPowerup(position: Vector3, type: EnemyDropType, options?: { persistent?: boolean; spawnId?: string | null }): unknown;
 }
@@ -182,7 +182,7 @@ export interface CombatWorld {
   /** Pilot-vs-pilot modes: every live pilot's body except `ownerId` (null: all pilots). */
   getPilotTargets?(ownerId: string | null | undefined): readonly import('./contracts.js').ShotPlayer[];
   /** A player shot or blast reached a pilot. */
-  onPilotHit?(pilot: import('./core/Pilot.js').default, power: number, attackerId: string | null, point: import('three').Vector3, options?: { splash?: boolean }): void;
+  onPilotHit?(pilot: import('./core/Pilot.js').default, power: number, attackerId: string | null, point: import('three').Vector3, options?: { splash?: boolean; from?: import('three').Vector3; color?: number }): void;
   getRules?(): { readonly pulseDamage: number } | null | undefined;
   onTargetHit?(enemy: EnemyCombatTarget, projectile: PlayerProjectile, position: Vector3): void;
   onWallHit?(collider: SolidCollider, projectile: PlayerProjectile, position: Vector3): void;

@@ -53,13 +53,13 @@ test('two players create and join a room, fly, see each other, and leaving updat
   assert.equal(health.ok, true); assert.equal(health.rooms, 0);
 
   const ana = await connect(port);
-  ana.send({ t: 'hello', protocol: 1, name: 'Ana' });
+  ana.send({ t: 'hello', protocol: 2, name: 'Ana' });
   const welcome = await ana.next(type('welcome'));
   assert.match(welcome.room, /^[A-Z]{4}$/); assert.equal(welcome.id, 'p1'); assert.equal(welcome.map, 'foundry-ring');
   assert.equal(welcome.tickRate, 60); assert.equal(welcome.rules.fragLimit, 10);
 
   const ben = await connect(port);
-  ben.send({ t: 'hello', protocol: 1, name: 'Ben', room: welcome.room.toLowerCase() });
+  ben.send({ t: 'hello', protocol: 2, name: 'Ben', room: welcome.room.toLowerCase() });
   assert.equal((await ben.next(type('welcome'))).id, 'p2');
   const roster = await ana.next(message => message.t === 'roster' && message.players.length === 2);
   assert.deepEqual(roster.players, [{ id: 'p1', name: 'Ana' }, { id: 'p2', name: 'Ben' }]);
@@ -89,7 +89,7 @@ test('two players create and join a room, fly, see each other, and leaving updat
 test('bad hellos are refused with a reason: unknown room, wrong protocol, garbage', async t => {
   const { port } = await server(t);
   const lost = await connect(port);
-  lost.send({ t: 'hello', protocol: 1, name: 'X', room: 'ZZZZ' });
+  lost.send({ t: 'hello', protocol: 2, name: 'X', room: 'ZZZZ' });
   assert.equal((await lost.next(type('error'))).error, 'room-not-found'); assert.equal(await lost.closed, 4000);
   const old = await connect(port);
   old.send({ t: 'hello', protocol: 0 });
@@ -102,11 +102,11 @@ test('bad hellos are refused with a reason: unknown room, wrong protocol, garbag
 test('waiting room freezes the clock, restricts start to the host and transfers host on departure', async t => {
   const { port, rooms } = await server(t);
   const host = await connect(port);
-  host.send({ t: 'hello', protocol: 1, name: 'Host', lobby: true });
+  host.send({ t: 'hello', protocol: 2, name: 'Host', lobby: true });
   const welcome = await host.next(type('welcome'));
   assert.equal(welcome.waiting, true); assert.equal(welcome.host, welcome.id);
   const guest = await connect(port);
-  guest.send({ t: 'hello', protocol: 1, name: 'Guest', room: welcome.room, lobby: true });
+  guest.send({ t: 'hello', protocol: 2, name: 'Guest', room: welcome.room, lobby: true });
   const joined = await guest.next(type('welcome'));
   await host.next(message => message.t === 'roster' && message.players.length === 2);
   guest.send({ t: 'start', bots: 2, botDifficulty: 'hard' });
@@ -127,10 +127,10 @@ test('waiting room freezes the clock, restricts start to the host and transfers 
 
 test('a room refuses a ninth player and other origins can be blocked', async t => {
   const { port } = await server(t, { limits: { connectionsPerAddress: 20 } });
-  const host = await connect(port); host.send({ t: 'hello', protocol: 1, name: 'Host' });
+  const host = await connect(port); host.send({ t: 'hello', protocol: 2, name: 'Host' });
   const { room } = await host.next(type('welcome'));
-  for (let i = 0; i < 7; i++) { const guest = await connect(port); guest.send({ t: 'hello', protocol: 1, name: `G${i}`, room }); await guest.next(type('welcome')); }
-  const late = await connect(port); late.send({ t: 'hello', protocol: 1, name: 'Late', room });
+  for (let i = 0; i < 7; i++) { const guest = await connect(port); guest.send({ t: 'hello', protocol: 2, name: `G${i}`, room }); await guest.next(type('welcome')); }
+  const late = await connect(port); late.send({ t: 'hello', protocol: 2, name: 'Late', room });
   assert.equal((await late.next(type('error'))).error, 'room-full');
 
   const strict = await server(t, { allowOrigins: ['https://descended.example'] });
@@ -152,24 +152,24 @@ test('caps: connections per address, rooms per minute and total rooms are limite
   first.socket.close(); await first.closed;
   await new Promise(resolve => setTimeout(resolve, 50));
   const again = await connect(capped.port);
-  again.send({ t: 'hello', protocol: 1, name: 'Again' });
+  again.send({ t: 'hello', protocol: 2, name: 'Again' });
   await again.next(type('welcome'));
   second.socket.close(); again.socket.close(); await second.closed; await again.closed;
 
   // Room creation is rate limited per address; joining an existing room is not.
-  const opener = await connect(capped.port); opener.send({ t: 'hello', protocol: 1, name: 'Two' });
+  const opener = await connect(capped.port); opener.send({ t: 'hello', protocol: 2, name: 'Two' });
   const { room } = await opener.next(type('welcome'));
-  const fourth = await connect(capped.port); fourth.send({ t: 'hello', protocol: 1, name: 'Four' });
+  const fourth = await connect(capped.port); fourth.send({ t: 'hello', protocol: 2, name: 'Four' });
   assert.equal((await fourth.next(type('error'))).error, 'slow-down', 'a third room inside a minute is refused');
   await fourth.closed;
-  const joiner = await connect(capped.port); joiner.send({ t: 'hello', protocol: 1, name: 'Join', room });
+  const joiner = await connect(capped.port); joiner.send({ t: 'hello', protocol: 2, name: 'Join', room });
   await joiner.next(type('welcome'));
   for (const client of [opener, joiner]) client.socket.close();
 
   const small = await server(t, { limits: { maxRooms: 1 } });
-  const only = await connect(small.port); only.send({ t: 'hello', protocol: 1, name: 'Only' });
+  const only = await connect(small.port); only.send({ t: 'hello', protocol: 2, name: 'Only' });
   await only.next(type('welcome'));
-  const extra = await connect(small.port); extra.send({ t: 'hello', protocol: 1, name: 'Extra' });
+  const extra = await connect(small.port); extra.send({ t: 'hello', protocol: 2, name: 'Extra' });
   assert.equal((await extra.next(type('error'))).error, 'server-full');
   const health = await (await fetch(`http://127.0.0.1:${small.port}/health`)).json();
   assert.equal(health.full, true);

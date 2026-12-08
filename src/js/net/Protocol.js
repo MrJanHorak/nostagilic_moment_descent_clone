@@ -1,7 +1,8 @@
 /** Online play: the message format shared by the game server and the browser client.
  * Every message is one JSON text frame with a `t` (type) field. */
 
-export const PROTOCOL_VERSION = 1;
+/** 2: flight input carries `boost`; snapshots carry each pilot's fusion fuel. */
+export const PROTOCOL_VERSION = 2;
 /** Simulation steps per second on the server (the same fixed step as the client). */
 export const TICK_RATE = 60;
 /** A snapshot goes out every N steps: 60 / 3 = 20 per second. */
@@ -22,7 +23,7 @@ export const ROOM_CODE_LENGTH = 4;
 
 import { cleanSignal } from '../core/TeamSignals.js';
 
-const FLIGHT_KEYS = /** @type {const} */ (['left', 'right', 'up', 'down', 'forward', 'backward', 'yawLeft', 'yawRight', 'pitchUp', 'pitchDown', 'rollLeft', 'rollRight']);
+const FLIGHT_KEYS = /** @type {const} */ (['left', 'right', 'up', 'down', 'forward', 'backward', 'yawLeft', 'yawRight', 'pitchUp', 'pitchDown', 'rollLeft', 'rollRight', 'boost']);
 const WEAPONS = new Set(['pulse', 'laser', 'missile', 'plasma']);
 
 /** @param {() => number} random @returns {string} */

@@ -163,6 +163,31 @@ class UIManager {
 
       healthContainer.appendChild(healthBarContainer);
 
+      // Fusion boost gauge: fills from fusion cells, drains while the boost burns.
+      const boostContainer = document.createElement('div');
+      boostContainer.id = 'boost-gauge';
+      Object.assign(boostContainer.style, { background: 'linear-gradient(rgba(20,8,0,0.7), rgba(40,16,0,0.7))', border: '1px solid #ff8a2a', borderRadius: '5px',
+        padding: '6px 12px 8px', boxShadow: '0 0 8px rgba(255, 130, 40, 0.35), inset 0 0 10px rgba(200, 80, 0, 0.2)', marginBottom: '10px', transition: 'box-shadow 0.15s' });
+      const boostHeader = document.createElement('div');
+      Object.assign(boostHeader.style, { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '4px', whiteSpace: 'nowrap' });
+      const boostLabel = document.createElement('div');
+      boostLabel.id = 'boost-label';
+      Object.assign(boostLabel.style, { fontSize: '13px', fontWeight: 'bold', color: '#ffb066', letterSpacing: '1px', textShadow: '0 0 5px rgba(255, 140, 40, 0.7)' });
+      const boostValue = document.createElement('div');
+      boostValue.id = 'boost-percentage';
+      Object.assign(boostValue.style, { fontSize: '13px', fontWeight: 'bold', color: '#ffd29a' });
+      boostHeader.append(boostLabel, boostValue);
+      const boostTrack = document.createElement('div');
+      Object.assign(boostTrack.style, { width: '100%', height: '9px', background: 'rgba(0,0,0,0.5)', border: '1px solid #b85a14', borderRadius: '3px', overflow: 'hidden' });
+      const boostBar = document.createElement('div');
+      boostBar.id = 'boost-bar-inner';
+      Object.assign(boostBar.style, { height: '100%', width: '0%', background: 'linear-gradient(to right, #ff4d1a, #ffb347, #fff1a8)', transition: 'width 0.12s linear' });
+      boostTrack.appendChild(boostBar);
+      boostContainer.append(boostHeader, boostTrack);
+      leftHUD.appendChild(boostContainer);
+      this.hudElements.boostGauge = boostContainer; this.hudElements.boostBar = boostBar;
+      this.hudElements.boostLabel = boostLabel; this.hudElements.boostValue = boostValue;
+
       // Weapon system section
       const weaponSystem = document.createElement('div');
       weaponSystem.style.background =
@@ -1369,6 +1394,9 @@ class UIManager {
     this.arenaGuide.style.borderColor = mission.ready ? '#45ff96' : '#ffb343';
   }
 
+  /** How to burn fusion boost, for prompts: the boost key and the controller trigger. */
+  boostKeyLabel() { return `${this.boundKey('boost', 'KeyB')} / LT`; }
+
   /** The player's current primary key label for an action. @param {string} action @param {string} fallback */
   boundKey(action, fallback) {
     const code = this.game?.controls?.values?.bindings?.[action]?.[0] ?? (this.game?.controls ? null : fallback);
@@ -1398,6 +1426,75 @@ class UIManager {
   presentationSchedule(callback, delay) {
     const timer = setTimeout(() => { this.presentationTimers.delete(timer); callback(); }, delay);
     this.presentationTimers.add(timer);
+  }
+
+  /** Visual hit cues are on unless the player turned them off in Settings. */
+  hitCuesOn() { return this.game?.settings?.values.hitCues !== false && typeof document?.createElement === 'function'; }
+
+  /** A hit marker around the crosshair: four ticks for a hit, amber off heavy armour,
+   * red and bigger on a kill. Shows without sound. @param {{kill?: boolean, armored?: boolean}} [result] */
+  showHitMarker({ kill = false, armored = false } = {}) {
+    if (!this.hitCuesOn()) return;
+    let marker = document.getElementById('hit-marker');
+    if (!marker) {
+      marker = document.createElement('div');
+      marker.id = 'hit-marker'; marker.setAttribute('aria-hidden', 'true');
+      Object.assign(marker.style, { position: 'fixed', left: '50%', top: '50%', width: '46px', height: '46px', pointerEvents: 'none', zIndex: '95', opacity: '0',
+        filter: 'drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)' });
+      for (const angle of [45, 135, 225, 315]) {
+        const tick = document.createElement('span');
+        Object.assign(tick.style, { position: 'absolute', left: '50%', top: '50%', width: '4px', height: '12px', borderRadius: '2px', background: 'currentColor',
+          transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(-17px)` });
+        marker.appendChild(tick);
+      }
+      document.body.appendChild(marker);
+      this.transientElements.add(marker);
+    }
+    marker.style.color = kill ? '#ff4d4d' : armored ? '#ffb347' : '#ffffff';
+    const size = kill ? 1.5 : 1, duration = kill ? 360 : 180;
+    marker.getAnimations?.().forEach(animation => animation.cancel());
+    marker.animate?.([{ opacity: 1, transform: `translate(-50%, -50%) scale(${size * 0.8})` }, { opacity: 1, transform: `translate(-50%, -50%) scale(${size})`, offset: 0.3 }, { opacity: 0, transform: `translate(-50%, -50%) scale(${size * 1.1})` }],
+      { duration, easing: 'ease-out' });
+  }
+
+  /** You were hit: a coloured glow on the screen edge facing where the hit came from (in
+   * the colour of what hit you), over a faint shield rim all round. Without a direction
+   * the rim alone shows. @param {{from?: {x: number, y: number, z: number}, color?: number}} [source] */
+  hitFlash({ from, color } = {}) {
+    if (!this.hitCuesOn()) { this.flash('rgba(255, 0, 0, 0.18)'); return; }
+    const now = performance.now();
+    // A directional flash already shown for this hit wins over the fallback without one.
+    if (!from && now - (this.lastDirectionalHit ?? -1e9) < 300) return;
+    if (from) this.lastDirectionalHit = now;
+    const rgb = Number.isFinite(color) ? [(color >> 16) & 255, (color >> 8) & 255, color & 255] : [255, 60, 40];
+    // Keep dark colours visible: lift them toward a bright version of themselves.
+    const peak = Math.max(...rgb, 1), lift = peak < 160 ? 160 / peak : 1;
+    const [r, g, b] = rgb.map(value => Math.min(255, Math.round(value * lift)));
+    const rim = `radial-gradient(ellipse at center, transparent 62%, rgba(${r}, ${g}, ${b}, 0.28) 100%)`;
+    let layers = rim;
+    const ship = this.game?.spaceship?.group;
+    if (from && ship) {
+      const local = ship.position.clone().set(from.x, from.y, from.z).sub(ship.position).applyQuaternion(ship.quaternion.clone().invert());
+      const sideways = Math.hypot(local.x, local.y);
+      if (sideways > 0.15 * Math.abs(local.z) || local.z > 0) {
+        // Screen direction toward the source; straight behind shows at the bottom edge.
+        const angle = sideways > 1e-3 ? Math.atan2(-local.y, local.x) : Math.PI / 2;
+        const x = 50 + 50 * Math.cos(angle), y = 50 + 50 * Math.sin(angle);
+        layers = `radial-gradient(ellipse 38% 48% at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(${r}, ${g}, ${b}, 0.75) 0%, rgba(${r}, ${g}, ${b}, 0.3) 40%, transparent 72%), ${rim}`;
+      } else layers = `radial-gradient(ellipse at center, transparent 50%, rgba(${r}, ${g}, ${b}, 0.45) 100%)`;
+    }
+    let overlay = document.getElementById('hit-flash');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'hit-flash'; overlay.setAttribute('aria-hidden', 'true');
+      Object.assign(overlay.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '900', opacity: '0' });
+      document.body.appendChild(overlay);
+      this.transientElements.add(overlay);
+    }
+    overlay.style.background = layers;
+    overlay.dataset.color = `${r},${g},${b}`;
+    overlay.getAnimations?.().forEach(animation => animation.cancel());
+    overlay.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' });
   }
 
   flash(color) {
@@ -1575,9 +1672,23 @@ class UIManager {
       this.hudElements.healthBar.style.animation = 'healthPulse 0.8s infinite';
     }
 
+    this.updateBoostGauge();
+
     // Update score
     this.hudElements.scoreDisplay.textContent = `${this.gameState.score}`;
     this.updateMissionUI();
+  }
+
+  /** Fusion boost: fuel level, and a glow while it burns. */
+  updateBoostGauge() {
+    const ship = this.game?.spaceship, bar = this.hudElements.boostBar;
+    if (!ship || !bar) return;
+    const fuel = Math.round(ship.boostFuel ?? 0);
+    bar.style.width = `${fuel}%`;
+    this.hudElements.boostValue.textContent = `${fuel}%`;
+    this.hudElements.boostLabel.textContent = ship.boosting ? 'FUSION · BURNING' : `FUSION BOOST · ${this.boostKeyLabel()}`;
+    this.hudElements.boostGauge.style.boxShadow = ship.boosting
+      ? '0 0 16px rgba(255, 150, 40, 0.9), inset 0 0 12px rgba(255, 120, 0, 0.5)' : '0 0 8px rgba(255, 130, 40, 0.35), inset 0 0 10px rgba(200, 80, 0, 0.2)';
   }
 
   // Update enemy count display

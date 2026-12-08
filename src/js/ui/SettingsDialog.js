@@ -49,6 +49,8 @@ export default class SettingsDialog {
       <label for="camera-view">Ship camera</label><select id="camera-view"><option value="hud">HUD / first person</option><option value="external">External chase camera</option><option value="cockpit">Immersive cockpit</option></select>
       <label><input id="ship-headlights" type="checkbox"> Ship headlights</label>
       <label><input id="show-flight-hud" type="checkbox"> Show flight HUD</label>
+      <label><input id="hit-cues" type="checkbox" aria-describedby="hit-cues-hint"> Visual hit cues</label>
+      <p id="hit-cues-hint" class="settings-hint">A marker on the crosshair when your shots hit, and a coloured glow on the screen edge where you are hit from. Turn off to avoid flashing.</p>
       <p class="settings-hint">During flight (default keys; change them under Controls below): C cycles first person / external / cockpit · M expands the explored map · L toggles headlights · H toggles instruments. Mission objectives stay visible.</p>
       <label for="music-volume">Music volume <output id="music-volume-value" for="music-volume"></output></label>
       <input id="music-volume" type="range" min="0" max="100" step="1">
@@ -74,6 +76,7 @@ export default class SettingsDialog {
     const cameraView = dialog.querySelector('select#camera-view');
     const headlights = dialog.querySelector('input#ship-headlights');
     const showHUD = dialog.querySelector('input#show-flight-hud');
+    const hitCues = dialog.querySelector('input#hit-cues');
     const musicOutput = dialog.querySelector('output#music-volume-value');
     const effectsOutput = dialog.querySelector('output#effects-volume-value');
     const output = dialog.querySelector('output#sensitivity-value');
@@ -82,7 +85,7 @@ export default class SettingsDialog {
     const done = dialog.querySelector('button.settings-done');
     if (!(sensitivity instanceof HTMLInputElement) || !(invert instanceof HTMLInputElement) ||
       !(music instanceof HTMLInputElement) || !(effects instanceof HTMLInputElement) ||
-      !(mute instanceof HTMLInputElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
+      !(mute instanceof HTMLInputElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !(hitCues instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
       !output || !status || !(reset instanceof HTMLButtonElement) || !(done instanceof HTMLButtonElement) ||
       !(difficulty instanceof HTMLSelectElement) || !difficultyHint) {
       throw new Error('Settings dialog controls are missing');
@@ -96,6 +99,7 @@ export default class SettingsDialog {
       effects.value = String(Math.round(this.settings.values.effectsVolume * 100));
       mute.checked = this.settings.values.muted;
       cameraView.value = this.settings.values.cameraView; headlights.checked = this.settings.values.headlights; showHUD.checked = this.settings.values.showHUD;
+      hitCues.checked = this.settings.values.hitCues;
       musicOutput.textContent = `${music.value}%`;
       effectsOutput.textContent = `${effects.value}%`;
       output.textContent = `${this.settings.values.mouseSensitivity.toFixed(2)}×`;
@@ -113,6 +117,7 @@ export default class SettingsDialog {
     cameraView.addEventListener('change', () => { this.settings.update({ cameraView: cameraView.value }); refresh(); });
     headlights.addEventListener('change', () => { this.settings.update({ headlights: headlights.checked }); refresh(); });
     showHUD.addEventListener('change', () => { this.settings.update({ showHUD: showHUD.checked }); refresh(); });
+    hitCues.addEventListener('change', () => { this.settings.update({ hitCues: hitCues.checked }); refresh(); });
     reset.addEventListener('click', () => { this.settings.reset(); refresh(); });
     done.addEventListener('click', () => this.close());
     // Escape closes only this dialog; slider arrows and F never reach gameplay handlers.

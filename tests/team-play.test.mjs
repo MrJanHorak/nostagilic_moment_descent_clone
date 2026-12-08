@@ -129,7 +129,7 @@ test('the server relays signals to the whole room, rate-limited, and lists wreck
     const socket = new WebSocket(`ws://127.0.0.1:${server.port}/play`), inbox = [];
     socket.addEventListener('message', event => inbox.push(JSON.parse(event.data)));
     await new Promise(resolve => socket.addEventListener('open', resolve));
-    socket.send(JSON.stringify({ t: 'hello', protocol: 1, ...hello }));
+    socket.send(JSON.stringify({ t: 'hello', protocol: 2, ...hello }));
     return { socket, inbox };
   };
   const a = await open({ name: 'Ana', mode: 'coop', map: 'signal-breach' });

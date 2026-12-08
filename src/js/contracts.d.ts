@@ -16,6 +16,8 @@ export interface UserPreferences {
   readonly headlights: boolean;
   readonly showHUD: boolean;
   readonly difficulty: 'trainee' | 'pilot' | 'veteran' | 'insane';
+  /** Crosshair hit markers and directional hit glows (off for players who avoid flashing). */
+  readonly hitCues: boolean;
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';
@@ -35,12 +37,18 @@ export interface FlightInput {
   readonly yawLeft?: FlightAmount; readonly yawRight?: FlightAmount;
   readonly pitchUp?: FlightAmount; readonly pitchDown?: FlightAmount;
   readonly rollLeft?: FlightAmount; readonly rollRight?: FlightAmount;
+  /** Hold to burn fusion boost fuel. */
+  readonly boost?: FlightAmount;
 }
 export interface PlayerFeedback {
   updateWeaponUI(): void;
   updateHUD(): void;
   showMessage(message: string, duration?: number, color?: string): void;
   flash?(color: string): void;
+  /** Directional, coloured hit glow on the screen edge (visual hit cue). */
+  hitFlash?(source?: { from?: { x: number; y: number; z: number }; color?: number }): void;
+  /** Crosshair hit marker when this screen's shot lands. */
+  showHitMarker?(result?: { kill?: boolean; armored?: boolean }): void;
   updateKillCounter?(counts: Record<EnemyType, number>): void;
   updateEnemyCount?(defeated: number, total: number): void;
 }
@@ -52,6 +60,8 @@ export interface PlayerSessionActions {
   completeSession(): boolean;
   /** Modes with respawns (Anarchy) take over a pilot going down; true when handled. */
   pilotDown?(pilot: import('./core/Pilot.js').default, attackerId: string | null): boolean;
+  /** Visual hit cues for any pilot taking damage (and the server's 'hurt' event). */
+  pilotHurt?(pilot: import('./core/Pilot.js').default, attackerId: string | null, source: { from?: import('three').Vector3; color?: number }): void;
   spaceship?: Pick<Spaceship, 'viewEffects'>;
 }
 export interface InputGameActions {

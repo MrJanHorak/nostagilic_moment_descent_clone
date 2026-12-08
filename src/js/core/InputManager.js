@@ -5,7 +5,7 @@ import { GAMEPAD_BUTTONS, GamepadTracker, MENU_BUTTONS, QUICK_CHAT_BUTTONS, choo
 
 /** @typedef {import('./ControlBindings.js').ControlAction} ControlAction */
 /** @type {readonly (keyof import('./GamepadInput.js').AnalogFlight)[]} */
-const FLIGHT_ACTIONS = ['forward', 'backward', 'left', 'right', 'up', 'down', 'yawLeft', 'yawRight', 'pitchUp', 'pitchDown', 'rollLeft', 'rollRight'];
+const FLIGHT_ACTIONS = ['forward', 'backward', 'left', 'right', 'up', 'down', 'boost', 'yawLeft', 'yawRight', 'pitchUp', 'pitchDown', 'rollLeft', 'rollRight'];
 /** @type {readonly import('../contracts.js').WeaponType[]} */
 const WEAPONS = ['pulse', 'laser', 'missile', 'plasma'];
 /** Full stick deflection turns this much faster than a held key at stick sensitivity 1. */

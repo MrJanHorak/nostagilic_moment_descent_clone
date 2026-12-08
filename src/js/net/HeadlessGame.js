@@ -28,6 +28,9 @@ export default function createHeadlessGame() {
   game.projectileManager = new ProjectileManager(game.scene, game.spaceship.group, null, game.session); game.projectileManager.setCanvas({});
   game.enemyManager = new EnemyManager(game.scene, game.spaceship.group, game.gameState, null, game.levelManager);
   game.powerUpManager = new PowerUpManager(game.scene, game.spaceship.group, game.gameState, null, game.uiManager, game.levelManager);
+  // Robots drop salvage and fusion cells here too (as in the browser), so the game server
+  // owns those pickups and online pilots can collect them.
+  game.enemyManager.powerUpManager = game.powerUpManager;
   game.inputManager = new InputManager(game.camera, game.projectileManager, game.gameState, game.uiManager); game.inputManager.game = game;
   game.initializeAudio = () => {};
   game.inputManager.requestPointerLock = () => Promise.resolve(true);

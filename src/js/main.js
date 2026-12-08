@@ -3,7 +3,7 @@ import AudioManager from './core/AudioManager.js';
 import GameState from './core/GameState.js';
 import InputManager from './core/InputManager.js';
 import LevelManager from './core/LevelManager.js';
-import Spaceship from './entities/Spaceship.js';
+import Spaceship, { BOOST } from './entities/Spaceship.js';
 import { prepareLevelDocument } from './core/levels/document/compileLevelDocument.js';
 import disposeObject from './utils/disposeObject.js';
 import ProjectileManager from './entities/ProjectileManager.js';
@@ -289,8 +289,12 @@ export default class Game {
         // Lag compensation: the game server sets lagHistory; clients never rewind.
         rewindView: ms => this.lagHistory?.view(this.session.timeMs - ms) ?? null,
         getRules: () => this.isEndlessMode ? null : this.levelManager.currentLevel?.combat,
-        onTargetHit: (enemy, projectile, position) => this.online ? this.enemyManager.effectsManager?.createHitEffect?.(position.clone())
-          : this.enemyManager.hitEnemy(enemy, projectile, position),
+        // Online, the server decides damage; this screen still shows its own hit cues at once.
+        onTargetHit: (enemy, projectile, position) => {
+          if (!this.online) { this.enemyManager.hitEnemy(enemy, projectile, position); return; }
+          this.enemyManager.effectsManager?.createHitEffect?.(position.clone());
+          this.enemyManager.showHitFeedback(enemy, projectile, position);
+        },
         ...(this.anarchy && !this.online ? {
           getPilotTargets: ownerId => this.projectileManager.pilotBodies(this.spaceship.group, this.gameState).filter(body => !ownerId || body.pilot?.id !== ownerId),
           onPilotHit: (pilot, power, attackerId, position, options) => {
@@ -717,8 +721,10 @@ export default class Game {
     this.story?.deviceActivated(device.id);
     this.exploration?.completedDevices.add(device.id);
     const escape = this.mission?.definition.escape;
+    // Reactor escape: every ship's boost tank is filled to make the run out.
+    if (device.id === escape?.triggerDeviceId) for (const pilot of this.gameState.pilots) (pilot.local ? this.spaceship : pilot.ship)?.addBoostFuel(BOOST.capacity);
     this.uiManager.showMessage(device.id === escape?.triggerDeviceId
-      ? `REACTOR CRITICAL · ${escape.durationSeconds}s TO ESCAPE · Follow the map to extraction`
+      ? `REACTOR CRITICAL · ${escape.durationSeconds}s TO ESCAPE · Fusion tanks full: hold ${this.uiManager.boostKeyLabel?.() ?? 'B'} to boost out`
       : `${device.label} activated · linked doors unlocked`, 2500, device.id === escape?.triggerDeviceId ? '#ff9944' : '#45ff96');
     this.uiManager.updateMissionUI?.();
     return true;
@@ -783,6 +789,23 @@ export default class Game {
     }
     this.spaceship.setHull(hullId, config.look, stats.size);
     return stats;
+  }
+
+  /** A pilot took damage: their shield flashes on the side the hit came from, and the
+   * attacker's crosshair shows a hit marker if the attacker is this screen's pilot.
+   * The game server also hands it to `onPilotHurt` (an event for every screen).
+   * @param {import('./core/Pilot.js').default} pilot @param {string | null} attackerId
+   * @param {{from?: THREE.Vector3, color?: number}} source */
+  pilotHurt(pilot, attackerId, source) {
+    this.onPilotHurt?.(pilot, attackerId, source);
+    if (this.dedicated) return;
+    // Your own ship's flash only in the external view: the other views sit inside it.
+    const ship = pilot.local ? (this.settings?.values.cameraView === 'external' ? this.spaceship : null) : pilot.ship;
+    if (ship && this.enemyManager?.effectsManager) {
+      const center = ship.group.position, radius = 0.75 * (pilot.loadout?.size ?? 1);
+      this.enemyManager.effectsManager.createShieldImpact(center, radius, source.from ?? center.clone().add(new THREE.Vector3(0, 0, -1)), source.color ?? 0xff5533, ship.group);
+    }
+    if (attackerId && !pilot.local && attackerId === this.gameState.localPilot?.id) this.uiManager?.showHitMarker?.({ kill: pilot.health <= 0 });
   }
 
   /** Regenerative shields recharge after a few seconds without a hit. @param {number} delta */

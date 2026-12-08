@@ -6,7 +6,7 @@
 /** @typedef {'fire' | 'interact' | 'up' | 'down' | 'rollLeft' | 'rollRight' | 'weaponPrevious' | 'weaponNext'
  *   | 'map' | 'headlights' | 'cameraView' | 'showHUD' | 'pause' | 'missionLog' | 'quickChat' | 'markTarget'} GamepadButtonAction */
 /** @typedef {{ forward: number, backward: number, left: number, right: number, up: number, down: number,
- *   yawLeft: number, yawRight: number, pitchUp: number, pitchDown: number, rollLeft: number, rollRight: number }} AnalogFlight */
+ *   yawLeft: number, yawRight: number, pitchUp: number, pitchDown: number, rollLeft: number, rollRight: number, boost: number }} AnalogFlight */
 
 export const STICK_DEADZONE = 0.15;
 export const TRIGGER_THRESHOLD = 0.5;
@@ -15,7 +15,7 @@ export const TRIGGER_THRESHOLD = 0.5;
 /** @type {Readonly<Record<number, GamepadButtonAction>>} */
 export const GAMEPAD_BUTTONS = Object.freeze({
   0: 'up', 1: 'down', 2: 'interact', 3: 'weaponNext', 4: 'rollLeft', 5: 'rollRight',
-  6: 'weaponPrevious', 7: 'fire', 8: 'missionLog', 9: 'pause', 10: 'quickChat', 11: 'markTarget', 12: 'map', 13: 'headlights', 14: 'cameraView', 15: 'showHUD',
+  7: 'fire', 8: 'missionLog', 9: 'pause', 10: 'quickChat', 11: 'markTarget', 12: 'map', 13: 'headlights', 14: 'cameraView', 15: 'showHUD',
 });
 /** While quick-chat is open, these buttons send phrases 1–8: D-pad ↑ → ↓ ←, then A B X Y. */
 export const QUICK_CHAT_BUTTONS = Object.freeze([12, 15, 13, 14, 0, 1, 2, 3]);
@@ -32,7 +32,8 @@ export const GAMEPAD_LAYOUT = Object.freeze([
   ['A / Cross · B / Circle', 'Slide up · slide down'],
   ['LB / L1 · RB / R1', 'Roll left · roll right'],
   ['RT / R2', 'Fire'],
-  ['LT / L2 · Y / Triangle', 'Previous · next weapon'],
+  ['LT / L2 (hold)', 'Fusion boost'],
+  ['Y / Triangle', 'Next weapon'],
   ['X / Square', 'Activate relay'],
   ['D-pad ↑ ↓ ← →', 'Map · headlights · camera · HUD'],
   ['Menu / Options', 'Pause / resume'],
@@ -88,6 +89,8 @@ export function readFlight(pad, options = {}) {
     yawLeft: Math.max(0, -look.x), yawRight: Math.max(0, look.x),
     pitchUp: Math.max(0, pitch), pitchDown: Math.max(0, -pitch),
     rollLeft: buttonValue(pad, 4), rollRight: buttonValue(pad, 5),
+    // Left trigger held past half travel burns fusion boost.
+    boost: isPressed(pad, 6) ? 1 : 0,
   };
 }
 
@@ -125,5 +128,5 @@ export class GamepadTracker {
 
 /** Neutral analog state. @returns {AnalogFlight} */
 export function neutralFlight() {
-  return { forward: 0, backward: 0, left: 0, right: 0, up: 0, down: 0, yawLeft: 0, yawRight: 0, pitchUp: 0, pitchDown: 0, rollLeft: 0, rollRight: 0 };
+  return { forward: 0, backward: 0, left: 0, right: 0, up: 0, down: 0, yawLeft: 0, yawRight: 0, pitchUp: 0, pitchDown: 0, rollLeft: 0, rollRight: 0, boost: 0 };
 }

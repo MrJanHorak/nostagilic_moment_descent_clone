@@ -273,7 +273,8 @@ export default class OnlineMatch {
     const game = this.game, gameState = game.gameState, pilot = gameState.localPilot, ui = game.uiManager;
     const pending = this.history.acknowledge(snapshot.ack);
     if (state.hp < pilot.health && state.alive) {
-      ui?.flash?.('rgba(255, 0, 0, 0.3)');
+      // A 'hurt' event usually brings the direction and colour; this is the fallback.
+      if (ui?.hitFlash) ui.hitFlash({}); else ui?.flash?.('rgba(255, 0, 0, 0.3)');
       game.audioManager?.playSound?.('playerDamage', { volume: 0.6 });
     }
     pilot.health = state.hp;
@@ -300,6 +301,7 @@ export default class OnlineMatch {
       // Back from a respawn: take the server's pose outright.
       pilot.alive = true; this.history.clear(); this.look[0] = 0; this.look[1] = 0;
       ship.group.position.fromArray(state.p); ship.group.quaternion.fromArray(state.q); ship.velocity.fromArray(state.v);
+      if (Number.isFinite(state.f)) ship.boostFuel = state.f;
       gameState.playerVelocity = ship.velocity;
       ui?.updateHUD?.();
       return;
@@ -372,6 +374,19 @@ export default class OnlineMatch {
   /** @param {any} event */
   onEvent(event) {
     const game = this.game, ui = game.uiManager;
+    if (event.t === 'hurt') {
+      // Your own ship's flash only in the external view: the other views sit inside it.
+      const victim = event.id === this.id ? { ship: game.settings?.values.cameraView === 'external' ? game.spaceship : null, size: game.gameState.localPilot?.loadout?.size ?? 1 }
+        : { ship: game.gameState.pilot?.(event.id)?.ship, size: 1 };
+      const from = Array.isArray(event.f) ? new THREE.Vector3().fromArray(event.f) : undefined;
+      if (event.id === this.id) ui?.hitFlash?.({ from, color: event.c });
+      if (victim.ship && game.session.phase === 'playing') {
+        const center = victim.ship.group.position;
+        game.enemyManager?.effectsManager?.createShieldImpact?.(center, 0.75 * victim.size, from ?? center.clone().add(new THREE.Vector3(0, 0, -1)), event.c ?? 0xff5533, victim.ship.group);
+      }
+      if (event.by === this.id && event.id !== this.id) ui?.showHitMarker?.({});
+      return;
+    }
     if (event.t === 'eshot') { if (game.session.phase === 'playing') game.enemyManager?.projectileManager?.spawnRemoteShot?.(event.kind, event.p, event.v); return; }
     if (event.t === 'down') {
       const lives = this.coopState?.lives;

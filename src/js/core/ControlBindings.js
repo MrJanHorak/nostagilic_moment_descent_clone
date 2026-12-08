@@ -1,6 +1,6 @@
 export const CONTROLS_KEY = 'descended.controls.v1';
 
-/** @typedef {'forward' | 'backward' | 'left' | 'right' | 'up' | 'down' | 'yawLeft' | 'yawRight' | 'pitchUp' | 'pitchDown'
+/** @typedef {'forward' | 'backward' | 'left' | 'right' | 'up' | 'down' | 'boost' | 'yawLeft' | 'yawRight' | 'pitchUp' | 'pitchDown'
  *   | 'rollLeft' | 'rollRight' | 'fire' | 'interact' | 'map' | 'cameraView' | 'headlights' | 'showHUD'
  *   | 'missionLog' | 'quickChat' | 'markTarget' | 'weapon1' | 'weapon2' | 'weapon3' | 'weapon4'} ControlAction */
 /** @typedef {{ id: ControlAction, label: string, group: 'Flight' | 'Turning' | 'Actions' | 'Weapons', hold: boolean }} ControlDefinition */
@@ -16,6 +16,7 @@ export const CONTROL_ACTIONS = Object.freeze([
   { id: 'right', label: 'Slide right', group: 'Flight', hold: true },
   { id: 'up', label: 'Slide up', group: 'Flight', hold: true },
   { id: 'down', label: 'Slide down', group: 'Flight', hold: true },
+  { id: 'boost', label: 'Fusion boost (hold)', group: 'Flight', hold: true },
   { id: 'yawLeft', label: 'Turn left', group: 'Turning', hold: true },
   { id: 'yawRight', label: 'Turn right', group: 'Turning', hold: true },
   { id: 'pitchUp', label: 'Pitch up', group: 'Turning', hold: true },
@@ -41,7 +42,7 @@ export const CONTROL_ACTIONS = Object.freeze([
 /** @type {KeyBindings} */
 export const DEFAULT_BINDINGS = Object.freeze({
   forward: Object.freeze(['KeyW']), backward: Object.freeze(['KeyS']), left: Object.freeze(['KeyA']), right: Object.freeze(['KeyD']),
-  up: Object.freeze(['Space']), down: Object.freeze(['ShiftLeft', 'ControlLeft']),
+  up: Object.freeze(['Space']), down: Object.freeze(['ShiftLeft', 'ControlLeft']), boost: Object.freeze(['KeyB']),
   yawLeft: Object.freeze(['ArrowLeft']), yawRight: Object.freeze(['ArrowRight']),
   pitchUp: Object.freeze(['ArrowUp']), pitchDown: Object.freeze(['ArrowDown']),
   rollLeft: Object.freeze(['KeyQ']), rollRight: Object.freeze(['KeyE']),
@@ -90,8 +91,11 @@ export function normalizeBindings(source) {
   const used = new Set();
   /** @type {Record<string, readonly string[]>} */
   const result = {};
+  // An action added after these bindings were saved (such as boost) gets its default keys
+  // only where the player has not already given those keys to something else.
+  const saved = new Set(Object.values(record).flatMap(keys => (Array.isArray(keys) ? keys : [])));
   for (const { id } of CONTROL_ACTIONS) {
-    const raw = Object.hasOwn(record, id) ? record[id] : DEFAULT_BINDINGS[id];
+    const raw = Object.hasOwn(record, id) ? record[id] : DEFAULT_BINDINGS[id].filter(code => !saved.has(code));
     const keys = Array.isArray(raw) ? raw.filter(isBindableKey).filter(code => !used.has(code) && (used.add(code), true)).slice(0, MAX_KEYS) : [];
     result[id] = Object.freeze(keys);
   }

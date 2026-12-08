@@ -37,18 +37,19 @@ test('authored scout/fighter/bomber durability increases while legacy training k
   }
 });
 
-test('each authored shot kill leaves one persistent equipment-specific reward without duplicate kill/drop credit', t => {
+test('each authored shot kill leaves one persistent equipment-specific reward and one fusion cell, without duplicate kill/drop credit', t => {
   const { enemies, pickups, state } = fixture(t);
   for (const [type, drop] of [['scout', 'pulseAmmo'], ['fighter', 'laserSalvage'], ['bomber', 'missileSalvage'], ['destroyer', 'plasmaSalvage'], ['boss', 'plasmaSalvage']]) {
     const enemy = enemies.spawnEnemy(v(8), type), before = pickups.powerups.length;
     enemies.hitEnemy(enemy, { power: 10000 }, enemy.mesh.position);
     enemies.hitEnemy(enemy, { power: 10000 }, enemy.mesh.position);
-    assert.equal(pickups.powerups.length, before + 1);
-    assert.equal(pickups.powerups.at(-1).type.name, drop);
-    assert.equal(pickups.powerups.at(-1).lifetime, Infinity);
+    assert.equal(pickups.powerups.length, before + 2);
+    assert.equal(pickups.powerups.at(-2).type.name, drop);
+    assert.equal(pickups.powerups.at(-1).type.name, 'fusionCell');
+    assert.equal(pickups.powerups.at(-2).lifetime, Infinity); assert.equal(pickups.powerups.at(-1).lifetime, Infinity);
     assert.equal(state.enemyKills[type], 1);
   }
-  pickups.update(60); assert.equal(pickups.powerups.length, 5, 'salvage survives a long route back');
+  pickups.update(60); assert.equal(pickups.powerups.length, 10, 'salvage and fusion cells survive a long route back');
 });
 
 test('cleanup, ramming and repeated retirement cannot manufacture equipment rewards', t => {

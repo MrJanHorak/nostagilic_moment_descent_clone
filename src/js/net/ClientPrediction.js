@@ -28,7 +28,7 @@ export const MAX_PENDING = 240;
 
 /** @typedef {import('../contracts.js').FlightInput} FlightInput */
 /** @typedef {{seq: number, input: FlightInput, look: [number, number], dt: number}} SentInput */
-/** @typedef {{p: number[], q: number[], v: number[]}} ShipState */
+/** @typedef {{p: number[], q: number[], v: number[], f?: number}} ShipState */
 
 /** Clamp a mouse turn to what the server accepts for one input. @param {number} value */
 export const clampLook = value => Math.max(-MAX_LOOK_PER_INPUT, Math.min(MAX_LOOK_PER_INPUT, Number.isFinite(value) ? value : 0));
@@ -80,6 +80,8 @@ export function reconcileShip(ship, server, pending, { colliders = null, speedMu
   const live = scratchShip;
   live.position.copy(group.position); live.quaternion.copy(group.quaternion); live.velocity.copy(ship.velocity);
   group.position.fromArray(server.p); group.quaternion.fromArray(server.q).normalize(); ship.velocity.fromArray(server.v);
+  // Replay the boost from the server's fuel too, so a burn is never counted twice.
+  if (Number.isFinite(server.f)) ship.boostFuel = /** @type {number} */ (server.f);
   for (const step of pending) {
     ship.rotate(step.look[0], step.look[1]);
     ship.update(step.dt, step.input, speedMultiplier);

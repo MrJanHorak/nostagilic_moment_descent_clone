@@ -22,7 +22,7 @@ export const INPUT_BACKLOG_MAX = 60;
  *  | {t: 'respawn', id: string} | {t: 'match-start', seed: number} | {t: 'match-over', winner: string | null}
  *  | {t: 'eshot', kind: string, p: number[], v: number[]} | {t: 'down', id: string} | {t: 'relay', id: string, by: string | null}
  *  | {t: 'mission-over', result: 'extracted' | 'failed'} | {t: 'armed', id: string, by: string, partner: string | null, ms: number}
- *  | {t: 'disarmed', id: string}} RoomEvent */
+ *  | {t: 'disarmed', id: string} | {t: 'hurt', id: string, by: string | null, f?: number[], c?: number}} RoomEvent */
 
 /** The missions a co-op room may fly by default. */
 export const DEFAULT_COOP_MAP = 'asterion-deepworks';
@@ -38,6 +38,9 @@ export default class MatchRoom {
     this.mapId = mapId ?? (mode === 'coop' ? DEFAULT_COOP_MAP : 'foundry-ring');
     this.game = createHeadlessGame();
     this.game.dedicated = true;
+    // Every hit on a pilot becomes a 'hurt' event, so screens can flash it (direction and colour).
+    this.game.onPilotHurt = (/** @type {any} */ pilot, /** @type {string | null} */ by, /** @type {any} */ source) =>
+      this.events.push({ t: 'hurt', id: pilot.id, by, ...(source.from ? { f: packVector(source.from) } : {}), ...(Number.isFinite(source.color) ? { c: source.color } : {}) });
     /** Recent positions for lag compensation. */
     this.lagHistory = new LagHistory();
     this.game.lagHistory = this.lagHistory;
@@ -291,6 +294,8 @@ export default class MatchRoom {
     const pilots = [...this.players.values()].map(entry => {
       const pilot = game.gameState.pilot(entry.id);
       return { id: entry.id, name: entry.name, alive: pilot.alive, hp: Math.round(pilot.health), weapon: pilot.currentWeapon,
+        // Fusion boost fuel (tenths), so each client's prediction burns from the server's tank.
+        f: Math.round((pilot.ship.boostFuel ?? 0) * 10) / 10,
         p: packVector(pilot.ship.group.position), q: packQuaternion(pilot.ship.group.quaternion), v: packVector(pilot.ship.velocity) };
     });
     const ammo = me ? Object.fromEntries(Object.entries(me.weaponInventory).filter(([, weapon]) => weapon.unlocked).map(([type, weapon]) => [type, Number.isFinite(weapon.ammo) ? weapon.ammo : -1])) : {};

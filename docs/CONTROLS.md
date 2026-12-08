@@ -6,7 +6,7 @@ Added November 23, 2026. Sources: `src/js/core/ControlBindings.js`, `src/js/core
 
 **Settings → Controls: keyboard and controller** lists every remappable action. Select a control, press a key. Escape cancels; Delete/Backspace clears it.
 
-- Defaults are the original layout (W/S/A/D, Space, Left Shift/Ctrl, arrows, Q/E, F, R, M, C, L, H, 1–4), plus J for the mission log (added November 24), and T for quick-chat and G to ping where you aim (added November 25, for online and co-op play).
+- Defaults are the original layout (W/S/A/D, Space, Left Shift/Ctrl, arrows, Q/E, F, R, M, C, L, H, 1–4), plus J for the mission log (added November 24), and T for quick-chat and G to ping where you aim (added November 25, for online and co-op play). B burns fusion boost while held (added December 8); a saved layout that already uses B keeps it, and boost is then unbound until the player picks a key.
 - Each action holds up to two keys. A new key becomes the primary key and the previous primary stays as the secondary.
 - A key belongs to one action. Binding it elsewhere removes it from its old action, and the panel says so (and warns if that action now has no key).
 - Escape (pause/back), Tab, OS/meta keys, F5, F11 and F12 cannot be bound. The mouse always aims, and click always captures and fires.
@@ -25,7 +25,8 @@ Any controller the browser reports with the standard mapping (Xbox, PlayStation 
 | A / Cross · B / Circle | Slide up · slide down |
 | LB / L1 · RB / R1 | Roll left · roll right |
 | RT / R2 | Fire (one shot per pull, same as F/click) |
-| LT / L2 · Y / Triangle | Previous · next unlocked weapon |
+| LT / L2 (hold) | Fusion boost (before December 8: previous weapon) |
+| Y / Triangle | Next unlocked weapon |
 | X / Square | Activate relay |
 | D-pad ↑ ↓ ← → | Map · headlights · camera · HUD |
 | Menu / Options | Pause / resume |

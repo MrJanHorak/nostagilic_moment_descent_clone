@@ -163,7 +163,8 @@ test('the controller flies the ship, fires, cycles weapons, pauses and goes neut
   state.weaponInventory.laser.unlocked = true; state.weaponInventory.plasma.unlocked = true;
   poll(pad({ buttons: { 3: 1 } })); assert.equal(state.currentWeapon, 'laser');
   poll(pad()); poll(pad({ buttons: { 3: 1 } })); assert.equal(state.currentWeapon, 'plasma', 'locked missiles are skipped');
-  poll(pad()); poll(pad({ buttons: { 6: 1 } })); assert.equal(state.currentWeapon, 'laser');
+  poll(pad()); poll(pad({ buttons: { 6: 1 } })); assert.equal(state.currentWeapon, 'plasma', 'LT no longer changes weapon');
+  assert.equal(input.analog.boost, 1, 'LT held burns fusion boost');
   poll(pad()); poll(pad({ buttons: { 2: 1, 12: 1 } })); assert.deepEqual(events.slice(1), ['interact', 'map']);
   poll(pad()); poll(pad({ buttons: { 9: 1 }, axes: [0, -1, 1, 0] }));
   assert.equal(state.session.phase, 'paused');

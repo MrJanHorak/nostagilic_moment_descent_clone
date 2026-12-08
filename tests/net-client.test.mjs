@@ -153,7 +153,7 @@ async function rawPlayer(port, room, name) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/play`), inbox = [];
   socket.addEventListener('message', event => inbox.push(JSON.parse(event.data)));
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve); socket.addEventListener('error', reject); });
-  socket.send(JSON.stringify({ t: 'hello', protocol: 1, name, room }));
+  socket.send(JSON.stringify({ t: 'hello', protocol: 2, name, room }));
   return { socket, inbox, send: message => socket.send(JSON.stringify(message)) };
 }
 const until = async (check, timeoutMs = 4000, label = 'condition') => {

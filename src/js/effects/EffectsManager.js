@@ -4,7 +4,9 @@ import disposeObject from '../utils/disposeObject.js';
 
 /** @typedef {THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>} HitParticles */
 /** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} ExplosionMesh */
-/** @typedef {{hitLight: THREE.PointLight, explosionLight: THREE.PointLight, hitParticles: HitParticles, explosionMesh: ExplosionMesh}} EffectPools */
+/** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} ShieldMesh */
+/** @typedef {{hitLight: THREE.PointLight, explosionLight: THREE.PointLight, hitParticles: HitParticles, explosionMesh: ExplosionMesh, shieldBubble: ShieldMesh, shieldSpark: ShieldMesh}} EffectPools */
+/** @typedef {{bubble: ShieldMesh, spark: ShieldMesh, createdAt: number, duration: number, radius: number, anchor: THREE.Object3D | null, offset: THREE.Vector3}} ShieldEffect */
 /** @typedef {{position: THREE.Vector3, createdAt: number, duration: number, particleSystem?: HitParticles}} HitEffect */
 /** @typedef {{mesh: ExplosionMesh, createdAt: number, duration: number, baseSize: number}} ExplosionEffect */
 
@@ -28,6 +30,10 @@ class EffectsManager {
     this.hitEffects = [];
     /** @type {ExplosionEffect[]} */
     this.explosionEffects = [];
+    /** Shield-impact flashes (visual hit cues). @type {ShieldEffect[]} */
+    this.shieldEffects = [];
+    /** Only a real page draws them; the game server's headless game skips the meshes. */
+    this.visual = typeof document !== 'undefined' && typeof document.createElement === 'function';
     /** @type {THREE.PointLight[]} */
     this.activeHitLights = [];
     /** @type {THREE.PointLight[]} */
@@ -50,6 +56,47 @@ class EffectsManager {
     }
     this.hitEffects.push({ position: position.clone(), createdAt: this.now(), duration: 300 });
     if (flash) this.scene.add(flash);
+  }
+
+  /** A visual hit cue: a shield lattice flashes around a ship or robot, brightest where
+   * the shot struck. `anchor` (the hit object) keeps the flash on it while it moves.
+   * @param {THREE.Vector3} center @param {number} radius @param {THREE.Vector3} point @param {THREE.ColorRepresentation} color
+   * @param {THREE.Object3D | null} [anchor] */
+  createShieldImpact(center, radius, point, color, anchor = null) {
+    this.assertUsable();
+    if (!this.visual) return;
+    const bubble = this.objectPool.getFromPool('shieldBubble') || new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2),
+      new THREE.MeshBasicMaterial({ wireframe: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const spark = this.objectPool.getFromPool('shieldSpark') || new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8),
+      new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    bubble.material.color.set(color); spark.material.color.set(color).lerp(new THREE.Color(0xffffff), 0.5);
+    bubble.position.copy(center); bubble.scale.setScalar(radius); bubble.rotation.set(Math.random() * 6, Math.random() * 6, 0);
+    // The spark sits on the shield surface on the side the shot came in.
+    const offset = point.clone().sub(center);
+    if (offset.lengthSq() < 1e-6) offset.set(0, 0, radius); else offset.setLength(radius);
+    spark.position.copy(center).add(offset); spark.scale.setScalar(radius * 0.18);
+    bubble.visible = spark.visible = true;
+    this.shieldEffects.push({ bubble, spark, createdAt: this.now(), duration: 280, radius, anchor, offset });
+    this.scene.add(bubble, spark);
+  }
+
+  /** @private */
+  processShieldEffects() {
+    const now = this.now();
+    for (let i = this.shieldEffects.length - 1; i >= 0; i--) {
+      const effect = this.shieldEffects[i];
+      const progress = Math.min(1, (now - effect.createdAt) / effect.duration);
+      if (effect.anchor?.parent) { effect.bubble.position.copy(effect.anchor.position); effect.spark.position.copy(effect.anchor.position).add(effect.offset); }
+      effect.bubble.scale.setScalar(effect.radius * (1 + 0.15 * progress));
+      effect.bubble.material.opacity = 0.6 * (1 - progress);
+      effect.spark.scale.setScalar(effect.radius * (0.18 + 0.3 * progress));
+      effect.spark.material.opacity = 1 - progress;
+      if (progress < 1) continue;
+      this.shieldEffects.splice(i, 1);
+      effect.bubble.removeFromParent(); effect.spark.removeFromParent();
+      this.objectPool.returnToPool('shieldBubble', effect.bubble);
+      this.objectPool.returnToPool('shieldSpark', effect.spark);
+    }
   }
 
   /** @param {THREE.Vector3} position
@@ -183,8 +230,10 @@ class EffectsManager {
       ...this.activeHitLights, ...this.activeExplosionLights,
       ...this.hitEffects.map(effect => effect.particleSystem),
       ...this.explosionEffects.map(effect => effect.mesh), ...this.objectPool.drainAll(),
+      ...this.shieldEffects.flatMap(effect => [effect.bubble, effect.spark]),
     ]);
     this.hitEffects.length = 0;
+    this.shieldEffects.length = 0;
     this.explosionEffects.length = 0;
     this.activeHitLights.length = 0;
     this.activeExplosionLights.length = 0;
@@ -216,6 +265,7 @@ class EffectsManager {
     if (!this.session) this.elapsedMs += delta * 1000;
     this.processHitEffects();
     this.processExplosionEffects();
+    this.processShieldEffects();
   }
 }
 

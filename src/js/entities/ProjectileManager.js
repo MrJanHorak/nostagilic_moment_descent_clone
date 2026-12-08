@@ -5,6 +5,13 @@ import { traceShot, hasLineOfSight } from '../utils/combatTrace.js';
 import { MINE_BOMBER, blastDamage } from './BomberAttack.js';
 
 const PLAYER_HIT_RADIUS = 0.5;
+/** Where a shot came from (a point back along its path) and its colour, for the
+ * hit flash on the struck pilot's screen. @param {any} projectile @param {THREE.Vector3} point */
+function shotSource(projectile, point) {
+  const back = projectile.velocity?.lengthSq?.() ? projectile.velocity.clone().normalize().multiplyScalar(-3) : new THREE.Vector3();
+  return { from: point.clone().add(back), color: projectile.mesh?.material?.color?.getHex?.() ?? 0xff3322 };
+}
+
 /** Each shot of a twin-pulse pair (two per trigger pull: 1.2× the damage of one shot). */
 export const TWIN_SHOT_STRENGTH = 0.6;
 /** Homing missiles look for robots this far ahead and turn this much toward them per step. */
@@ -96,7 +103,7 @@ class ProjectileManager {
     return bodies;
   }
 
-  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount @param {{splash?: boolean}} [options] */
+  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount @param {{splash?: boolean, from?: import('three').Vector3, color?: number}} [options] */
   damageBody(gameState, body, amount, options = {}) {
     if (body.pilot && body.pilot !== gameState.localPilot) gameState.takeDamage(amount, body.pilot, null, options);
     else gameState.takeDamage(amount, undefined, null, options);
@@ -123,7 +130,7 @@ class ProjectileManager {
     projectile.mesh.position.copy(hit.point);
     this.removeEnemyProjectile(this.enemyProjectiles.indexOf(projectile));
     if (hit.kind === 'player' && gameState && !gameState.isGameOver) {
-      this.damageBody(gameState, hit.target, projectile.power ?? 10);
+      this.damageBody(gameState, hit.target, projectile.power ?? 10, shotSource(projectile, hit.point));
       if (!this.session || this.session.phase === 'playing') effectsManager?.createExplosion(hit.point, 0xff0000, true, 1);
     }
     return true;
@@ -166,7 +173,7 @@ class ProjectileManager {
       if (!current()) return true;
       if (hit.kind === 'enemy') this.combatWorld.onTargetHit?.(hit.target, projectile, hit.point);
       else if (hit.kind === 'wall') this.combatWorld.onWallHit?.(hit.target, projectile, hit.point);
-      else if (hit.kind === 'player' && hit.target.pilot) this.combatWorld.onPilotHit?.(hit.target.pilot, projectile.power, projectile.ownerId ?? null, hit.point);
+      else if (hit.kind === 'player' && hit.target.pilot) this.combatWorld.onPilotHit?.(hit.target.pilot, projectile.power, projectile.ownerId ?? null, hit.point, shotSource(projectile, hit.point));
       if (projectile.explosive && current()) {
         // Stay on the incoming side of the struck wall for blast visibility.
         const center = hit.point.clone().addScaledVector(projectile.velocity.clone().normalize(), -0.01);
@@ -184,7 +191,7 @@ class ProjectileManager {
           if (!current() || !body.pilot || hit.kind === 'player' && body.pilot === hit.target.pilot) continue;
           const distance = Math.max(0, body.position.distanceTo(center) - body.radius);
           if (distance >= projectile.explosionRadius || !hasLineOfSight(center, body.position, colliders)) continue;
-          this.combatWorld.onPilotHit?.(body.pilot, projectile.power * 0.5 * (1 - distance / projectile.explosionRadius), projectile.ownerId ?? null, body.position.clone(), { splash: true });
+          this.combatWorld.onPilotHit?.(body.pilot, projectile.power * 0.5 * (1 - distance / projectile.explosionRadius), projectile.ownerId ?? null, body.position.clone(), { splash: true, from: projectile.mesh.position.clone(), color: shotSource(projectile, body.position).color });
         }
       }
       return true;
@@ -318,7 +325,7 @@ class ProjectileManager {
       const distance = Math.max(0, center.distanceTo(body.position) - body.radius);
       const damage = blastDamage(distance, { blastRadius: bomb.radius, blastDamage: bomb.damage, edgeFactor: bomb.edgeFactor });
       if (damage <= 0 || !hasLineOfSight(center, body.position, this.combatWorld.getColliders?.() ?? [])) continue;
-      this.damageBody(gameState, body, damage, { splash: true });
+      this.damageBody(gameState, body, damage, { splash: true, from: center.clone(), color: 0xff8833 });
       if (gameState.isGameOver) return;
     }
   }

@@ -5,7 +5,7 @@ import { startGameServer } from '../../server/GameServer.mjs';
 async function joinRaw(port, room, name) {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/play`);
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve); socket.addEventListener('error', reject); });
-  socket.send(JSON.stringify({ t: 'hello', protocol: 1, name, room, lobby: true }));
+  socket.send(JSON.stringify({ t: 'hello', protocol: 2, name, room, lobby: true }));
   return socket;
 }
 

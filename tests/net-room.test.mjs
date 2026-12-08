@@ -8,10 +8,10 @@ import { MAX_LOOK_PER_INPUT, MIN_FIRE_INTERVAL_MS, isRoomCode, makeRoomCode, par
 const input = (seq, extra = {}) => /** @type {any} */ (parseClientMessage(JSON.stringify({ t: 'input', seq, ...extra }))).message;
 
 test('client messages are cleaned: unknown fields dropped, amounts and turns clamped, bad frames refused', () => {
-  const hello = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, name: '  <b>Vey</b>!!  ', room: 'abcd', admin: true }));
-  assert.deepEqual(hello, { ok: true, message: { t: 'hello', protocol: 1, name: 'bVeyb', room: 'ABCD', mode: 'anarchy', map: null } });
+  const hello = parseClientMessage(JSON.stringify({ t: 'hello', protocol: 2, name: '  <b>Vey</b>!!  ', room: 'abcd', admin: true }));
+  assert.deepEqual(hello, { ok: true, message: { t: 'hello', protocol: 2, name: 'bVeyb', room: 'ABCD', mode: 'anarchy', map: null } });
   assert.equal(parseClientMessage(JSON.stringify({ t: 'hello', protocol: 99 })).error, 'protocol-mismatch');
-  assert.equal(parseClientMessage(JSON.stringify({ t: 'hello', protocol: 1, room: 'IL01' })).error, 'bad-room-code');
+  assert.equal(parseClientMessage(JSON.stringify({ t: 'hello', protocol: 2, room: 'IL01' })).error, 'bad-room-code');
   assert.equal(parseClientMessage('{nope').error, 'bad-json');
   assert.equal(parseClientMessage('x'.repeat(5000)).error, 'too-large');
   assert.equal(parseClientMessage(JSON.stringify({ t: 'teleport' })).error, 'unknown-type');

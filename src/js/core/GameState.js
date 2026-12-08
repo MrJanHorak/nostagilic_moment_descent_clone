@@ -155,13 +155,17 @@ export default class GameState {
   /** Damage one pilot (the local one by default). Only the local pilot's damage
    * reaches this screen's HUD, audio and camera.
    * @param {number} amount @param {Pilot} [pilot] @param {string | null} [attackerId] The pilot who caused it, if any.
-   * @param {{splash?: boolean}} [options] Splash and blast damage is reduced by a hardened shield. */
-  takeDamage(amount, pilot = this.localPilot, attackerId = null, { splash = false } = {}) {
+   * @param {{splash?: boolean, from?: import('three').Vector3, color?: number}} [options] Splash and blast damage is reduced by a hardened shield;
+   *   `from` and `color` (where the hit came from, what hit) drive the visual hit cues. */
+  takeDamage(amount, pilot = this.localPilot, attackerId = null, { splash = false, from, color } = {}) {
     if (this.session.phase !== 'playing' || amount <= 0 || !pilot.alive) return;
     amount = scaleIncomingDamage(amount, this.difficulty);
     if (splash) amount *= pilot.loadout?.splash ?? 1;
     pilot.lastHitMs = this.session.timeMs;
     pilot.health = Math.max(0, pilot.health - amount);
+    // Visual hit cues (shield flash on the struck ship, marker for the attacker) and,
+    // on the game server, the event that carries them to players' screens.
+    this.game?.pilotHurt?.(pilot, attackerId, { from, color });
     // A mode with respawns (Anarchy) takes over when a pilot goes down.
     if (pilot.health === 0 && this.game?.pilotDown?.(pilot, attackerId)) {
       if (pilot.local) { this.uiManager?.updateHUD(); this.audioManager?.playSound('playerDamage', { volume: 0.6 }); }
@@ -170,7 +174,8 @@ export default class GameState {
     if (!pilot.local) { if (pilot.health === 0) pilot.alive = false; return; }
     this.audioManager?.playSound('playerDamage', { volume: 0.6 });
     this.uiManager?.updateHUD();
-    this.uiManager?.flash?.('rgba(255, 0, 0, 0.3)');
+    if (this.uiManager?.hitFlash) this.uiManager.hitFlash({ from, color });
+    else this.uiManager?.flash?.('rgba(255, 0, 0, 0.3)');
     if (this.playerHealth === 0) this.gameOver();
     else if (this.camera) {
       const viewEffects = this.game?.spaceship?.viewEffects;
