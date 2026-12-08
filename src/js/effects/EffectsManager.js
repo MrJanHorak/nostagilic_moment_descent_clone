@@ -6,6 +6,7 @@ import disposeObject from '../utils/disposeObject.js';
 /** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} ExplosionMesh */
 /** @typedef {THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>} ShieldMesh */
 /** @typedef {{hitLight: THREE.PointLight, explosionLight: THREE.PointLight, hitParticles: HitParticles, explosionMesh: ExplosionMesh, shieldBubble: ShieldMesh, shieldSpark: ShieldMesh}} EffectPools */
+/** @typedef {{group: THREE.Group, fill: ShieldMesh, ghost: ShieldMesh, back: ShieldMesh, anchor: THREE.Object3D, lift: number, fraction: number, ghostFraction: number, shownAt: number, read: (() => number) | null}} HealthBar */
 /** @typedef {{bubble: ShieldMesh, spark: ShieldMesh, createdAt: number, duration: number, radius: number, anchor: THREE.Object3D | null, offset: THREE.Vector3}} ShieldEffect */
 /** @typedef {{position: THREE.Vector3, createdAt: number, duration: number, particleSystem?: HitParticles}} HitEffect */
 /** @typedef {{mesh: ExplosionMesh, createdAt: number, duration: number, baseSize: number}} ExplosionEffect */
@@ -32,6 +33,10 @@ class EffectsManager {
     this.explosionEffects = [];
     /** Shield-impact flashes (visual hit cues). @type {ShieldEffect[]} */
     this.shieldEffects = [];
+    /** Health bars over recently hit robots, by robot. @type {Map<THREE.Object3D, HealthBar>} */
+    this.healthBars = new Map();
+    /** The ship the bars turn to face (set by the robot manager). @type {THREE.Object3D | null} */
+    this.viewer = null;
     /** Only a real page draws them; the game server's headless game skips the meshes. */
     this.visual = typeof document !== 'undefined' && typeof document.createElement === 'function';
     /** @type {THREE.PointLight[]} */
@@ -78,6 +83,55 @@ class EffectsManager {
     bubble.visible = spark.visible = true;
     this.shieldEffects.push({ bubble, spark, createdAt: this.now(), duration: 280, radius, anchor, offset });
     this.scene.add(bubble, spark);
+  }
+
+  /** Show (or refresh) a small health bar over a robot that was just hit. It stays
+   * 1.6 s, then fades; the lost part drains away in white so the hit's size reads.
+   * @param {THREE.Object3D} anchor the robot @param {number} fraction health left, 0..1 @param {number} size the robot's size
+   * @param {(() => number) | null} [read] the robot's live health fraction (online, the server's number arrives a moment later) */
+  showHealthBar(anchor, fraction, size, read = null) {
+    this.assertUsable();
+    if (!this.visual) return;
+    let bar = this.healthBars.get(anchor);
+    if (!bar) {
+      const width = Math.max(0.8, size * 1.6), height = Math.max(0.11, width * 0.13);
+      const plane = new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0); // grows from its left edge
+      const material = (/** @type {number} */ color, /** @type {number} */ opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthTest: false, depthWrite: false });
+      const group = new THREE.Group(); group.name = 'robotHealthBar'; group.renderOrder = 999;
+      const back = new THREE.Mesh(plane, material(0x05080c, 0.75)); back.scale.set(width + 0.04, height + 0.04, 1); back.position.x = -(width + 0.04) / 2;
+      const ghost = new THREE.Mesh(plane, material(0xffffff, 0.9)); ghost.position.set(-width / 2, 0, 0.001);
+      const fill = new THREE.Mesh(plane, material(0x45ff7a, 1)); fill.position.set(-width / 2, 0, 0.002);
+      for (const mesh of [back, ghost, fill]) mesh.renderOrder = 999;
+      group.add(back, ghost, fill); group.userData.width = width; group.userData.height = height;
+      bar = { group, fill, ghost, back, anchor, lift: size * 1.25 + 0.35, fraction, ghostFraction: fraction, shownAt: 0, read };
+      this.healthBars.set(anchor, bar);
+      this.scene.add(group);
+    }
+    bar.ghostFraction = Math.max(bar.ghostFraction, bar.fraction);
+    bar.fraction = Math.max(0, Math.min(1, fraction));
+    bar.shownAt = this.now();
+    bar.read = read ?? bar.read;
+  }
+
+  /** @private */
+  processHealthBars() {
+    const now = this.now();
+    for (const [anchor, bar] of this.healthBars) {
+      const age = now - bar.shownAt, fade = age < 1600 ? 1 : 1 - (age - 1600) / 300;
+      if (!anchor.parent || fade <= 0 || bar.fraction <= 0) {
+        this.healthBars.delete(anchor); disposeObject(bar.group); continue;
+      }
+      const live = bar.read?.();
+      if (Number.isFinite(live) && /** @type {number} */ (live) < bar.fraction) bar.fraction = Math.max(0, /** @type {number} */ (live));
+      const { width, height } = bar.group.userData;
+      bar.group.position.copy(anchor.position); bar.group.position.y += bar.lift;
+      if (this.viewer) bar.group.quaternion.copy(this.viewer.quaternion);
+      bar.ghostFraction = Math.max(bar.fraction, bar.ghostFraction - 0.02);
+      bar.fill.scale.set(Math.max(1e-3, width * bar.fraction), height, 1);
+      bar.ghost.scale.set(Math.max(1e-3, width * bar.ghostFraction), height, 1);
+      bar.fill.material.color.setHex(bar.fraction > 0.6 ? 0x45ff7a : bar.fraction > 0.3 ? 0xffd23f : 0xff4d4d);
+      bar.back.material.opacity = 0.75 * fade; bar.ghost.material.opacity = 0.9 * fade; bar.fill.material.opacity = fade;
+    }
   }
 
   /** @private */
@@ -231,7 +285,9 @@ class EffectsManager {
       ...this.hitEffects.map(effect => effect.particleSystem),
       ...this.explosionEffects.map(effect => effect.mesh), ...this.objectPool.drainAll(),
       ...this.shieldEffects.flatMap(effect => [effect.bubble, effect.spark]),
+      ...[...this.healthBars.values()].map(bar => bar.group),
     ]);
+    this.healthBars.clear();
     this.hitEffects.length = 0;
     this.shieldEffects.length = 0;
     this.explosionEffects.length = 0;
@@ -266,6 +322,7 @@ class EffectsManager {
     this.processHitEffects();
     this.processExplosionEffects();
     this.processShieldEffects();
+    this.processHealthBars();
   }
 }
 

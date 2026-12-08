@@ -56,6 +56,7 @@ class EnemyManager {
     this.projectileManager = new ProjectileManager(scene, playerTransform, audioManager, gameState.session);
     this.projectileManager.setCombatWorld({ getColliders: () => this.levelManager?.solidColliders ?? [] });
     this.effectsManager = new EffectsManager(scene, gameState.session);
+    this.effectsManager.viewer = playerTransform;
     this.clearing = false;
     this.generation = 0;
 
@@ -159,6 +160,9 @@ class EnemyManager {
   showHitFeedback(enemy, projectile, position, { armored = false, kill = false } = {}) {
     const radius = Math.max(0.6, (enemy.type?.size ?? 0.5) * 1.4);
     this.effectsManager.createShieldImpact?.(enemy.mesh.position, radius, position, kill ? 0xffffff : armored ? 0xffaa33 : 0x66e0ff, enemy.mesh);
+    // A small health bar over the robot shows how close it is to going down.
+    const left = () => enemy.health / (enemy.maxHealth || enemy.health || 1);
+    if (!kill) this.effectsManager.showHealthBar?.(enemy.mesh, left(), enemy.type?.size ?? 0.5, left);
     const local = this.gameState.localPilot?.id ?? 'local';
     if (projectile?.ownerId === local || projectile?.ownerId === 'local') this.gameState.uiManager?.showHitMarker?.({ kill, armored });
   }

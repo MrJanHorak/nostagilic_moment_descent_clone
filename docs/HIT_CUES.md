@@ -12,7 +12,12 @@ Suggested by a playtester: not everyone plays with sound, so hits need to be vis
   - Amber: off armour.
   - Red and bigger: a kill.
   - It shows only for this screen's own shots; other pilots' hits show the shield flash alone.
-- **Online:** your shots are already traced on your screen, so both cues show at once; the server still decides the damage.
+- **Health bar:** a small bar appears over a robot that was hit but not destroyed, for any pilot's hit.
+  - It shows the health left: green above 60%, yellow above 30%, red below.
+  - The part just lost drains away in white, so the size of the hit reads.
+  - It faces you, stays 1.6 s after the last hit, then fades; a destroyed robot takes its bar with it.
+  - It reads the robot's live health, so online it drops when the server's number arrives.
+- **Online:** your shots are already traced on your screen, so these cues show at once; the server still decides the damage.
 
 ## You are hit
 - **Screen-edge glow** in the colour of what hit you (robot laser colour, bomb orange), on the edge facing where it came from, over a faint rim all round.
@@ -27,7 +32,7 @@ Suggested by a playtester: not everyone plays with sound, so hits need to be vis
 - `Game.pilotHurt()` draws the shield flash and attacker marker for any pilot.
   - On the game server it also raises a `hurt` event `{id, by, f, c}` in snapshots, so every screen can show it.
   - Older clients ignore the event; the protocol stays at version 2 (from the fusion boost).
-- `EffectsManager.createShieldImpact()` draws the flash from pooled meshes; the server's headless game skips it.
+- `EffectsManager.createShieldImpact()` draws the flash from pooled meshes, and `EffectsManager.showHealthBar()` the robot health bars; the server's headless game skips both.
 - `UIManager.showHitMarker()` and `UIManager.hitFlash()` are DOM overlays. The online fallback (shields dropped with no event) shows only the rim, and never replaces a directional flash for the same hit.
 
 ## Setting
@@ -36,6 +41,7 @@ Suggested by a playtester: not everyone plays with sound, so hits need to be vis
 ## Tests
 `tests/hit-cues.test.mjs`:
 - the shield flash (placement, following its target, fading back into the pool, none on the server);
+- the health bar (position, facing, live health, colours, white drain, fading, removal with the robot; not shown on the killing blow);
 - markers for your own shots only (amber and kill variants);
 - the source and colour reaching the flash;
 - the server's `hurt` event;

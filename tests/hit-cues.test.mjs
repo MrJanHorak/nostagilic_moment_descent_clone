@@ -105,3 +105,46 @@ test('settings: visual hit cues are on by default and can be turned off', () => 
   settings.update({ hitCues: 'yes' });
   assert.equal(settings.values.hitCues, false, 'a bad value keeps the current one');
 });
+
+test('a hit robot shows a health bar that tracks its health, drains its loss in white, faces you and fades', () => {
+  const scene = new THREE.Scene(), effects = new EffectsManager(scene);
+  effects.visual = true;
+  const viewer = new THREE.Object3D(); viewer.rotation.y = 0.7; effects.viewer = viewer;
+  const robot = new THREE.Object3D(); robot.position.set(0, 0, -10); scene.add(robot);
+  let health = 0.75;
+  effects.showHealthBar(robot, health, 0.6, () => health);
+  const bar = effects.healthBars.get(robot);
+  effects.update(0.016);
+  assert.ok(bar.group.position.y > robot.position.y, 'drawn above the robot');
+  assert.ok(bar.group.quaternion.equals(viewer.quaternion), 'turned to face the pilot');
+  const width = bar.group.userData.width;
+  assert.ok(Math.abs(bar.fill.scale.x - width * 0.75) < 1e-9);
+  assert.equal(bar.fill.material.color.getHex(), 0x45ff7a);
+  health = 0.25; // a later hit, or the server's number arriving online
+  effects.update(0.016);
+  assert.ok(Math.abs(bar.fill.scale.x - width * 0.25) < 1e-9);
+  assert.equal(bar.fill.material.color.getHex(), 0xff4d4d, 'red when nearly down');
+  assert.ok(bar.ghost.scale.x > bar.fill.scale.x, 'the lost health drains away in white');
+  effects.update(1.7);
+  assert.ok(bar.fill.material.opacity < 1, 'fading after 1.6 s');
+  effects.update(0.4);
+  assert.equal(effects.healthBars.size, 0, 'gone');
+  effects.showHealthBar(robot, 0.5, 0.6);
+  robot.removeFromParent(); effects.update(0.016);
+  assert.equal(effects.healthBars.size, 0, 'removed when the robot is destroyed');
+});
+
+test('a robot hit but not killed asks for a health bar; the killing blow does not', t => {
+  const game = headlessGame(t);
+  game.selectLevel(game.levelManager.levels.findIndex(level => level.id === 'signal-breach'));
+  game.updateSimulation(1 / 60);
+  const bars = spy(game.enemyManager.effectsManager, 'showHealthBar');
+  const robot = game.enemyManager.spawnEnemy(new THREE.Vector3(0, 0, -30), 'destroyer');
+  game.enemyManager.hitEnemy(robot, { power: 1, ownerId: 'someone-else' }, robot.mesh.position.clone().add(new THREE.Vector3(0, 0, 5)));
+  assert.equal(bars.length, 1, 'shown for any pilot’s hit');
+  assert.equal(bars[0][0], robot.mesh);
+  assert.ok(bars[0][1] > 0 && bars[0][1] < 1);
+  assert.equal(bars[0][3](), robot.health / robot.maxHealth, 'reads the live health');
+  game.enemyManager.hitEnemy(robot, { power: 1e6, ownerId: 'someone-else' }, robot.mesh.position.clone());
+  assert.equal(bars.length, 1);
+});
