@@ -13,6 +13,14 @@ export function createWeaponInventory() {
   };
 }
 
+/** What the pilot's hangar ship adds in flight (single player; online and the daily
+ * challenge fly the stock ship). Neutral values change nothing.
+ * @typedef {{hullId: string, twin: boolean, homing: boolean, splash: number, regen: number, pickupRadius: number, size: number}} FlightLoadout */
+/** @returns {FlightLoadout} */
+export const neutralLoadout = () => ({ hullId: 'kestrel', twin: false, homing: false, splash: 1, regen: 0, pickupRadius: 1, size: 1 });
+/** Regenerative shields start recharging this long after the last hit. */
+export const REGEN_DELAY_MS = 4000;
+
 export default class Pilot {
   /** @param {{id: string, local?: boolean, ship?: import('../entities/Spaceship.js').default | null, maxHealth?: number}} options */
   constructor({ id, local = false, ship = null, maxHealth = 100 }) {
@@ -39,6 +47,10 @@ export default class Pilot {
     /** The flight command this pilot is holding; replaced whenever a new one arrives.
      * The local pilot is flown by InputManager instead. @type {import('../contracts.js').FlightInput} */
     this.input = {};
+    /** @type {FlightLoadout} */
+    this.loadout = neutralLoadout();
+    /** Session time of the last damage taken (regenerative shields wait after a hit). */
+    this.lastHitMs = -Infinity;
   }
 
   /** World position of the ship's authoritative root (not its camera shake). */
@@ -70,6 +82,7 @@ export default class Pilot {
     this.weaponPower = 1;
     for (const timer of this.modifierTimers.values()) session.cancel(timer);
     this.modifierTimers.clear();
+    this.lastHitMs = -Infinity;
     this.resetWeapons();
   }
 }

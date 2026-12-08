@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { PLAYER_RADIUS } from '../core/levels/document/LevelContent.js';
+import { buildHull } from './meshBuilders/HullMeshBuilder.js';
+import disposeObject from '../utils/disposeObject.js';
 
 /** Keys report booleans; controllers report analog amounts. Turning may exceed 1 so a
  * full stick can turn faster than a key; thrust never exceeds full.
@@ -26,8 +28,12 @@ class Spaceship {
     this.acceleration = 8; // Lowered for better control
     this.damping = 0.96; // Slightly more friction
     this.maxSpeed = 6; // Cap the max speed
-    /** Hangar thrusters (single player): scales acceleration and top speed. */
+    /** Hangar ship (single player): top speed, acceleration and turn rate multipliers. */
     this.hangarSpeed = 1;
+    this.hangarAcceleration = 1;
+    this.hangarTurn = 1;
+    /** The hull drawn in the external view ('stock' is the original model). */
+    this.hullId = 'stock';
 
     this.rotationSpeed = 1.5; // Radians/second for keyboard rotation
     this.radius = PLAYER_RADIUS;
@@ -124,6 +130,18 @@ class Spaceship {
     this.model.add(rightThruster);
   }
 
+  /** Draw a hangar ship in the external view: its hull, paint and size. The painted
+   * body stays the model's first child (online play recolours it). The wall-collision
+   * radius never changes.
+   * @param {import('../core/ShipCatalog.js').HullId} hullId @param {Partial<import('../core/ShipCatalog.js').Look>} [look] @param {number} [size] */
+  setHull(hullId, look = {}, size = 1) {
+    const hull = buildHull(hullId, look);
+    for (const child of [...this.model.children]) disposeObject(child);
+    this.model.add(...hull.children);
+    this.model.scale.setScalar(size);
+    this.hullId = hullId;
+  }
+
   // Mount the first-person camera once; the root is the only gameplay pose.
   /** @param {THREE.Camera} camera */
   attachCamera(camera) {
@@ -158,9 +176,9 @@ class Spaceship {
    */
   update(delta, input = {}, speedMultiplier = 1) {
     this.rotate(
-      (amount(input.yawLeft, MAX_TURN_RATE) - amount(input.yawRight, MAX_TURN_RATE)) * this.rotationSpeed * delta,
-      (amount(input.pitchUp, MAX_TURN_RATE) - amount(input.pitchDown, MAX_TURN_RATE)) * this.rotationSpeed * delta,
-      (amount(input.rollLeft, MAX_TURN_RATE) - amount(input.rollRight, MAX_TURN_RATE)) * this.rotationSpeed * delta
+      (amount(input.yawLeft, MAX_TURN_RATE) - amount(input.yawRight, MAX_TURN_RATE)) * this.rotationSpeed * this.hangarTurn * delta,
+      (amount(input.pitchUp, MAX_TURN_RATE) - amount(input.pitchDown, MAX_TURN_RATE)) * this.rotationSpeed * this.hangarTurn * delta,
+      (amount(input.rollLeft, MAX_TURN_RATE) - amount(input.rollRight, MAX_TURN_RATE)) * this.rotationSpeed * this.hangarTurn * delta
     );
     const thrust = new THREE.Vector3(
       amount(input.right) - amount(input.left),
@@ -171,7 +189,7 @@ class Spaceship {
       // Diagonal keys never exceed full thrust; a partly deflected stick gives partial thrust.
       if (thrust.lengthSq() > 1) thrust.normalize();
       thrust.applyQuaternion(this.group.quaternion);
-      this.velocity.addScaledVector(thrust, this.acceleration * speedMultiplier * this.hangarSpeed * delta);
+      this.velocity.addScaledVector(thrust, this.acceleration * speedMultiplier * this.hangarAcceleration * delta);
     } else this.velocity.multiplyScalar(Math.pow(this.damping, delta * 60));
     this.velocity.clampLength(0, this.maxSpeed * speedMultiplier * this.hangarSpeed);
   }

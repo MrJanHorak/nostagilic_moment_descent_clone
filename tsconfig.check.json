@@ -143,6 +143,8 @@
     "src/js/core/MissionRating.js",
     "src/js/core/DailyChallenge.js",
     "src/js/core/Hangar.js",
+    "src/js/core/ShipCatalog.js",
+    "src/js/entities/meshBuilders/HullMeshBuilder.js",
     "src/js/net/LagCompensation.js",
     "src/js/net/GameServerApi.js",
     "src/js/editor/RelayRulesDialog.js",

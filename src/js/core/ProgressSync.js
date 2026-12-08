@@ -12,6 +12,8 @@
 import { DIFFICULTIES, isDifficultyId } from './Difficulty.js';
 import { bestMedal } from './MissionRating.js';
 import { PROGRESS_KEYS } from './ProgressBackup.js';
+import { UPGRADES, cleanGarage, inventoryValue } from './Hangar.js';
+import { cosmetic, hull, part } from './ShipCatalog.js';
 
 export { PROGRESS_KEYS };
 const [CAMPAIGN, HANGAR, DAILY] = PROGRESS_KEYS;
@@ -99,15 +101,63 @@ function mergeDaily(base, local, cloud) {
   return { version: 1, days };
 }
 
-/** Credits changed on this computer since the last sync are added to the account's total.
+/** Three-way choice for one value: this computer's if it changed since the last sync,
+ * otherwise the account's. @template T @param {T} base @param {T} local @param {T} cloud @param {(a: T, b: T) => T} [both] */
+function pick(base, local, cloud, both = a => a) {
+  const localChanged = canonical(local) !== canonical(base), cloudChanged = canonical(cloud) !== canonical(base);
+  return localChanged && cloudChanged ? both(local, cloud) : localChanged ? local : cloud;
+}
+
+/** The hangar: engineering levels, owned ships, parts and cosmetics, ship paint and fits merge three-way.
+ * Credits are the last synced total plus what each computer earned since, minus what
+ * the merged hangar added. So an item bought on two computers offline is paid for
+ * once, and two different purchases are both paid for. If that leaves the total below
+ * zero, this computer's newest purchases are sold back, most expensive first.
  * @param {any} base @param {any} local @param {any} cloud */
 function mergeHangar(base, local, cloud) {
   if (!local) return cloud; if (!cloud) return local;
-  const credits = Math.max(0, Math.round(num(cloud.credits) + num(local.credits) - num(base?.credits)));
-  const earned = Math.max(credits, Math.round(num(cloud.earned) + num(local.earned) - num(base?.earned)));
-  /** @type {Record<string, number>} */ const levels = { ...cloud.levels };
-  for (const [id, level] of Object.entries(local.levels ?? {})) levels[id] = Math.max(num(levels[id]), num(level));
-  return { version: 1, credits, earned, levels, cleared: [...new Set([...cloud.cleared, ...local.cleared])].slice(0, 200) };
+  /** @type {Record<string, number>} */ const levels = {};
+  for (const upgrade of UPGRADES) {
+    const level = pick(num(base?.levels?.[upgrade.id]), num(local.levels?.[upgrade.id]), num(cloud.levels?.[upgrade.id]), Math.max);
+    if (level > 0) levels[upgrade.id] = level;
+  }
+  const [b, l, c] = [base?.garage, local.garage, cloud.garage].map(cleanGarage);
+  /** @param {'hulls' | 'parts' | 'cosmetics'} kind */
+  const owned = kind => {
+    const [bs, ls, cs] = /** @type {string[][]} */ ([b[kind], l[kind], c[kind]]);
+    return [...new Set([...bs, ...ls, ...cs])].filter(id => pick(bs.includes(id), ls.includes(id), cs.includes(id)));
+  };
+  const garage = { hulls: owned('hulls'), parts: owned('parts'), cosmetics: owned('cosmetics'), active: pick(b.active, l.active, c.active), ships: /** @type {Record<string, any>} */ ({}) };
+  for (const id of new Set([...Object.keys(l.ships), ...Object.keys(c.ships)])) {
+    const ship = pick(/** @type {any} */ (b.ships)[id] ?? null, /** @type {any} */ (l.ships)[id] ?? null, /** @type {any} */ (c.ships)[id] ?? null);
+    if (ship) garage.ships[id] = ship;
+  }
+  const earnedSince = num(local.earned) - num(base?.earned) + num(cloud.earned) - num(base?.earned);
+  const earned = Math.max(0, Math.round(num(base?.earned) + earnedSince));
+  const merged = { version: 1, credits: 0, earned, levels, cleared: [...new Set([...(cloud.cleared ?? []), ...(local.cleared ?? [])])].slice(0, 200), garage: cleanGarage(garage) };
+  const creditsFor = /** @param {any} record */ record => Math.round(num(base?.credits) + earnedSince - (inventoryValue(record) - inventoryValue(base)));
+  let credits = creditsFor(merged);
+  if (credits < 0) {
+    // Sell back what this computer added (and the account did not), most expensive first.
+    const lg = cleanGarage(local.garage);
+    /** @type {{price: number, undo: () => void}[]} */ const sales = [];
+    for (const kind of /** @type {const} */ (['hulls', 'parts', 'cosmetics'])) for (const id of merged.garage[kind]) {
+      if (!lg[kind].includes(/** @type {any} */ (id)) || b[kind].includes(/** @type {any} */ (id)) || c[kind].includes(/** @type {any} */ (id))) continue;
+      const price = kind === 'hulls' ? hull(id)?.price ?? 0 : kind === 'parts' ? part(id)?.price ?? 0 : cosmetic(id)?.price ?? 0;
+      sales.push({ price, undo: () => { merged.garage[kind] = /** @type {any} */ (merged.garage[kind].filter(value => value !== id)); } });
+    }
+    for (const upgrade of UPGRADES) {
+      const from = Math.max(num(base?.levels?.[upgrade.id]), num(cloud.levels?.[upgrade.id]));
+      for (let level = num(merged.levels[upgrade.id]); level > from && level === num(local.levels?.[upgrade.id]); level--) {
+        sales.push({ price: upgrade.costs[level - 1], undo: () => { merged.levels[upgrade.id] = num(merged.levels[upgrade.id]) - 1; if (!merged.levels[upgrade.id]) delete merged.levels[upgrade.id]; } });
+      }
+    }
+    sales.sort((x, y) => y.price - x.price);
+    for (const sale of sales) { if (credits >= 0) break; sale.undo(); merged.garage = cleanGarage(merged.garage); credits = creditsFor(merged); }
+  }
+  merged.credits = Math.max(0, credits);
+  merged.earned = Math.max(merged.credits, merged.earned);
+  return merged;
 }
 
 /** Three-way merge of this computer's progress into the account's. @param {Snapshot} base @param {Snapshot} local @param {Snapshot} cloud @returns {Snapshot} */

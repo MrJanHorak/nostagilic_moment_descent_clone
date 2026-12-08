@@ -350,13 +350,13 @@ class PowerUpManager {
   /** Pilots who can collect: the local ship, then any other live pilot with a ship.
    * Each comes with the state and UI its pickup effect should act on: another
    * pilot gets a view of their own loadout and a silent UI.
-   * @returns {{position: THREE.Vector3, state: any, ui: any, local: boolean}[]} */
+   * @returns {{id: string, position: THREE.Vector3, state: any, ui: any, local: boolean, reach: number}[]} */
   collectors() {
     const local = this.gameState?.localPilot ?? null, list = [];
-    if (!local || local.alive) list.push({ id: local?.id ?? 'local', position: this.playerTransform.getWorldPosition(new THREE.Vector3()), state: this.gameState, ui: this.uiManager, local: true });
+    if (!local || local.alive) list.push({ id: local?.id ?? 'local', position: this.playerTransform.getWorldPosition(new THREE.Vector3()), state: this.gameState, ui: this.uiManager, local: true, reach: local?.loadout?.pickupRadius ?? 1 });
     for (const pilot of this.gameState?.pilots ?? []) {
       if (pilot === local || !pilot.alive || !pilot.ship) continue;
-      list.push({ id: pilot.id, position: pilot.ship.group.position.clone(), state: pilotPickupState(this.gameState, pilot), ui: SILENT_UI, local: false });
+      list.push({ id: pilot.id, position: pilot.ship.group.position.clone(), state: pilotPickupState(this.gameState, pilot), ui: SILENT_UI, local: false, reach: pilot.loadout?.pickupRadius ?? 1 });
     }
     return list;
   }
@@ -393,10 +393,11 @@ class PowerUpManager {
       powerup.mesh.position.y = powerup.baseY + Math.sin(powerup.age * powerup.floatFrequency) * powerup.floatAmplitude;
       powerup.mesh.children[1].rotation.x += powerup.rotationSpeed * delta * 0.7;
       powerup.mesh.children[1].rotation.z += powerup.rotationSpeed * delta * 0.5;
-      // The first pilot in reach who can use it takes it (0.5 is about a ship's radius).
+      // The first pilot in reach who can use it takes it (0.5 is about a ship's radius;
+      // a salvage magnet multiplies the reach).
       const shared = !!this.perPilot?.has(powerup.type.name);
       const collector = collectors.find(candidate => !(shared && powerup.collectedBy?.has(candidate.id)) &&
-        powerup.mesh.position.distanceTo(candidate.position) < powerup.collisionRadius + 0.5 &&
+        powerup.mesh.position.distanceTo(candidate.position) < (powerup.collisionRadius + 0.5) * (candidate.reach ?? 1) &&
         (powerup.type.canCollect?.(candidate.state) ?? true) &&
         hasLineOfSight(candidate.position, powerup.mesh.position, this.levelManager?.solidColliders));
       if (collector) {

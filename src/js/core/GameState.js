@@ -154,10 +154,13 @@ export default class GameState {
 
   /** Damage one pilot (the local one by default). Only the local pilot's damage
    * reaches this screen's HUD, audio and camera.
-   * @param {number} amount @param {Pilot} [pilot] @param {string | null} [attackerId] The pilot who caused it, if any. */
-  takeDamage(amount, pilot = this.localPilot, attackerId = null) {
+   * @param {number} amount @param {Pilot} [pilot] @param {string | null} [attackerId] The pilot who caused it, if any.
+   * @param {{splash?: boolean}} [options] Splash and blast damage is reduced by a hardened shield. */
+  takeDamage(amount, pilot = this.localPilot, attackerId = null, { splash = false } = {}) {
     if (this.session.phase !== 'playing' || amount <= 0 || !pilot.alive) return;
     amount = scaleIncomingDamage(amount, this.difficulty);
+    if (splash) amount *= pilot.loadout?.splash ?? 1;
+    pilot.lastHitMs = this.session.timeMs;
     pilot.health = Math.max(0, pilot.health - amount);
     // A mode with respawns (Anarchy) takes over when a pilot goes down.
     if (pilot.health === 0 && this.game?.pilotDown?.(pilot, attackerId)) {

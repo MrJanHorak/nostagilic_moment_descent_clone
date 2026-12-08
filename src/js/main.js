@@ -25,7 +25,9 @@ import { SOLO_LINK_SCALE } from './core/RelayController.js';
 import RobotGenerators from './entities/RobotGenerators.js';
 import { parTimeMs, rateMission } from './core/MissionRating.js';
 import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
-import Hangar, { creditsForRun } from './core/Hangar.js';
+import Hangar, { creditsForRun, upgradeEffects } from './core/Hangar.js';
+import { STOCK_HULL, shipStats, stockFit } from './core/ShipCatalog.js';
+import { REGEN_DELAY_MS } from './core/Pilot.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
 import Account from './net/Account.js';
@@ -256,14 +258,12 @@ export default class Game {
       if (this.anarchy) this.story = null;
       if (!endless && (level.devices?.length || level.doors?.length)) this.levelManager.interaction = new RelayController(
         level, this.levelManager.levelSegments[0], this.levelManager.solidColliders, this.session);
-      // Hangar upgrades: single player only; the daily challenge and online play use the stock ship.
-      const upgrades = !daily && !this.online && !this.anarchy ? (this.hangar ??= new Hangar()).effects : { maxHealth: 100, power: 1, ammo: 1, speed: 1 };
-      this.gameState.localPilot.maxHealth = upgrades.maxHealth; this.gameState.localPilot.health = upgrades.maxHealth;
-      this.gameState.hangarPower = upgrades.power; this.spaceship.hangarSpeed = upgrades.speed;
+      // The hangar ship: single player only; the daily challenge and online play fly the stock Kestrel.
+      const ship = this.applyHangarShip(!daily && !this.online && !this.anarchy);
       if (!endless && Number.isFinite(level.combat?.initialPulseAmmo)) {
         const ammo = scaleAmmo(level.combat.initialPulseAmmo, level.combat.maxPulseAmmo, this.gameState.difficulty);
-        this.gameState.weaponInventory.pulse.ammo = Math.round(ammo.initial * upgrades.ammo);
-        this.gameState.pulseAmmoCapacity = Number.isFinite(ammo.capacity) ? Math.round(ammo.capacity * upgrades.ammo) : ammo.capacity;
+        this.gameState.weaponInventory.pulse.ammo = Math.round(ammo.initial * ship.ammo);
+        this.gameState.pulseAmmoCapacity = Number.isFinite(ammo.capacity) ? Math.round(ammo.capacity * ship.ammo) : ammo.capacity;
       }
       this.lastStorySummary = null;
       this.lastRating = null; this.lastDaily = null; this.lastCredits = null;
@@ -293,8 +293,8 @@ export default class Game {
           : this.enemyManager.hitEnemy(enemy, projectile, position),
         ...(this.anarchy && !this.online ? {
           getPilotTargets: ownerId => this.projectileManager.pilotBodies(this.spaceship.group, this.gameState).filter(body => !ownerId || body.pilot?.id !== ownerId),
-          onPilotHit: (pilot, power, attackerId, position) => {
-            this.gameState.takeDamage(power, pilot, attackerId);
+          onPilotHit: (pilot, power, attackerId, position, options) => {
+            this.gameState.takeDamage(power, pilot, attackerId, options);
             this.enemyManager.effectsManager?.createExplosion?.(position, 0xff5533, true, 1);
           },
         } : {}),
@@ -762,6 +762,38 @@ export default class Game {
     }
   }
 
+  /** Set up the local ship from the hangar for this session: shields, handling,
+   * firepower, starting weapons, shield type, magnet, size and model. With `fly` false
+   * (daily challenge, online play) it is the stock Kestrel, though still in the pilot's
+   * own Kestrel paint, which only this screen sees.
+   * @param {boolean} fly @returns {ReturnType<typeof shipStats>} */
+  applyHangarShip(fly) {
+    const hangar = (this.hangar ??= new Hangar());
+    const hullId = fly ? hangar.activeHull : STOCK_HULL;
+    const config = hangar.ship(hullId);
+    const stats = shipStats(hullId, fly ? config.fit : stockFit(hullId), fly ? hangar.effects : upgradeEffects({}));
+    const pilot = this.gameState.localPilot;
+    pilot.maxHealth = stats.shields; pilot.health = stats.shields;
+    this.gameState.hangarPower = stats.damage;
+    Object.assign(this.spaceship, { hangarSpeed: stats.speed, hangarAcceleration: stats.acceleration, hangarTurn: stats.turn });
+    pilot.loadout = { hullId, twin: stats.twin, homing: stats.homing, splash: stats.splash, regen: stats.regen, pickupRadius: stats.pickupRadius, size: stats.size };
+    for (const start of stats.starts) {
+      const slot = this.gameState.weaponInventory[start.weapon];
+      slot.unlocked = true; slot.ammo += start.ammo;
+    }
+    this.spaceship.setHull(hullId, config.look, stats.size);
+    return stats;
+  }
+
+  /** Regenerative shields recharge after a few seconds without a hit. @param {number} delta */
+  regenerateShields(delta) {
+    for (const pilot of this.gameState.pilots) {
+      const rate = pilot?.loadout?.regen ?? 0;
+      if (!rate || !pilot.alive || pilot.health >= pilot.maxHealth || this.session.timeMs - pilot.lastHitMs < REGEN_DELAY_MS) continue;
+      pilot.health = Math.min(pilot.maxHealth, pilot.health + rate * delta);
+    }
+  }
+
   updateSimulation(delta) {
     if (this.session.phase !== 'playing') return;
     const generation = this.session.id;
@@ -813,6 +845,7 @@ export default class Game {
     this.projectileManager.updateProjectiles(delta);
     if (this.session.phase !== 'playing') return;
     this.powerUpManager.update(delta);
+    if (!this.online) this.regenerateShields(delta);
     if (!this.online) this.updateAnarchy();
     if (this.session.phase !== 'playing') return;
     this.updateCoop(delta);

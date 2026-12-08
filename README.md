@@ -4,6 +4,15 @@ DESCENDED is a browser-based six-degree-of-freedom shooter inspired by Descent. 
 
 **[Play DESCENDED](https://aishootergame.netlify.app/)** · [Developer guide](DEVELOPER_GUIDE.md) · [Controls](docs/CONTROLS.md) · [Level editor tutorial](docs/LEVEL_EDITOR_TUTORIAL.md)
 
+![Cockpit view in Breaker Yard, facing the Warden boss on the breaker floor while dispatch radios in](docs/screenshots/boss-the-warden.jpg)
+
+| | |
+| --- | --- |
+| ![The Seal: cockpit view at the start of the mission, with Vey's radio message from Kestrel dispatch](docs/screenshots/cockpit-story-radio.jpg) | ![The online waiting room: three pilots, three hard bots and the invite link](docs/screenshots/online-waiting-room.jpg) |
+| **Story missions.** Radio messages, data logs and miners to rescue. | **Online play.** Share an invite, add bots and start when everyone is ready. |
+| ![The level designer with Core of the Matter open in the 3D view](docs/screenshots/level-editor.jpg) | ![The Kestrel hangar with ship upgrades for sale](docs/screenshots/hangar-upgrades.jpg) |
+| **Level designer.** Build, validate and playtest your own missions. | **Hangar.** Spend credits from missions on ship upgrades. |
+
 ## Play
 
 The campaign has **11 missions across three acts**: Signal Breach, Vector Foundry, Nightfall Reactor, Asterion Deepworks, The Seal, Witness, Fabricator, Moving Day, Dead Signal, Breaker Yard and Core of the Matter. Its story includes radio messages, collectible logs, miner rescues and a final choice. Mission progress, best results and collected records are saved in browser storage.

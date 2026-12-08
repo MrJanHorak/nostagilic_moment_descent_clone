@@ -5,6 +5,10 @@ import { traceShot, hasLineOfSight } from '../utils/combatTrace.js';
 import { MINE_BOMBER, blastDamage } from './BomberAttack.js';
 
 const PLAYER_HIT_RADIUS = 0.5;
+/** Each shot of a twin-pulse pair (two per trigger pull: 1.2× the damage of one shot). */
+export const TWIN_SHOT_STRENGTH = 0.6;
+/** Homing missiles look for robots this far ahead and turn this much toward them per step. */
+const HOMING_RANGE = 30, HOMING_TURN = 0.06;
 
 class ProjectileManager {
   /** @param {THREE.Scene} scene @param {THREE.Object3D} playerTransform
@@ -85,15 +89,17 @@ class ProjectileManager {
     /** @type {import('../contracts.js').ShotPlayer[]} */ const bodies = [];
     // Online client: these shots are pictures of the server's; hits come back in snapshots.
     if (this.harmless) return bodies;
-    if (playerTransform && (!local || local.alive)) bodies.push({ position: playerTransform.position, radius: PLAYER_HIT_RADIUS, pilot: local });
-    for (const pilot of gameState?.pilots ?? []) if (pilot !== local && pilot.alive && pilot.ship) bodies.push({ position: pilot.ship.group.position, radius: PLAYER_HIT_RADIUS, pilot });
+    // A hangar ship's size makes it a smaller or bigger target (walls still use PLAYER_RADIUS).
+    const radius = /** @param {import('../core/Pilot.js').default | null} pilot */ pilot => PLAYER_HIT_RADIUS * (pilot?.loadout?.size ?? 1);
+    if (playerTransform && (!local || local.alive)) bodies.push({ position: playerTransform.position, radius: radius(local), pilot: local });
+    for (const pilot of gameState?.pilots ?? []) if (pilot !== local && pilot.alive && pilot.ship) bodies.push({ position: pilot.ship.group.position, radius: radius(pilot), pilot });
     return bodies;
   }
 
-  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount */
-  damageBody(gameState, body, amount) {
-    if (body.pilot && body.pilot !== gameState.localPilot) gameState.takeDamage(amount, body.pilot);
-    else gameState.takeDamage(amount);
+  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount @param {{splash?: boolean}} [options] */
+  damageBody(gameState, body, amount, options = {}) {
+    if (body.pilot && body.pilot !== gameState.localPilot) gameState.takeDamage(amount, body.pilot, null, options);
+    else gameState.takeDamage(amount, undefined, null, options);
   }
 
   // Remove before dispatch: a lethal hit can synchronously end/clear the session.
@@ -178,12 +184,29 @@ class ProjectileManager {
           if (!current() || !body.pilot || hit.kind === 'player' && body.pilot === hit.target.pilot) continue;
           const distance = Math.max(0, body.position.distanceTo(center) - body.radius);
           if (distance >= projectile.explosionRadius || !hasLineOfSight(center, body.position, colliders)) continue;
-          this.combatWorld.onPilotHit?.(body.pilot, projectile.power * 0.5 * (1 - distance / projectile.explosionRadius), projectile.ownerId ?? null, body.position.clone());
+          this.combatWorld.onPilotHit?.(body.pilot, projectile.power * 0.5 * (1 - distance / projectile.explosionRadius), projectile.ownerId ?? null, body.position.clone(), { splash: true });
         }
       }
       return true;
     }
     return false;
+  }
+
+  /** Turn a homing missile toward the nearest active robot in front of it.
+   * @private @param {import('../combatContracts.js').PlayerProjectile} projectile */
+  steerHoming(projectile) {
+    const position = projectile.mesh.position, heading = projectile.velocity.clone().normalize();
+    let best = null, bestDistance = HOMING_RANGE;
+    for (const target of this.combatWorld.getTargets?.() ?? []) {
+      if (!target.isActive) continue;
+      const center = target.collider.getCenter(new THREE.Vector3());
+      const offset = center.clone().sub(position), distance = offset.length();
+      if (distance >= bestDistance || distance < 1e-6 || offset.divideScalar(distance).dot(heading) < 0.3) continue;
+      best = center; bestDistance = distance;
+    }
+    if (!best) return;
+    const speed = projectile.velocity.length();
+    projectile.velocity.lerp(best.sub(position).normalize().multiplyScalar(speed), HOMING_TURN).setLength(speed);
   }
 
   /** @param {import('../combatContracts.js').Projectile} projectile @param {number} delta
@@ -292,10 +315,10 @@ class ProjectileManager {
     if (!gameState || gameState.isGameOver) return;
     // The blast reaches every pilot in range with a clear line to the bomb.
     for (const body of this.pilotBodies(playerTransform, gameState)) {
-      const distance = Math.max(0, center.distanceTo(body.position) - PLAYER_HIT_RADIUS);
+      const distance = Math.max(0, center.distanceTo(body.position) - body.radius);
       const damage = blastDamage(distance, { blastRadius: bomb.radius, blastDamage: bomb.damage, edgeFactor: bomb.edgeFactor });
       if (damage <= 0 || !hasLineOfSight(center, body.position, this.combatWorld.getColliders?.() ?? [])) continue;
-      this.damageBody(gameState, body, damage);
+      this.damageBody(gameState, body, damage, { splash: true });
       if (gameState.isGameOver) return;
     }
   }
@@ -348,6 +371,7 @@ class ProjectileManager {
       explosive = false,
       explosionRadius = 1.5,
       guided = false,
+      homing = false,
       gravity = 0,
       heatSeek = false,
       pulsate = false,
@@ -410,6 +434,7 @@ class ProjectileManager {
       explosive: explosive,
       explosionRadius,
       guided: guided,
+      ...(homing ? { homing: true } : {}),
       gravity: gravity,
       heatSeek: heatSeek,
       pulsate: pulsate,
@@ -542,6 +567,7 @@ class ProjectileManager {
     if (!remote && gameState.localPilot && !gameState.localPilot.alive) return;
     /** Loadout fields (weapon, inventory, power) come from the firing pilot. */
     const loadout = remote ? pilot : gameState;
+    const shipLoadout = (remote ? pilot : gameState.localPilot)?.loadout;
     const feedback = remote ? null : gameState.uiManager;
     const audio = remote ? null : this.audioManager;
     if (
@@ -706,9 +732,18 @@ class ProjectileManager {
       pulsate: projectileOptions.pulsate || false,
       unstable: projectileOptions.unstable || false,
       guided: false,
+      ...(currentWeapon === 'missile' && shipLoadout?.homing ? { homing: true } : {}),
       ownerId: remote && pilot ? pilot.id : gameState.localPilot?.id ?? 'local',
     };
 
+    // Twin pulse (hangar part): a pair of shots side by side, each 60% strength.
+    if (currentWeapon === 'pulse' && shipLoadout?.twin) {
+      const shots = [-0.32, 0.32].map(side => {
+        const at = startPosition.clone().add(new THREE.Vector3(side, 0, 0).applyQuaternion(startQuaternion));
+        return this.createProjectile(at, startQuaternion, { ...options, power: options.power * TWIN_SHOT_STRENGTH });
+      });
+      return shots[0];
+    }
     return this.createProjectile(startPosition, startQuaternion, options);
   }
 
@@ -875,6 +910,9 @@ class ProjectileManager {
       if (this.moveProjectile(projectile, travelTime)) continue;
 
       // Apply special behaviors
+
+      // Homing missiles (hangar homing rack): steer toward the nearest live robot ahead.
+      if (projectile.homing) this.steerHoming(projectile);
 
       // Gravity effect
       if (projectile.gravity) {
