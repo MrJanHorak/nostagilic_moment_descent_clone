@@ -21,6 +21,7 @@ import { MEDAL_ICONS, MEDAL_LABELS } from '../core/MissionRating.js';
 import { DailyRecords, dayKey } from '../core/DailyChallenge.js';
 import Hangar from '../core/Hangar.js';
 import openHangar from './HangarPanel.js';
+import { createKey, installTheme, setKeyLabel, styleKey } from './Theme.js';
 
 /** How long each attempt shows control hints in the bottom guide. */
 const GUIDE_HINT_MS = 15000;
@@ -343,6 +344,8 @@ class UIManager {
       // Game over display (initially hidden)
       const gameOverDisplay = document.createElement('div');
       gameOverDisplay.id = 'game-over-display';
+      installTheme();
+      gameOverDisplay.style.fontFamily = 'var(--dk-font)';
       gameOverDisplay.style.position = 'absolute';
       gameOverDisplay.style.top = '50%';
       gameOverDisplay.style.left = '50%';
@@ -416,6 +419,7 @@ class UIManager {
           window.location.reload();
         }
       };
+      styleKey(restartButton, 'primary');
       buttonContainer.appendChild(restartButton);
 
       const levelSelectButton = document.createElement('button');
@@ -448,6 +452,7 @@ class UIManager {
           this.game.showLevelSelection();
         }
       };
+      styleKey(levelSelectButton);
       buttonContainer.appendChild(levelSelectButton);
 
       gameOverDisplay.appendChild(buttonContainer);
@@ -493,267 +498,132 @@ class UIManager {
       startScreen.style.alignItems = 'center';
       startScreen.style.zIndex = '1000';
 
-      startScreen.innerHTML = `
-        <div class="title-container" style="
-          background: linear-gradient(rgba(0,0,0,0.7), rgba(0,10,20,0.9));
-          border: 1px solid #00aaff;
-          border-radius: 10px;
-          box-shadow: 0 0 20px #0066aa, inset 0 0 30px rgba(0,100,200,0.3);
-          padding: 40px;
-          max-width: 800px;
-          width: 90%;
-        ">
-          <div class="logo-area" style="
-            position: relative;
-            margin-bottom: 30px;
-            text-align: center;
-          ">
-            <h1 style="
-              color: #ffffff;
-              font-size: 72px;
-              margin-bottom: 10px;
-              font-family: 'Arial Black', sans-serif;
-              text-transform: uppercase;
-              letter-spacing: 6px;
-              text-shadow: 0 0 10px #00aaff, 0 0 20px #00aaff, 0 0 30px #00aaff;
-              background: linear-gradient(#ffffff, #00aaff);
-              -webkit-background-clip: text;
-              -webkit-text-fill-color: transparent;
-            ">DESCENDED</h1>
-            <h2 style="
-              color: #00ddff;
-              font-size: 24px;
-              margin-bottom: 30px;
-              font-style: italic;
-              letter-spacing: 3px;
-              text-shadow: 0 0 5px #00aaff;
-            ">Zero Gravity Shooter</h2>
-            <div style="
-              width: 80%;
-              height: 2px;
-              background: linear-gradient(to right, transparent, #00aaff, transparent);
-              margin: 0 auto 40px;
-            "></div>
-          </div>
-          
-          <div class="controls-container" style="
-            background: rgba(0,30,60,0.5);
-            border-radius: 8px;
-            padding: 20px;
-            color: #b0e0ff;
-            font-size: 16px;
-            margin-bottom: 30px;
-            border-left: 2px solid #00aaff;
-          ">
-            <h3 style="
-              color: #ffffff;
-              font-size: 22px;
-              margin-bottom: 15px;
-              text-shadow: 0 0 5px #00aaff;
-            ">CONTROL SYSTEMS</h3>
-            
-            <div class="controls-grid" style="
-              display: grid;
-              grid-template-columns: 1fr 1fr;
-              gap: 15px;
-            ">
-              <div class="control-group">
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Movement:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">W A S D</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Look:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">Mouse / Arrows</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Shoot:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">Left Click / F</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Pause:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">ESC</span>
-                </p>
-              </div>
-              <div class="control-group">
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Roll Left/Right:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">Q / E</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Move Up:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">Space</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Move Down:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">Shift / Ctrl</span>
-                </p>
-                <p style="margin: 5px 0; display: flex; justify-content: space-between;">
-                  <span style="color: #ffffff;">Weapon Switch:</span> 
-                  <span style="color: #00ddff; font-weight: bold;">1-4</span>
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          <div class="buttons-container" style="
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            justify-content: center;
-          ">
-            <button type="button" id="start-game-btn" class="game-button" style="
-              font-size: 22px;
-              cursor: pointer;
-              background: linear-gradient(to bottom, #00cc22, #008800);
-              color: #fff;
-              padding: 12px 30px;
-              border-radius: 5px;
-              text-transform: uppercase;
-              letter-spacing: 2px;
-              text-shadow: 0 0 5px rgba(0,0,0,0.5);
-              box-shadow: 0 0 15px #00aa00, inset 0 0 10px rgba(255,255,255,0.3);
-              transition: all 0.2s ease;
-              font-weight: bold;
-              border: 1px solid #00dd00;
-              position: relative;
-              overflow: hidden;
-            ">
-              <span style="position: relative; z-index: 2;">START CAMPAIGN</span>
-              <div style="
-                position: absolute;
-                top: -10%;
-                left: -10%;
-                width: 120%;
-                height: 10%;
-                background: rgba(255,255,255,0.3);
-                transform: rotate(45deg);
-                animation: shine 3s infinite;
-              "></div>
-            </button>
-            
-            <button type="button" id="select-level-btn" class="game-button" style="
-              font-size: 22px;
-              cursor: pointer;
-              background: linear-gradient(to bottom, #0088ff, #0044aa);
-              color: #fff;
-              padding: 12px 30px;
-              border-radius: 5px;
-              text-transform: uppercase;
-              letter-spacing: 2px;
-              text-shadow: 0 0 5px rgba(0,0,0,0.5);
-              box-shadow: 0 0 15px #0066cc, inset 0 0 10px rgba(255,255,255,0.3);
-              transition: all 0.2s ease;
-              font-weight: bold;
-              border: 1px solid #00aaff;
-              position: relative;
-              overflow: hidden;
-            ">
-              <span style="position: relative; z-index: 2;">SELECT MISSION</span>
-              <div style="
-                position: absolute;
-                top: -10%;
-                left: -10%;
-                width: 120%;
-                height: 10%;
-                background: rgba(255,255,255,0.3);
-                transform: rotate(45deg);
-                animation: shine 3s infinite 1s;
-              "></div>
-            </button>
-          </div>
-        </div>
-        
-        <style>
-          @keyframes shine {
-            0% { top: -10%; left: -10%; }
-            20% { top: 110%; left: 110%; }
-            100% { top: 110%; left: 110%; }
+      startScreen.style.backgroundColor = 'rgba(2, 6, 10, 0.72)';
+      installTheme();
+      if (!document.getElementById('dk-menu-style')) {
+        const menuStyle = document.createElement('style');
+        menuStyle.id = 'dk-menu-style';
+        menuStyle.textContent = `
+          .dk-menu { width: min(1080px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 30px 36px 24px;
+            display: grid; gap: 22px; }
+          .dk-menu-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+            padding-bottom: 18px; border-bottom: 1px solid var(--dk-edge); }
+          .dk-wordmark { margin: 0; font: 700 clamp(48px, 7vw, 84px)/0.9 var(--dk-font); letter-spacing: 0.08em; color: #fff;
+            background: linear-gradient(#ffffff 30%, #46d8ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 14px rgba(0, 170, 255, 0.55)); }
+          .dk-tagline { margin: 10px 0 0; color: var(--dk-dim); font: 400 17px/1.4 var(--dk-font); max-width: 46ch; }
+          .dk-menu-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px 36px; align-items: start; }
+          .dk-menu-col { display: grid; gap: 10px; align-content: start; }
+          .dk-menu-col > .dk-btn { width: 100%; }
+          .dk-menu-col h2 { margin: 0 0 2px; font: 600 14px/1.2 var(--dk-font); letter-spacing: 0.08em; color: var(--dk-dim); }
+          .dk-menu #start-game-btn { min-height: 64px; font-size: 22px !important; }
+          .dk-menu .dk-status { margin: 0; color: #9fd8e6; font: 400 14px/1.4 var(--dk-font); }
+          .dk-menu .dk-daily-note { margin: -4px 0 0; color: #e8c97a; font: 400 13px/1.4 var(--dk-font); }
+          .dk-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 16px; border-top: 1px solid var(--dk-edge);
+            color: var(--dk-dim); font: 400 13px/1.3 var(--dk-font); }
+          .dk-controls span { white-space: nowrap; }
+          .dk-controls kbd { display: inline-block; min-width: 1.4em; padding: 2px 6px; margin-right: 4px; border: 1px solid #2f6276; border-bottom-width: 2px;
+            border-radius: 3px; background: #0c1e27; color: var(--dk-ink); font: 600 12px/1.2 var(--dk-font); text-align: center; }
+          @media (max-width: 760px) {
+            .dk-menu { padding: 22px 18px; }
+            .dk-menu-body { grid-template-columns: 1fr; }
           }
-          
-          .game-button:hover {
-            transform: scale(1.05);
-            box-shadow: 0 0 25px currentColor, inset 0 0 15px rgba(255,255,255,0.5);
+          @media (max-height: 700px) { .dk-menu { gap: 14px; padding-top: 20px; } .dk-wordmark { font-size: 52px; } .dk-tagline { font-size: 15px; } }
+          /* Big screens: a bigger console, so it does not float small in the middle. */
+          @media (min-width: 1600px) and (min-height: 950px) {
+            .dk-menu { width: min(1280px, calc(100vw - 64px)); padding: 40px 48px 30px; gap: 28px; }
+            .dk-wordmark { font-size: 108px; } .dk-tagline { font-size: 20px; }
+            .dk-menu .dk-btn { min-height: 56px; font-size: 18px !important; }
+            .dk-menu .dk-btn .dk-meta { font-size: 15px; }
+            .dk-menu #start-game-btn { min-height: 76px; font-size: 26px !important; }
+            .dk-menu .dk-status, .dk-controls { font-size: 15px; }
           }
-          
-          .game-button:active {
-            transform: scale(0.98);
-          }
-          .game-button:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-        </style>
-      `;
+        `;
+        document.head.appendChild(menuStyle);
+      }
+      const menu = document.createElement('div');
+      menu.className = 'title-container dk-panel dk-menu';
+      const head = document.createElement('header'); head.className = 'dk-menu-head';
+      const brand = document.createElement('div');
+      const wordmark = document.createElement('h1'); wordmark.className = 'dk-wordmark'; wordmark.textContent = 'DESCENDED';
+      const tagline = document.createElement('p'); tagline.className = 'dk-tagline';
+      tagline.textContent = 'Fly Kestrel Salvage’s ships into the sealed Asterion mines and bring the miners home.';
+      brand.append(wordmark, tagline);
+      const headActions = document.createElement('div'); headActions.className = 'dk-menu-account';
+      head.append(brand, headActions);
+      // Left: flying. Right: the ship, other modes and tools.
+      const fly = document.createElement('section'); fly.className = 'dk-menu-col'; fly.setAttribute('aria-label', 'Fly');
+      const campaign = document.createElement('div'); campaign.className = 'dk-menu-col';
+      const startBtn = createKey('START CAMPAIGN', { id: 'start-game-btn', variant: 'primary' });
+      campaign.append(startBtn);
+      fly.append(campaign, createKey('SELECT MISSION', { id: 'select-level-btn', meta: 'Any unlocked mission' }));
+      const base = document.createElement('section'); base.className = 'dk-menu-col'; base.setAttribute('aria-label', 'Hangar and more');
+      const body = document.createElement('div'); body.className = 'dk-menu-body';
+      body.append(fly, base);
+      // A short controls reference, in the player's own key bindings.
+      const controls = document.createElement('footer'); controls.className = 'dk-controls'; controls.setAttribute('aria-label', 'Controls');
+      const keys = /** @type {[string, string[]][]} */ ([
+        ['Move', [this.boundKey('forward', 'KeyW'), this.boundKey('left', 'KeyA'), this.boundKey('backward', 'KeyS'), this.boundKey('right', 'KeyD')]],
+        ['Aim', ['Mouse']], ['Fire', ['Click', this.boundKey('fire', 'KeyF')]], ['Boost', [this.boundKey('boost', 'KeyB')]],
+        ['Roll', [this.boundKey('rollLeft', 'KeyQ'), this.boundKey('rollRight', 'KeyE')]], ['Up / down', [this.boundKey('up', 'Space'), this.boundKey('down', 'ShiftLeft')]],
+        ['Weapons', ['1–4']], ['Map', [this.boundKey('map', 'KeyM')]], ['Pause', ['Esc']],
+      ]);
+      for (const [label, codes] of keys) {
+        const item = document.createElement('span');
+        for (const code of codes) { const kbd = document.createElement('kbd'); kbd.textContent = code; item.append(kbd); }
+        item.append(label);
+        controls.append(item);
+      }
+      menu.append(head, body, controls);
+      startScreen.append(menu);
       document.body.appendChild(startScreen);
       this.startScreen = startScreen;
-      const designerLink = document.createElement('a');
-      designerLink.href = '/editor.html';
-      designerLink.textContent = 'LEVEL DESIGNER';
-      designerLink.id = 'level-designer-link';
-      Object.assign(designerLink.style, { display: 'block', color: '#8bdeef', textAlign: 'center', margin: '14px auto', position: 'relative', zIndex: '2' });
-      startScreen.firstElementChild.appendChild(designerLink);
-      const myLevelsButton = document.createElement('button');
-      myLevelsButton.id = 'my-levels-btn'; myLevelsButton.textContent = 'MY LEVELS';
-      Object.assign(myLevelsButton.style, { display: 'block', margin: '14px auto', padding: '10px 20px', color: '#dcf8ff', background: '#24485c', border: '1px solid #5e9cae', borderRadius: '5px', font: '16px system-ui', cursor: 'pointer' });
-      myLevelsButton.onclick = () => this.game.showUserLevels();
-      startScreen.firstElementChild.appendChild(myLevelsButton);
-      const hangarButton = document.createElement('button');
-      hangarButton.id = 'hangar-btn';
-      const hangarLabel = () => { hangarButton.textContent = `HANGAR · ${(this.game.hangar ??= new Hangar()).credits} CREDITS`; };
+      const hangarButton = createKey('HANGAR', { id: 'hangar-btn' });
+      const hangarLabel = () => setKeyLabel(hangarButton, 'HANGAR', `${(this.game.hangar ??= new Hangar()).credits} credits`);
       hangarLabel();
-      Object.assign(hangarButton.style, { display: 'block', margin: '14px auto', padding: '10px 20px', color: '#ffe7a8', background: '#3c2e10', border: '1px solid #b8914a', borderRadius: '5px', font: '16px system-ui', cursor: 'pointer' });
       hangarButton.onclick = () => openHangar(this.game.hangar ??= new Hangar(), { onClose: () => { hangarLabel(); hangarButton.focus(); void this.game.account?.syncNow(); } });
-      startScreen.firstElementChild.appendChild(hangarButton);
-      const onlineButton = document.createElement('button');
-      onlineButton.id = 'play-online-btn'; onlineButton.textContent = 'PLAY ONLINE · ANARCHY & CO-OP';
-      Object.assign(onlineButton.style, { display: 'block', margin: '14px auto', padding: '10px 20px', color: '#001018', background: '#38d0f0', border: '1px solid #8be8f0', borderRadius: '5px', font: 'bold 16px system-ui', cursor: 'pointer', letterSpacing: '1px' });
-      onlineButton.onclick = () => this.game.showOnlineLobby();
-      startScreen.firstElementChild.appendChild(onlineButton);
+      const onlineButton = createKey('PLAY ONLINE', { id: 'play-online-btn', meta: 'Anarchy and co-op', onClick: () => this.game.showOnlineLobby() });
+      base.append(hangarButton, onlineButton);
       const daily = this.game.todaysChallenge?.();
       if (daily) {
-        const dailyButton = document.createElement('button');
-        dailyButton.id = 'daily-challenge-btn';
         const records = this.game.dailyRecords ??= new DailyRecords();
         const today = records.get(daily.dayKey), streak = records.streak(daily.dayKey) || records.streak(dayKey(new Date(Date.parse(`${daily.dayKey}T00:00:00Z`) - 86_400_000)));
-        dailyButton.textContent = `DAILY CHALLENGE · ${daily.missionName} · ${daily.modifier.label}`;
+        const dailyButton = createKey('DAILY CHALLENGE', { id: 'daily-challenge-btn', meta: `${daily.missionName} · ${daily.modifier.label}`, onClick: () => this.game.startDailyChallenge() });
         dailyButton.title = `${daily.modifier.summary}. Same mission, seed and rules for everyone today (UTC).`;
-        Object.assign(dailyButton.style, { display: 'block', margin: '14px auto 4px', padding: '10px 20px', color: '#1a1000', background: '#ffcf5a', border: '1px solid #ffe7a8', borderRadius: '5px', font: 'bold 16px system-ui', cursor: 'pointer', letterSpacing: '1px' });
-        dailyButton.onclick = () => this.game.startDailyChallenge();
         const dailyStatus = document.createElement('p');
-        dailyStatus.id = 'daily-challenge-status';
-        dailyStatus.textContent = [today ? `Best today ${formatMissionTime(today.timeMs)}${today.medal ? ` · ${MEDAL_ICONS[/** @type {'gold'} */ (today.medal)]}` : ''}` : 'Not flown today',
-          streak ? `Streak ${streak} day${streak === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ');
-        Object.assign(dailyStatus.style, { margin: '0 auto 10px', textAlign: 'center', color: '#ffe7a8', font: '13px system-ui', position: 'relative', zIndex: '2' });
-        startScreen.firstElementChild.append(dailyButton, dailyStatus);
+        dailyStatus.id = 'daily-challenge-status'; dailyStatus.className = 'dk-status';
+        dailyStatus.textContent = [today ? `Best today ${formatMissionTime(today.timeMs)}${today.medal ? ` ${MEDAL_ICONS[/** @type {'gold'} */ (today.medal)]}` : ''}` : 'Not flown today',
+          streak ? `streak ${streak} day${streak === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
         // Today's server board, when a game server is set.
         const dailyBoard = document.createElement('p');
-        dailyBoard.id = 'daily-leaderboard';
-        Object.assign(dailyBoard.style, { margin: '0 auto 10px', textAlign: 'center', color: '#e8c97a', font: '12px system-ui', position: 'relative', zIndex: '2', minHeight: '1em' });
-        dailyStatus.after(dailyBoard);
+        dailyBoard.id = 'daily-leaderboard'; dailyBoard.className = 'dk-daily-note';
+        fly.append(dailyButton, dailyStatus, dailyBoard);
         const api = createGameServerApi();
         if (api.available) void api.leaderboard(daily.id).then(result => {
           if (!dailyBoard.isConnected || !Array.isArray(result?.entries) || !result.entries.length) return;
-          dailyBoard.textContent = `Today’s top pilots: ${result.entries.slice(0, 3).map((/** @type {any} */ entry, /** @type {number} */ i) => `${i + 1}. ${entry.name} ${formatMissionTime(entry.timeMs)}`).join(' · ')}`;
+          dailyBoard.textContent = `Today’s top pilots: ${result.entries.slice(0, 3).map((/** @type {any} */ entry, /** @type {number} */ i) => `${i + 1}. ${entry.name} ${formatMissionTime(entry.timeMs)}`).join(', ')}`;
         });
       }
+      const myLevelsButton = createKey('MY LEVELS', { id: 'my-levels-btn', meta: 'Play and share your own', onClick: () => this.game.showUserLevels() });
+      const designerLink = document.createElement('a');
+      designerLink.href = '/editor.html'; designerLink.id = 'level-designer-link';
+      setKeyLabel(designerLink, 'LEVEL DESIGNER', 'Build a mine');
+      styleKey(designerLink);
       const settingsButton = this.createSettingsButton();
-      Object.assign(settingsButton.style, { display: 'block', margin: '16px auto 0' });
-      startScreen.querySelector('.title-container').appendChild(settingsButton);
+      base.append(myLevelsButton, designerLink, settingsButton);
       // Pilot account: shown once the game server says sign-in is on.
       const account = this.game.accountService?.();
       if (account) {
-        const accountButton = document.createElement('button');
-        accountButton.id = 'account-btn';
-        Object.assign(accountButton.style, { display: 'block', margin: '10px auto', padding: '8px 14px', color: '#ccefff', background: '#16344b', border: '1px solid #4b91a9', borderRadius: '5px', cursor: 'pointer', font: '14px system-ui' });
+        const accountButton = createKey('', { id: 'account-btn', small: true });
         const showAccount = () => {
-          accountButton.style.display = account.status.enabled ? 'block' : 'none';
+          accountButton.style.display = account.status.enabled ? '' : 'none';
           accountButton.textContent = accountButtonLabel(account.status);
         };
         accountButton.onclick = () => openAccount(account, { onClose: () => document.getElementById('account-btn')?.focus() });
-        startScreen.querySelector('.title-container').append(accountButton);
+        headActions.append(accountButton);
         showAccount();
         const unsubscribe = account.subscribe(() => { if (!accountButton.isConnected) { unsubscribe(); return; } showAccount(); });
       }
-      Object.assign(startScreen.querySelector('.title-container').style, {
-        boxSizing: 'border-box', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto' });
 
       // Add event listener for the level selection button
       const selectLevelBtn = document.getElementById('select-level-btn');
@@ -781,7 +651,7 @@ class UIManager {
     const progress = this.game?.campaignProgress;
     if (!startButton || !progress || !campaign.length) return;
     const completed = progress.completedCount(campaign), next = progress.nextMission(campaign);
-    const label = startButton.querySelector('span') ?? startButton;
+    const label = startButton.querySelector('.dk-label') ?? startButton.querySelector('span') ?? startButton;
     label.textContent = completed === 0 ? 'START CAMPAIGN'
       : next ? `CONTINUE · MISSION ${String(next.campaignOrder).padStart(2, '0')}` : 'REPLAY CAMPAIGN';
     startButton.setAttribute('aria-label', completed === 0 ? 'Start campaign at mission 1'
@@ -791,8 +661,8 @@ class UIManager {
     status.id = 'campaign-progress-status';
     status.textContent = `${completed === 0 ? '' : next ? `Campaign progress: ${completed} of ${campaign.length} missions · Next: ${next.name} · `
       : `Campaign complete: all ${campaign.length} missions extracted · `}Difficulty: ${difficulty.label}`;
-    Object.assign(status.style, { margin: '10px auto 0', color: '#9fd8e6', textAlign: 'center', font: '15px system-ui, sans-serif', position: 'relative', zIndex: '2' });
-    startButton.parentElement?.after(status);
+    status.className = 'dk-status';
+    startButton.after(status);
   }
 
   // Update weapon UI to reflect current weapon selection and ammo counts
@@ -875,11 +745,9 @@ class UIManager {
     }
   }
 
-  createSettingsButton() {
-    const button = document.createElement('button');
-    button.textContent = 'SETTINGS';
-    Object.assign(button.style, { padding: '10px 20px', background: '#003048', color: '#cafaff',
-      border: '1px solid #00aaff', borderRadius: '5px', fontSize: '16px', cursor: 'pointer' });
+  /** @param {{meta?: boolean}} [options] the detail line fits the wide main menu, not the pause menu */
+  createSettingsButton({ meta = true } = {}) {
+    const button = createKey('SETTINGS', meta ? { meta: 'Controls, camera, sound' } : {});
     button.addEventListener('click', () => this.showSettings());
     return button;
   }
@@ -894,294 +762,44 @@ class UIManager {
 
   // Create pause menu
   createPauseMenu() {
-    if (this.pauseMenu) {
-      return this.pauseMenu;
-    }
-
+    if (this.pauseMenu) return this.pauseMenu;
+    installTheme();
     const pauseMenu = document.createElement('div');
     pauseMenu.className = 'pause-menu';
-    pauseMenu.style.position = 'absolute';
-    pauseMenu.style.top = '0';
-    pauseMenu.style.left = '0';
-    pauseMenu.style.width = '100%';
-    pauseMenu.style.height = '100%';
-    pauseMenu.style.display = 'flex';
-    pauseMenu.style.justifyContent = 'center';
-    pauseMenu.style.alignItems = 'center';
-    pauseMenu.style.background = 'rgba(0, 0, 0, 0.7)';
-    pauseMenu.style.zIndex = '1000';
-    pauseMenu.style.backdropFilter = 'blur(5px)';
-
-    const contentContainer = document.createElement('div');
-    contentContainer.style.background =
-      'linear-gradient(rgba(0,0,0,0.8), rgba(0,10,30,0.95))';
-    contentContainer.style.border = '1px solid #00aaff';
-    contentContainer.style.borderRadius = '10px';
-    contentContainer.style.boxShadow =
-      '0 0 20px #0066aa, inset 0 0 30px rgba(0,100,200,0.3)';
-    contentContainer.style.padding = '30px';
-    contentContainer.style.maxWidth = '520px';
-    contentContainer.style.width = '90%';
-    contentContainer.style.textAlign = 'center';
-    Object.assign(contentContainer.style, { boxSizing: 'border-box',
-      maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto' });
-
-    // Title with matching style to main screen
+    Object.assign(pauseMenu.style, { position: 'absolute', inset: '0', display: 'flex', justifyContent: 'center', alignItems: 'center',
+      background: 'rgba(2, 6, 10, 0.72)', zIndex: '1000', backdropFilter: 'blur(5px)' });
+    const style = document.createElement('style');
+    style.textContent = `
+      .pause-panel { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 26px; display: grid; gap: 14px; }
+      .pause-panel h1 { margin: 0; text-align: center; font: 700 40px/1 var(--dk-font); letter-spacing: 0.12em; color: #fff;
+        background: linear-gradient(#ffffff 30%, #46d8ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        filter: drop-shadow(0 0 10px rgba(0, 170, 255, 0.5)); }
+      .pause-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .pause-keys .continue-btn { grid-column: 1 / -1; min-height: 54px; font-size: 19px !important; }
+      .pause-keys .dk-btn { width: 100%; }
+      @media (max-width: 480px) { .pause-keys { grid-template-columns: 1fr; } }
+    `;
+    const panel = document.createElement('div');
+    panel.className = 'pause-panel dk-panel';
     const title = document.createElement('h1');
     title.textContent = 'PAUSED';
-    title.style.color = '#ffffff';
-    title.style.fontSize = '48px';
-    title.style.marginBottom = '20px';
-    title.style.fontFamily = 'Arial Black, sans-serif';
-    title.style.textTransform = 'uppercase';
-    title.style.letterSpacing = '4px';
-    title.style.textShadow = '0 0 10px #00aaff, 0 0 15px #00aaff';
-    title.style.background = 'linear-gradient(#ffffff, #00aaff)';
-    title.style.webkitBackgroundClip = 'text';
-    title.style.webkitTextFillColor = 'transparent';
-    contentContainer.appendChild(title);
-
-    // Decorative divider
-    const divider = document.createElement('div');
-    divider.style.width = '80%';
-    divider.style.height = '2px';
-    divider.style.background =
-      'linear-gradient(to right, transparent, #00aaff, transparent)';
-    divider.style.margin = '0 auto 30px';
-    contentContainer.appendChild(divider);
-
-    // Button container
-    const buttonContainer = document.createElement('div');
-    buttonContainer.style.display = 'flex';
-    buttonContainer.style.flexDirection = 'column';
-    buttonContainer.style.alignItems = 'center';
-    buttonContainer.style.gap = '15px';
-
-    // Continue button
-    const continueBtn = document.createElement('button');
-    continueBtn.textContent = 'CONTINUE';
-    continueBtn.className = 'pause-btn continue-btn';
-    continueBtn.style.width = '100%';
-    continueBtn.style.padding = '15px 20px';
-    continueBtn.style.background =
-      'linear-gradient(to bottom, #00cc22, #008800)';
-    continueBtn.style.color = '#ffffff';
-    continueBtn.style.border = '1px solid #00dd00';
-    continueBtn.style.borderRadius = '5px';
-    continueBtn.style.cursor = 'pointer';
-    continueBtn.style.fontSize = '20px';
-    continueBtn.style.fontWeight = 'bold';
-    continueBtn.style.textTransform = 'uppercase';
-    continueBtn.style.letterSpacing = '2px';
-    continueBtn.style.textShadow = '0 0 5px rgba(0, 0, 0, 0.5)';
-    continueBtn.style.boxShadow =
-      '0 0 15px rgba(0, 170, 0, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2)';
-    continueBtn.style.transition = 'all 0.2s ease';
-    continueBtn.style.position = 'relative';
-    continueBtn.style.overflow = 'hidden';
-
-    // Add shine effect
-    const continueShine = document.createElement('div');
-    continueShine.style.position = 'absolute';
-    continueShine.style.top = '-10%';
-    continueShine.style.left = '-10%';
-    continueShine.style.width = '120%';
-    continueShine.style.height = '10%';
-    continueShine.style.background = 'rgba(255,255,255,0.3)';
-    continueShine.style.transform = 'rotate(45deg)';
-    continueShine.style.animation = 'continueShine 3s infinite';
-    continueBtn.appendChild(continueShine);
-
-    continueBtn.onclick = () => this.game.resumeGame();
-    buttonContainer.appendChild(continueBtn);
-    const settingsButton = this.createSettingsButton();
-    settingsButton.style.width = '100%';
-    buttonContainer.appendChild(settingsButton);
-
-    // Select level button
-    const selectLevelBtn = document.createElement('button');
-    selectLevelBtn.textContent = 'SELECT MISSION';
-    selectLevelBtn.className = 'pause-btn select-level-btn';
-    selectLevelBtn.style.width = '100%';
-    selectLevelBtn.style.padding = '15px 20px';
-    selectLevelBtn.style.background =
-      'linear-gradient(to bottom, #0088ff, #0044aa)';
-    selectLevelBtn.style.color = '#ffffff';
-    selectLevelBtn.style.border = '1px solid #00aaff';
-    selectLevelBtn.style.borderRadius = '5px';
-    selectLevelBtn.style.cursor = 'pointer';
-    selectLevelBtn.style.fontSize = '20px';
-    selectLevelBtn.style.fontWeight = 'bold';
-    selectLevelBtn.style.textTransform = 'uppercase';
-    selectLevelBtn.style.letterSpacing = '2px';
-    selectLevelBtn.style.textShadow = '0 0 5px rgba(0, 0, 0, 0.5)';
-    selectLevelBtn.style.boxShadow =
-      '0 0 15px rgba(0, 100, 200, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2)';
-    selectLevelBtn.style.transition = 'all 0.2s ease';
-    selectLevelBtn.style.position = 'relative';
-    selectLevelBtn.style.overflow = 'hidden';
-
-    // Add shine effect
-    const levelShine = document.createElement('div');
-    levelShine.style.position = 'absolute';
-    levelShine.style.top = '-10%';
-    levelShine.style.left = '-10%';
-    levelShine.style.width = '120%';
-    levelShine.style.height = '10%';
-    levelShine.style.background = 'rgba(255,255,255,0.3)';
-    levelShine.style.transform = 'rotate(45deg)';
-    levelShine.style.animation = 'levelShine 3s infinite 0.5s';
-    selectLevelBtn.appendChild(levelShine);
-
-    selectLevelBtn.onclick = () => {
-      if (this.game) {
-        this.game.showLevelSelection();
-      }
-    };
-    buttonContainer.appendChild(selectLevelBtn);
-
-    // Restart button
-    const restartBtn = document.createElement('button');
-    restartBtn.textContent = 'RESTART MISSION';
-    restartBtn.className = 'pause-btn restart-btn';
-    restartBtn.style.width = '100%';
-    restartBtn.style.padding = '15px 20px';
-    restartBtn.style.background =
-      'linear-gradient(to bottom, #ff9900, #cc7700)';
-    restartBtn.style.color = '#ffffff';
-    restartBtn.style.border = '1px solid #ffaa00';
-    restartBtn.style.borderRadius = '5px';
-    restartBtn.style.cursor = 'pointer';
-    restartBtn.style.fontSize = '20px';
-    restartBtn.style.fontWeight = 'bold';
-    restartBtn.style.textTransform = 'uppercase';
-    restartBtn.style.letterSpacing = '2px';
-    restartBtn.style.textShadow = '0 0 5px rgba(0, 0, 0, 0.5)';
-    restartBtn.style.boxShadow =
-      '0 0 15px rgba(200, 100, 0, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2)';
-    restartBtn.style.transition = 'all 0.2s ease';
-    restartBtn.style.position = 'relative';
-    restartBtn.style.overflow = 'hidden';
-
-    // Add shine effect
-    const restartShine = document.createElement('div');
-    restartShine.style.position = 'absolute';
-    restartShine.style.top = '-10%';
-    restartShine.style.left = '-10%';
-    restartShine.style.width = '120%';
-    restartShine.style.height = '10%';
-    restartShine.style.background = 'rgba(255,255,255,0.3)';
-    restartShine.style.transform = 'rotate(45deg)';
-    restartShine.style.animation = 'restartShine 3s infinite 1s';
-    restartBtn.appendChild(restartShine);
-
-    restartBtn.onclick = () => {
-      if (this.game) {
-        this.game.restartLevel();
-      }
-    };
-    buttonContainer.appendChild(restartBtn);
-
-    // Quit to menu button
-    const quitBtn = document.createElement('button');
-    quitBtn.textContent = 'RETURN TO BASE';
-    quitBtn.className = 'pause-btn quit-btn';
-    quitBtn.style.width = '100%';
-    quitBtn.style.padding = '15px 20px';
-    quitBtn.style.background = 'linear-gradient(to bottom, #cc0033, #990022)';
-    quitBtn.style.color = '#ffffff';
-    quitBtn.style.border = '1px solid #ff0044';
-    quitBtn.style.borderRadius = '5px';
-    quitBtn.style.cursor = 'pointer';
-    quitBtn.style.fontSize = '20px';
-    quitBtn.style.fontWeight = 'bold';
-    quitBtn.style.textTransform = 'uppercase';
-    quitBtn.style.letterSpacing = '2px';
-    quitBtn.style.textShadow = '0 0 5px rgba(0, 0, 0, 0.5)';
-    quitBtn.style.boxShadow =
-      '0 0 15px rgba(200, 0, 50, 0.4), inset 0 0 15px rgba(255, 255, 255, 0.2)';
-    quitBtn.style.transition = 'all 0.2s ease';
-    quitBtn.style.position = 'relative';
-    quitBtn.style.overflow = 'hidden';
-
-    // Add shine effect
-    const quitShine = document.createElement('div');
-    quitShine.style.position = 'absolute';
-    quitShine.style.top = '-10%';
-    quitShine.style.left = '-10%';
-    quitShine.style.width = '120%';
-    quitShine.style.height = '10%';
-    quitShine.style.background = 'rgba(255,255,255,0.3)';
-    quitShine.style.transform = 'rotate(45deg)';
-    quitShine.style.animation = 'quitShine 3s infinite 1.5s';
-    quitBtn.appendChild(quitShine);
-
-    quitBtn.onclick = () => {
-      this.game.showMainMenu();
-    };
-    buttonContainer.appendChild(quitBtn);
-
-    // Add animations
-    const styleSheet = document.createElement('style');
-    styleSheet.textContent = `
-      @keyframes continueShine {
-        0% { top: -10%; left: -10%; }
-        20% { top: 110%; left: 110%; }
-        100% { top: 110%; left: 110%; }
-      }
-      
-      @keyframes levelShine {
-        0% { top: -10%; left: -10%; }
-        20% { top: 110%; left: 110%; }
-        100% { top: 110%; left: 110%; }
-      }
-      
-      @keyframes restartShine {
-        0% { top: -10%; left: -10%; }
-        20% { top: 110%; left: 110%; }
-        100% { top: 110%; left: 110%; }
-      }
-      
-      @keyframes quitShine {
-        0% { top: -10%; left: -10%; }
-        20% { top: 110%; left: 110%; }
-        100% { top: 110%; left: 110%; }
-      }
-      
-      .pause-btn:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 25px currentColor, inset 0 0 15px rgba(255,255,255,0.5);
-      }
-      
-      .pause-btn:active {
-        transform: scale(0.98);
-      }
-      
-      .continue-btn:hover {
-        box-shadow: 0 0 20px #00cc22, inset 0 0 15px rgba(255,255,255,0.5);
-      }
-      
-      .select-level-btn:hover {
-        box-shadow: 0 0 20px #0088ff, inset 0 0 15px rgba(255,255,255,0.5);
-      }
-      
-      .restart-btn:hover {
-        box-shadow: 0 0 20px #ff9900, inset 0 0 15px rgba(255,255,255,0.5);
-      }
-      
-      .quit-btn:hover {
-        box-shadow: 0 0 20px #cc0033, inset 0 0 15px rgba(255,255,255,0.5);
-      }
-    `;
-    pauseMenu.appendChild(styleSheet);
-
+    const keys = document.createElement('div');
+    keys.className = 'pause-keys';
+    const continueBtn = createKey('CONTINUE', { variant: 'primary', onClick: () => this.game.resumeGame() });
+    continueBtn.classList.add('pause-btn', 'continue-btn');
+    const settingsButton = this.createSettingsButton({ meta: false });
+    const selectLevelBtn = createKey('SELECT MISSION', { onClick: () => this.game?.showLevelSelection() });
+    selectLevelBtn.classList.add('pause-btn', 'select-level-btn');
+    const restartBtn = createKey('RESTART MISSION', { onClick: () => this.game?.restartLevel() });
+    restartBtn.classList.add('pause-btn', 'restart-btn');
+    const quitBtn = createKey('RETURN TO BASE', { variant: 'danger', onClick: () => this.game.showMainMenu() });
+    quitBtn.classList.add('pause-btn', 'quit-btn');
+    keys.append(continueBtn, settingsButton, selectLevelBtn, restartBtn, quitBtn);
     this.missionLog = new MissionLogPanel();
-    contentContainer.appendChild(this.missionLog.root);
-    contentContainer.appendChild(buttonContainer);
-    pauseMenu.appendChild(contentContainer);
+    panel.append(title, this.missionLog.root, keys);
+    pauseMenu.append(style, panel);
     document.body.appendChild(pauseMenu);
     this.pauseMenu = pauseMenu;
-
     return pauseMenu;
   }
 
@@ -1227,14 +845,14 @@ class UIManager {
     if (!online) { info?.remove(); return; }
     if (!info) {
       info = document.createElement('div'); info.id = 'online-pause-info';
-      Object.assign(info.style, { margin: '0 0 18px', padding: '10px 14px', border: '1px solid #45e5ed', borderRadius: '6px', color: '#cafaff', textAlign: 'center', font: '15px system-ui' });
+      Object.assign(info.style, { padding: '10px 14px', border: '1px solid #2f6a7c', borderRadius: '4px', color: '#cafaff', textAlign: 'center', font: '15px var(--dk-font)' });
       menu.querySelector('h1')?.after(info);
     }
     const text = document.createElement('p');
     text.textContent = `ONLINE · Room ${online.room} · The match keeps running while you are paused.`;
     text.style.margin = '0 0 8px';
     const copy = document.createElement('button'); copy.type = 'button'; copy.id = 'copy-invite-btn'; copy.textContent = 'COPY INVITE LINK';
-    Object.assign(copy.style, { padding: '8px 14px', cursor: 'pointer', font: 'bold 14px system-ui' });
+    styleKey(copy, null, { small: true });
     copy.onclick = async () => {
       const link = inviteLink(globalThis.location.href, online.room ?? '', online.url, officialServer());
       try { await navigator.clipboard.writeText(link); copy.textContent = 'COPIED'; } catch { copy.textContent = link; }
@@ -1509,25 +1127,35 @@ class UIManager {
 
   showResult(title, message, actions) {
     this.resultScreen?.remove();
+    installTheme();
     const overlay = document.createElement('div');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-label', title);
-    Object.assign(overlay.style, { position: 'fixed', inset: '0', zIndex: '1000',
-      background: 'rgba(0, 8, 20, 0.94)', display: 'flex', flexDirection: 'column',
-      alignItems: 'center', justifyContent: 'center', gap: '18px', color: '#b9efff' });
+    overlay.className = 'result-screen';
+    Object.assign(overlay.style, { position: 'fixed', inset: '0', zIndex: '1000', background: 'rgba(2, 6, 10, 0.9)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', boxSizing: 'border-box' });
+    const panel = document.createElement('div');
+    panel.className = 'dk-panel';
+    Object.assign(panel.style, { width: 'min(780px, 100%)', maxHeight: 'calc(100dvh - 32px)', overflowY: 'auto', padding: '26px 30px',
+      display: 'grid', gap: '16px', justifyItems: 'center', textAlign: 'center' });
     const heading = document.createElement('h1');
     heading.textContent = title;
+    Object.assign(heading.style, { margin: '0', font: '700 clamp(30px, 5vw, 44px)/1.05 var(--dk-font)', letterSpacing: '0.08em', color: '#e9fbff',
+      textShadow: '0 0 14px rgba(70, 216, 238, 0.55)' });
     const description = document.createElement('p');
     description.textContent = message;
-    Object.assign(description.style, { whiteSpace: 'pre-line', textAlign: 'center', margin: '0 16px', maxWidth: '720px' });
-    overlay.append(heading, description);
-    for (const [label, action] of actions) {
-      const button = document.createElement('button');
-      button.textContent = label;
-      Object.assign(button.style, { padding: '12px 28px', fontSize: '18px', cursor: 'pointer' });
+    Object.assign(description.style, { whiteSpace: 'pre-line', margin: '0', maxWidth: '64ch', font: '400 17px/1.55 var(--dk-font)', color: '#bfe6f0' });
+    const keys = document.createElement('div');
+    Object.assign(keys.style, { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px', marginTop: '4px' });
+    actions.forEach(([label, action], index) => {
+      // The first action is the one the screen leads to (next mission, retry, launch).
+      const button = createKey(label, { variant: index === 0 ? 'primary' : null });
+      button.style.minWidth = '148px';
       button.addEventListener('click', action);
-      overlay.appendChild(button);
-    }
+      keys.appendChild(button);
+    });
+    panel.append(heading, description, keys);
+    overlay.appendChild(panel);
     this.resultScreen = overlay;
     document.body.appendChild(overlay);
   }

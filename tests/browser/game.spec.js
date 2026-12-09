@@ -621,10 +621,9 @@ test('production: saved mixer preferences apply at startup, unmute without repla
   await expect(music).toHaveValue('40'); await expect(effects).toHaveValue('60'); await expect(mute).not.toBeChecked();
   await expectMixer('reset while paused', { master: 0, effects: expect.closeTo(0.6, 5), music: expect.closeTo(0.4, 5), startedLoops: 4, activeLoops: 2 });
   await page.setViewportSize({ width: 390, height: 640 });
-  // Tab order after Mute: Difficulty, the collapsed Controls section, then Reset.
+  // Tab order after Mute (the end of the Sound group): the collapsed Controls section, then Reset.
   await mute.focus(); await page.keyboard.press('Tab');
-  await expect(dialog.getByLabel('Difficulty', { exact: true })).toBeFocused();
-  await page.keyboard.press('Tab'); await expect(dialog.locator('.controls-panel summary')).toBeFocused();
+  await expect(dialog.locator('.controls-panel summary')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(dialog.getByRole('button', { name: 'Reset to defaults', exact: true })).toBeFocused();
   await testInfo.attach('audio-settings-small-viewport', { body: await page.screenshot(), contentType: 'image/png' });

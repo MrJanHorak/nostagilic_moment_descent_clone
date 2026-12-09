@@ -4,6 +4,7 @@ import campaignSection from './UserCampaigns.js';
 import { LIMITS } from '../core/levels/document/LevelContent.js';
 import { serializeLevelDocument } from '../core/levels/document/validateLevelDocument.js';
 import { createGameServerApi, savedServer } from '../net/GameServerApi.js';
+import { installTheme } from './Theme.js';
 
 /** @param {(document: import('../levelDocument.js').LevelDocument) => void} play
  * @param {() => void} back @param {UserLevelLibrary} [library]
@@ -11,19 +12,21 @@ import { createGameServerApi, savedServer } from '../net/GameServerApi.js';
 export default function createUserLevels(play, back, library = new UserLevelLibrary(), options = {}) {
   library.sync();
   const campaigns = options.campaigns ?? new UserCampaignLibrary(); campaigns.sync();
-  const root = document.createElement('div'); root.className = 'user-level-library'; root.setAttribute('role', 'dialog');
+  installTheme();
+  const root = document.createElement('div'); root.className = 'user-level-library dk-scope'; root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'user-levels-title');
   const style = document.createElement('style');
   style.textContent = `
-    .user-level-library { position:fixed; inset:0; z-index:5000; display:grid; place-items:center; overflow:auto; box-sizing:border-box; padding:20px; background:#08131f; color:#deedf4; font:16px/1.5 system-ui,sans-serif; }
+    .user-level-library { position:fixed; inset:0; z-index:5000; display:grid; place-items:center; overflow:auto; box-sizing:border-box; padding:20px; background:#040b11; color:#deedf4; font:16px/1.5 var(--dk-font, system-ui), sans-serif; }
     .user-level-library * { box-sizing:border-box; }
-    .user-level-library article { width:min(800px,100%); max-height:calc(100dvh - 40px); overflow:auto; }
-    .user-level-library h1 { margin:0; font-size:30px; }
+    .user-level-library > article { width:min(960px,100%); max-height:calc(100dvh - 40px); overflow:auto; padding:24px 28px; }
+    .user-level-library h1 { margin:0; font:700 32px/1.1 var(--dk-font, system-ui); letter-spacing:.06em; color:#e9fbff; }
     .user-level-library p { color:#a9c0ce; }
-    .user-level-library button,.user-level-library a { display:inline-block; font:inherit; color:#dcf8ff; background:#24485c; border:1px solid #5e9cae; border-radius:5px; padding:8px 12px; cursor:pointer; text-decoration:none; }
+    .user-level-library a { display:inline-block; font:inherit; color:#dcf8ff; background:#24485c; border:1px solid #5e9cae; border-radius:5px; padding:8px 12px; cursor:pointer; text-decoration:none; }
+    .user-level-library button { min-height:38px; }
     .user-level-library button:focus-visible,.user-level-library a:focus-visible,.user-level-library input:focus-visible { outline:2px solid #a4edf3; outline-offset:3px; }
     .user-level-library .level-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
-    .user-level-library section { border:1px solid #345367; border-radius:8px; background:#152738; padding:16px; margin:14px 0; overflow-wrap:anywhere; }
+    .user-level-library section { border:1px solid #1f4a5c; border-radius:5px; background:#0b1d27; padding:16px; margin:14px 0; overflow-wrap:anywhere; }
     .user-level-library h2 { margin:0; font-size:21px; }
     .user-level-library input { font:inherit; max-width:100%; padding:7px; }
     .user-level-library [role=status] { color:#ffce86; }
@@ -35,7 +38,7 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
     .user-level-library .campaign-missions { padding-left:20px; margin:8px 0; }
     .user-level-library .campaign-missions li { margin:10px 0; }
     .user-level-library .campaign-missions .level-actions { margin:6px 0; }
-    .user-level-library .campaign-missions button { padding:4px 10px; font-size:14px; }
+    .user-level-library .campaign-missions button { min-height:32px; padding:4px 10px 4px 20px !important; font-size:13px !important; }
     .user-level-library .campaign-briefing { margin:4px 0; white-space:pre-line; }
     .user-level-library .campaign-briefing.empty { font-style:italic; color:#7f98a8; }
     .user-level-library textarea, .user-level-library select { font:inherit; width:100%; max-width:100%; padding:7px; background:#0d1a26; color:#deedf4; border:1px solid #45677b; border-radius:5px; }
@@ -48,7 +51,7 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
   const help = document.createElement('p'); help.textContent = 'Play your own mines, chain them into campaigns with briefings, or import shared files. Everything stays in this browser; export files to share or back them up.';
   const toolbar = document.createElement('div'); toolbar.className = 'level-actions';
   const importButton = document.createElement('button'); importButton.textContent = 'Import level JSON';
-  const designer = document.createElement('a'); designer.href = '/editor.html'; designer.textContent = 'Create a level';
+  const designer = document.createElement('a'); designer.href = '/editor.html'; designer.textContent = 'Create a level'; designer.className = 'dk-btn';
   const newCampaign = document.createElement('button'); newCampaign.textContent = 'New campaign';
   const importCampaign = document.createElement('button'); importCampaign.textContent = 'Import campaign';
   const campaignFile = document.createElement('input'); campaignFile.id = 'user-campaign-file'; campaignFile.type = 'file'; campaignFile.accept = '.json,application/json'; campaignFile.hidden = true;
@@ -119,7 +122,7 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
       /** @param {string} label @param {() => void} action */
       const button = (label, action) => { const node = document.createElement('button'); node.textContent = label; node.onclick = () => run(action); actions.append(node); return node; };
       button('Play level', () => play(entry.document));
-      if (library.persistent) { const edit = document.createElement('a'); edit.textContent = 'Open in editor'; edit.href = `/editor.html?level=${encodeURIComponent(entry.key)}`; actions.append(edit); }
+      if (library.persistent) { const edit = document.createElement('a'); edit.className = 'dk-btn'; edit.textContent = 'Open in editor'; edit.href = `/editor.html?level=${encodeURIComponent(entry.key)}`; actions.append(edit); }
       if (api.available) button('Share online', async () => {
         if (!window.confirm(`Share "${entry.document.name}" on ${api.base}? Anyone using that server can play and download it.`)) return;
         status.textContent = 'Uploading…';

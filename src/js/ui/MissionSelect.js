@@ -1,6 +1,7 @@
 import { formatMissionTime } from '../core/CampaignProgress.js';
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/Difficulty.js';
 import { MEDAL_ICONS } from '../core/MissionRating.js';
+import { installTheme } from './Theme.js';
 
 /** @typedef {{ completions: number, bestScore: number, bestTimeMs: number, hardestDifficulty?: import('../core/Difficulty.js').DifficultyId, logIds?: readonly string[], mostRescued?: number, bestMedal?: import('../core/MissionRating.js').Medal }} MissionProgress */
 /** @param {readonly {name: string, id?: string, campaignOrder?: number, briefing?: string, story?: { logs: readonly { id: string, title: string, text: string }[], survivors: readonly unknown[] }}[]} levels
@@ -10,24 +11,24 @@ import { MEDAL_ICONS } from '../core/MissionRating.js';
  *   resetProgress?: () => void,
  *   difficulty?: { value: import('../core/Difficulty.js').DifficultyId, onChange: (value: string) => void }}} [options] */
 export default function createMissionSelect(levels, choose, back, options = {}) {
-  const root = document.createElement('div'); root.className = 'mission-library'; root.setAttribute('role', 'dialog');
+  installTheme();
+  const root = document.createElement('div'); root.className = 'mission-library dk-scope'; root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'mission-library-title');
   const style = document.createElement('style');
   style.textContent = `
-    .mission-library { position:fixed; inset:0; z-index:5000; display:grid; place-items:center; overflow:auto; padding:24px; background:#08131ff5; color:#deedf4; font:16px/1.5 system-ui,sans-serif; }
+    .mission-library { position:fixed; inset:0; z-index:5000; display:grid; place-items:center; overflow:auto; padding:24px; background:#040b11f5; color:#deedf4; font:16px/1.5 var(--dk-font, system-ui), sans-serif; }
     .mission-library * { box-sizing:border-box; }
-    .mission-library article { width:min(760px,100%); max-height:calc(100dvh - 48px); overflow:auto; }
-    .mission-library h1 { font-size:32px; margin:0 0 8px; }
+    .mission-library > article { width:min(1100px,100%); max-height:calc(100dvh - 48px); overflow:auto; padding:24px 28px; }
+    .mission-library .mission-grid, .mission-library .team-missions { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap:14px; margin:14px 0; }
+    .mission-library h1 { font:700 34px/1.1 var(--dk-font, system-ui); letter-spacing:.06em; margin:0 0 8px; color:#e9fbff; }
     .mission-library .eyebrow { color:#70d2db; letter-spacing:.18em; font-size:12px; }
     .mission-library p { color:#9fb8c9; margin:8px 0 20px; }
-    .mission-library .mission-card { border:1px solid #345367; background:#152738; border-radius:8px; padding:18px; margin:12px 0; }
-    .mission-library button { font:inherit; text-align:left; color:#d9f8ff; background:#24485c; border:1px solid #5e9cae; border-radius:5px; padding:10px 16px; cursor:pointer; }
-    .mission-library .mission-card button { font-size:20px; font-weight:600; width:100%; }
+    .mission-library .mission-card { border:1px solid #1f4a5c; background:#0b1d27; border-radius:5px; padding:16px; margin:0; }
+    .mission-library .mission-card button { font-size:19px !important; letter-spacing:.03em !important; width:100%; margin:4px 0 0; }
     .mission-library .mission-card p { margin:12px 0 0; font-size:14px; }
     .mission-library details { margin:24px 0; color:#9fb8c9; }
     .mission-library summary { cursor:pointer; padding:8px 0; }
-    .mission-library details button { display:block; width:100%; margin:8px 0; font-size:14px; }
-    .mission-library button:hover { background:#315b70; }
+    .mission-library details button { display:flex !important; width:100%; margin:8px 0; }
     .mission-library .mission-status { margin:10px 0 0; color:#8fe3a8; font-size:13px; letter-spacing:.06em; }
     .mission-library .difficulty-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 6px; }
     .mission-library .difficulty-row select { font:inherit; color:#d9f8ff; background:#24485c; border:1px solid #5e9cae; border-radius:5px; padding:8px 10px; }
@@ -37,8 +38,7 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
     .mission-library .log-archive summary { color:#ffd27a; padding:4px 0; }
     .mission-library .log-archive article { border-left:3px solid #ffc04d; padding:2px 0 2px 10px; margin:8px 0; width:auto; max-height:none; }
     .mission-library .log-archive b { display:block; color:#ffd27a; font-size:13px; letter-spacing:.06em; }
-    .mission-library .reset-progress { margin-top:12px; font-size:14px; background:#3a2a2a; border-color:#9a6a6a; }
-    .mission-library .reset-progress:hover { background:#4d3434; }
+    .mission-library .reset-progress { margin-top:12px; }
     .mission-library button:focus-visible, .mission-library summary:focus-visible { outline:2px solid #a4edf3; outline-offset:4px; }
   `;
   const article = document.createElement('article');
@@ -64,6 +64,8 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
   if (options.userLevels) {
     const userLevels = document.createElement('button'); userLevels.textContent = 'MY LEVELS'; userLevels.onclick = options.userLevels; article.append(userLevels);
   }
+  // Campaign missions in a grid (two columns on a wide screen) instead of one long list.
+  const grid = document.createElement('div'); grid.className = 'mission-grid'; article.append(grid);
   const practice = document.createElement('details'), summary = document.createElement('summary');
   summary.textContent = 'Practice & prototypes'; practice.append(summary);
   // Missions built for a team, shown as cards after the campaign; solo pilots can fly them with longer linked-relay windows.
@@ -99,7 +101,7 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
           card.append(archive);
         }
       }
-      card.append(briefing); article.append(card);
+      card.append(briefing); grid.append(card);
     } else if (/** @type {any} */ (level).team) {
       const card = document.createElement('section'); card.className = 'mission-card';
       const label = document.createElement('div'); label.className = 'eyebrow'; label.textContent = 'TEAM MISSION · 2–4 PILOTS · PLAY ONLINE → CO-OP';
@@ -115,7 +117,7 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
   article.append(practice, returnButton);
   const anyProgress = options.progress && levels.some((level, index) => index !== options.hiddenIndex && options.progress?.(level));
   if (options.resetProgress && anyProgress) {
-    const reset = document.createElement('button'); reset.className = 'reset-progress'; reset.textContent = 'Reset campaign progress';
+    const reset = document.createElement('button'); reset.className = 'reset-progress dk-danger'; reset.textContent = 'Reset campaign progress';
     let armed = false;
     reset.onclick = () => {
       if (!armed) { armed = true; reset.textContent = 'Click again to erase saved campaign progress'; return; }

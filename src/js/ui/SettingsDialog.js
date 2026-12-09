@@ -1,5 +1,6 @@
 import { DIFFICULTIES, DIFFICULTY_ORDER } from '../core/Difficulty.js';
 import createControlsPanel from './ControlsPanel.js';
+import { installTheme } from './Theme.js';
 
 // One modal at a time. Native modality supplies background inertness; Tab edges stay inside.
 export default class SettingsDialog {
@@ -23,46 +24,63 @@ export default class SettingsDialog {
     const dialog = document.createElement('dialog');
     dialog.className = 'control-settings';
     dialog.setAttribute('aria-labelledby', 'control-settings-title');
+    installTheme();
     dialog.innerHTML = `
       <style>
-        .control-settings { box-sizing: border-box; width: min(440px, calc(100vw - 32px));
-          max-height: calc(100dvh - 32px); overflow: auto; padding: 24px;
-          background: #061a2b; color: #cafaff; border: 1px solid #00aaff; border-radius: 10px;
-          box-shadow: 0 0 24px #0066aa80; font: 16px Arial, sans-serif; }
+        .control-settings { box-sizing: border-box; width: min(960px, calc(100vw - 32px));
+          max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 28px;
+          background: linear-gradient(180deg, #0a1a23, #050d13); color: #cafaff; border: 1px solid #1f4a5c; border-radius: 6px;
+          box-shadow: 0 0 0 1px #000a, 0 24px 70px #000a, inset 0 1px 0 #46d8ee2e; font: 16px/1.4 var(--dk-font, Arial), sans-serif; }
         .control-settings::backdrop { background: #000b; }
-        .control-settings h2 { margin: 0 0 24px; color: white; font-size: 24px; }
-        .control-settings label { display: block; margin: 16px 0 8px; }
+        .control-settings h2 { margin: 0 0 14px; color: white; font: 700 26px/1.1 var(--dk-font, Arial); letter-spacing: 0.08em; }
+        .control-settings .settings-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 28px; }
+        .control-settings section { min-width: 0; }
+        .control-settings h3 { margin: 6px 0 4px; padding-bottom: 6px; border-bottom: 1px solid #1f4a5c; color: #8fb6c3; font: 600 15px/1.2 var(--dk-font, Arial); letter-spacing: 0.06em; }
+        .control-settings label { display: block; margin: 12px 0 6px; }
         .control-settings input[type=range] { width: 100%; accent-color: #45e5ed; }
-        .control-settings input[type=checkbox] { accent-color: #45e5ed; width: 18px; height: 18px; vertical-align: middle; }
-        .control-settings input:focus-visible, .control-settings button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+        .control-settings input[type=checkbox] { accent-color: #45e5ed; width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
+        .control-settings select { font: inherit; color: #e2f6fb; background: #0e222d; border: 1px solid #2f6a7c; border-radius: 3px; padding: 6px 8px; max-width: 100%; }
+        .control-settings input:focus-visible, .control-settings button:focus-visible, .control-settings select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
         .control-settings p { line-height: 1.45; }
-        .control-settings .settings-hint { font-size: 14px; color: #a7c6d7; margin-top: 8px; }
-        .control-settings .settings-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 24px; }
+        .control-settings .settings-hint { font-size: 13px; color: #8fb6c3; margin: 6px 0 0; }
+        .control-settings .settings-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
         .control-settings button { padding: 10px 16px; border: 1px solid #00aaff; border-radius: 5px; background: #003048; color: white; font: inherit; cursor: pointer; }
+        .control-settings .settings-save-status { margin: 8px 0 0; min-height: 1.2em; font-size: 13px; color: #8fb6c3; }
       </style>
       <h2 id="control-settings-title">GAME SETTINGS</h2>
-      <label for="mouse-sensitivity">Mouse sensitivity <output id="sensitivity-value" for="mouse-sensitivity"></output></label>
-      <input id="mouse-sensitivity" type="range" min="0.25" max="3" step="0.05" aria-describedby="sensitivity-hint" autofocus>
-      <p id="sensitivity-hint" class="settings-hint">0.25× slow · 1× default · 3× fast</p>
-      <label><input id="invert-mouse-y" type="checkbox" aria-describedby="invert-hint"> Invert mouse Y</label>
-      <p id="invert-hint" class="settings-hint">When enabled, moving the mouse up pitches the ship down.</p>
-      <label for="camera-view">Ship camera</label><select id="camera-view"><option value="hud">HUD / first person</option><option value="external">External chase camera</option><option value="cockpit">Immersive cockpit</option></select>
-      <label><input id="ship-headlights" type="checkbox"> Ship headlights</label>
-      <label><input id="show-flight-hud" type="checkbox"> Show flight HUD</label>
-      <label><input id="hit-cues" type="checkbox" aria-describedby="hit-cues-hint"> Visual hit cues</label>
-      <p id="hit-cues-hint" class="settings-hint">A marker on the crosshair when your shots hit, and a coloured glow on the screen edge where you are hit from. Turn off to avoid flashing.</p>
-      <p class="settings-hint">During flight (default keys; change them under Controls below): C cycles first person / external / cockpit · M expands the explored map · L toggles headlights · H toggles instruments. Mission objectives stay visible.</p>
-      <label for="music-volume">Music volume <output id="music-volume-value" for="music-volume"></output></label>
-      <input id="music-volume" type="range" min="0" max="100" step="1">
-      <label for="effects-volume">Effects volume <output id="effects-volume-value" for="effects-volume"></output></label>
-      <input id="effects-volume" type="range" min="0" max="100" step="1">
-      <label><input id="mute-audio" type="checkbox" aria-describedby="mute-hint"> Mute all audio</label>
-      <p id="mute-hint" class="settings-hint">Mute keeps your volume levels. Audio stays silent while the game is paused.</p>
-      <label for="difficulty-level">Difficulty</label><select id="difficulty-level" aria-describedby="difficulty-hint">${DIFFICULTY_ORDER.map(id => `<option value="${id}">${DIFFICULTIES[id].label}</option>`).join('')}</select>
-      <p id="difficulty-hint" class="settings-hint"></p>
+      <div class="settings-groups">
+        <section aria-labelledby="settings-flight">
+          <h3 id="settings-flight">Flight</h3>
+          <label for="mouse-sensitivity">Mouse sensitivity <output id="sensitivity-value" for="mouse-sensitivity"></output></label>
+          <input id="mouse-sensitivity" type="range" min="0.25" max="3" step="0.05" aria-describedby="sensitivity-hint" autofocus>
+          <p id="sensitivity-hint" class="settings-hint">0.25× slow, 1× default, 3× fast</p>
+          <label><input id="invert-mouse-y" type="checkbox" aria-describedby="invert-hint"> Invert mouse Y</label>
+          <p id="invert-hint" class="settings-hint">Moving the mouse up pitches the ship down.</p>
+          <label for="difficulty-level">Difficulty</label><select id="difficulty-level" aria-describedby="difficulty-hint">${DIFFICULTY_ORDER.map(id => `<option value="${id}">${DIFFICULTIES[id].label}</option>`).join('')}</select>
+          <p id="difficulty-hint" class="settings-hint"></p>
+        </section>
+        <section aria-labelledby="settings-display">
+          <h3 id="settings-display">Display</h3>
+          <label for="camera-view">Ship camera</label><select id="camera-view"><option value="hud">HUD / first person</option><option value="external">External chase camera</option><option value="cockpit">Immersive cockpit</option></select>
+          <label><input id="ship-headlights" type="checkbox"> Ship headlights</label>
+          <label><input id="show-flight-hud" type="checkbox"> Show flight HUD</label>
+          <label><input id="hit-cues" type="checkbox" aria-describedby="hit-cues-hint"> Visual hit cues</label>
+          <p id="hit-cues-hint" class="settings-hint">A marker on the crosshair when your shots hit, and a coloured glow on the screen edge where you are hit from. Turn off to avoid flashing.</p>
+          <p class="settings-hint">In flight: C cycles the camera, M expands the map, L toggles headlights, H toggles instruments (default keys).</p>
+        </section>
+        <section aria-labelledby="settings-sound">
+          <h3 id="settings-sound">Sound</h3>
+          <label for="music-volume">Music volume <output id="music-volume-value" for="music-volume"></output></label>
+          <input id="music-volume" type="range" min="0" max="100" step="1">
+          <label for="effects-volume">Effects volume <output id="effects-volume-value" for="effects-volume"></output></label>
+          <input id="effects-volume" type="range" min="0" max="100" step="1">
+          <label><input id="mute-audio" type="checkbox" aria-describedby="mute-hint"> Mute all audio</label>
+          <p id="mute-hint" class="settings-hint">Mute keeps your volume levels. Audio stays silent while the game is paused.</p>
+        </section>
+      </div>
       <p class="settings-save-status" role="status" aria-label="Settings saving status" aria-live="polite"></p>
-      <div class="settings-actions"><button type="button" class="settings-reset">Reset to defaults</button>
-        <button type="button" class="settings-done">Done</button></div>`;
+      <div class="settings-actions"><button type="button" class="settings-reset dk-btn">Reset to defaults</button>
+        <button type="button" class="settings-done dk-btn dk-primary">Done</button></div>`;
     const controlsPanel = this.controls ? createControlsPanel(this.controls) : null;
     if (controlsPanel) dialog.querySelector('.settings-save-status')?.before(controlsPanel.element);
     // These controls are owned by the fixed markup above; fail locally if it drifts.

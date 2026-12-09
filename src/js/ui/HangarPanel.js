@@ -7,6 +7,7 @@ import { MAX_LEVEL, UPGRADES } from '../core/Hangar.js';
 import { CANOPIES, EMBLEMS, HULLS, PAINTS, PARTS, PATTERNS, SLOT_LABELS, SLOT_TYPES, TRAILS, cleanLook, fitProblems, hull, part, powerUsed, shipStats } from '../core/ShipCatalog.js';
 import { buildHull } from '../entities/meshBuilders/HullMeshBuilder.js';
 import disposeObject from '../utils/disposeObject.js';
+import { installTheme } from './Theme.js';
 
 /** @typedef {import('../core/ShipCatalog.js').HullId} HullId */
 /** @typedef {import('../core/ShipCatalog.js').Fit} Fit */
@@ -17,13 +18,14 @@ const TABS = /** @type {const} */ ([['ships', 'SHIPS'], ['workshop', 'WORKSHOP']
 const STATS = /** @type {const} */ ([['shields', 'Shields', 200], ['speed', 'Top speed', 1.4], ['acceleration', 'Acceleration', 1.5], ['turn', 'Turn rate', 1.4], ['firepower', 'Firepower', 2]]);
 
 const STYLE = `
-#hangar-panel { position: fixed; inset: 0; z-index: 2600; background: rgba(0, 8, 20, 0.95); display: flex; align-items: center; justify-content: center; color: #cafaff; font: 15px system-ui, sans-serif; }
-#hangar-panel .gp-panel { width: min(1000px, 96vw); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 18px 22px; box-sizing: border-box; border: 1px solid #ffcf5a; border-radius: 10px; background: linear-gradient(rgba(0,0,0,0.7), rgba(20,12,0,0.85)); display: grid; gap: 12px; }
-#hangar-panel h2 { margin: 0; color: #fff; letter-spacing: 2px; text-shadow: 0 0 8px #ffaa00; }
+#hangar-panel { position: fixed; inset: 0; z-index: 2600; background: rgba(2, 6, 10, 0.94); display: flex; align-items: center; justify-content: center; color: #cafaff; font: 15px var(--dk-font, system-ui), sans-serif; }
+#hangar-panel .gp-panel { width: min(1120px, 96vw); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 16px 22px; box-sizing: border-box; border: 1px solid #ffcf5a; border-radius: 10px; background: linear-gradient(rgba(0,0,0,0.7), rgba(20,12,0,0.85)); display: grid; gap: 12px; }
+#hangar-panel h2 { margin: 0; color: #fff; font: 700 26px/1.1 var(--dk-font, system-ui); letter-spacing: 0.08em; text-shadow: 0 0 8px #ffaa00; }
+#hangar-panel .gp-list[aria-label="Ships"] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 #hangar-panel .gp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 #hangar-panel .gp-credits { color: #ffe08a; font-weight: bold; }
 #hangar-panel .gp-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #4b5f6b; }
-#hangar-panel .gp-tabs button { padding: 8px 14px; font: bold 14px system-ui; letter-spacing: 1px; color: #9fd8ea; background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; cursor: pointer; }
+#hangar-panel .gp-tabs button { padding: 8px 14px; font: 600 14px var(--dk-font, system-ui); letter-spacing: 1px; color: #9fd8ea; background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; cursor: pointer; }
 #hangar-panel .gp-tabs button[aria-selected="true"] { color: #1a1000; background: #ffcf5a; }
 #hangar-panel .gp-body { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
 @media (max-width: 760px) { #hangar-panel .gp-body { grid-template-columns: 1fr; } }
@@ -41,7 +43,7 @@ const STYLE = `
 #hangar-panel .gp-bar .down { background: #ff6b6b; opacity: 0.85; }
 #hangar-panel .gp-delta-up { color: #6cff8a; } #hangar-panel .gp-delta-down { color: #ff8a8a; }
 #hangar-panel .gp-list { display: grid; gap: 8px; }
-#hangar-panel .gp-card { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 9px 12px; border: 1px solid #4b5f6b; border-radius: 6px; background: rgba(10,25,35,0.7); color: inherit; font: inherit; text-align: left; }
+#hangar-panel .gp-card { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 12px; border: 1px solid #4b5f6b; border-radius: 6px; background: rgba(10,25,35,0.7); color: inherit; font: inherit; text-align: left; }
 #hangar-panel button.gp-card { cursor: pointer; }
 #hangar-panel .gp-card[aria-pressed="true"], #hangar-panel .gp-card.gp-selected { border-color: #ffcf5a; box-shadow: 0 0 0 1px #ffcf5a inset; }
 #hangar-panel .gp-card strong { color: #fff; }
@@ -57,7 +59,7 @@ const STYLE = `
 #hangar-panel .gp-swatch[aria-pressed="true"] { outline: 2px solid #ffcf5a; outline-offset: 2px; }
 #hangar-panel .gp-field { display: grid; gap: 6px; }
 #hangar-panel .gp-field > span { font-size: 13px; color: #9fd8ea; }
-#hangar-panel input[type="text"] { padding: 7px 9px; font: 15px system-ui; color: #fff; background: #0c1c25; border: 1px solid #5e9cae; border-radius: 5px; max-width: 260px; }
+#hangar-panel input[type="text"] { padding: 7px 9px; font: 15px var(--dk-font, system-ui); color: #fff; background: #0c1c25; border: 1px solid #5e9cae; border-radius: 5px; max-width: 260px; }
 #hangar-panel .gp-status { margin: 0; min-height: 1.2em; color: #ffe08a; }
 #hangar-panel .gp-foot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
 `;
@@ -144,6 +146,7 @@ class Turntable {
 
 /** @param {import('../core/Hangar.js').default} hangar @param {{onClose?: () => void, tab?: Tab}} [options] @returns {HTMLElement} */
 export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' } = {}) {
+  installTheme();
   document.getElementById('hangar-panel')?.remove();
   if (!document.getElementById('hangar-panel-style')) document.head.append(el('style', { id: 'hangar-panel-style', text: STYLE }));
   const overlay = el('div', { id: 'hangar-panel', role: 'dialog', 'aria-label': 'Hangar', 'aria-modal': 'true' });
@@ -171,7 +174,7 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
   const stats = el('div', { class: 'gp-list', id: 'garage-stats' });
   const content = el('div', { class: 'gp-list', id: 'garage-content', role: 'tabpanel' });
   const status = el('p', { class: 'gp-status', role: 'status' });
-  const back = el('button', { id: 'hangar-close', class: 'gp-btn', text: 'BACK' });
+  const back = el('button', { id: 'hangar-close', class: 'gp-btn dk-btn dk-sm', text: 'BACK' });
   panel.append(
     el('div', { class: 'gp-head' }, [el('h2', { text: 'KESTREL HANGAR' }), credits]),
     el('p', { class: 'gp-muted', text: 'Credits come from finished missions: robots, rescued miners, data logs and medals all pay, and replays pay half. Everything sells back for its full price. The ship you fly, its parts and engineering upgrades apply in single-player missions. The daily challenge and online matches use the stock Kestrel (in your Kestrel’s paint) until loadouts come online.' }),
@@ -234,11 +237,11 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
     const owned = hangar.ownsHull(ship.id), active = hangar.activeHull === ship.id;
     const bays = SLOT_TYPES.filter(type => ship.slots[type]).map(type => `${ship.slots[type]} ${SLOT_LABELS[type].toLowerCase()}${ship.slots[type] > 1 ? ' bays' : ''}`).join(' · ');
     const actions = el('div', { class: 'gp-actions' });
-    if (!owned) actions.append(el('button', { class: 'gp-buy', id: 'garage-buy-hull', text: `BUY ${ship.label.toUpperCase()} · ${ship.price}`, disabled: ship.price > hangar.credits,
+    if (!owned) actions.append(el('button', { class: 'gp-buy dk-btn dk-primary dk-sm', id: 'garage-buy-hull', text: `BUY ${ship.label.toUpperCase()} · ${ship.price}`, disabled: ship.price > hangar.credits,
       onclick: () => act(() => { hangar.buyHull(ship.id); return `The ${ship.label} is in your hangar. Fit it out in the WORKSHOP.`; }, 'garage-fly-hull') }));
-    else if (!active) actions.append(el('button', { class: 'gp-buy', id: 'garage-fly-hull', text: 'FLY THIS SHIP', onclick: () => act(() => { hangar.selectHull(ship.id); return `You'll fly the ${hangar.ship(ship.id).look.name} in single player.`; }, 'garage-hull-' + ship.id) }));
-    if (owned) actions.append(el('button', { class: 'gp-btn', text: 'WORKSHOP', onclick: () => { state.tab = 'workshop'; render(); } }), el('button', { class: 'gp-btn', text: 'PAINT', onclick: () => { state.tab = 'paint'; render(); } }));
-    if (owned && ship.id !== 'kestrel') actions.append(el('button', { class: 'gp-btn', id: 'garage-sell-hull', text: `SELL · ${ship.price}`,
+    else if (!active) actions.append(el('button', { class: 'gp-buy dk-btn dk-primary dk-sm', id: 'garage-fly-hull', text: 'FLY THIS SHIP', onclick: () => act(() => { hangar.selectHull(ship.id); return `You'll fly the ${hangar.ship(ship.id).look.name} in single player.`; }, 'garage-hull-' + ship.id) }));
+    if (owned) actions.append(el('button', { class: 'gp-btn dk-btn dk-sm', text: 'WORKSHOP', onclick: () => { state.tab = 'workshop'; render(); } }), el('button', { class: 'gp-btn dk-btn dk-sm', text: 'PAINT', onclick: () => { state.tab = 'paint'; render(); } }));
+    if (owned && ship.id !== 'kestrel') actions.append(el('button', { class: 'gp-btn dk-btn dk-sm', id: 'garage-sell-hull', text: `SELL · ${ship.price}`,
       onclick: () => { if (globalThis.confirm(`Sell the ${ship.label} for ${ship.price} credits? Its paint and fit are lost; parts stay in your workshop.`)) act(() => { hangar.sellHull(ship.id); return `${ship.label} sold.`; }); } }));
     return [list, el('div', { class: 'gp-card gp-selected' }, [el('div', {}, [
       el('strong', { text: `${ship.label} · ${ship.role}` }), el('p', { class: 'gp-muted', text: ship.summary }), el('p', { class: 'gp-muted', text: `${bays} · reactor ${ship.power}` })]), null]), actions];
@@ -278,17 +281,17 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
       }
       const problems = tryFit ? fitProblems(id, tryFit, partId => hangar.ownsPart(partId)).filter(problem => !problem.startsWith('You don')) : [];
       const button = !own
-        ? el('button', { class: 'gp-buy', id: `garage-buy-part-${item.id}`, text: `BUY · ${item.price}`, disabled: item.price > hangar.credits,
+        ? el('button', { class: 'gp-buy dk-btn dk-primary dk-sm', id: `garage-buy-part-${item.id}`, text: `BUY · ${item.price}`, disabled: item.price > hangar.credits,
           onclick: () => act(() => { hangar.buyPart(item.id); return `${item.label} bought. It fits on every ship you own.`; }, `garage-fit-part-${item.id}`) })
         : fitted ? el('span', { class: 'gp-badge', text: 'FITTED' })
-          : owned && state.bay ? el('button', { class: 'gp-btn', id: `garage-fit-part-${item.id ?? 'empty'}`, text: item.id ? 'FIT' : 'EMPTY', disabled: problems.length > 0, title: problems[0],
+          : owned && state.bay ? el('button', { class: 'gp-btn dk-btn dk-sm', id: `garage-fit-part-${item.id ?? 'empty'}`, text: item.id ? 'FIT' : 'EMPTY', disabled: problems.length > 0, title: problems[0],
             onclick: () => act(() => { const bay = /** @type {{slot: any, index: number}} */ (state.bay); hangar.fitPart(id, bay.slot, bay.index, item.id); state.trying = null; return item.id ? `${item.label} fitted.` : 'Bay emptied.'; }, `garage-bay-${state.bay?.slot}-${state.bay?.index}`) })
             : el('span', { class: 'gp-badge', text: 'OWNED' });
       const card = el('div', { class: 'gp-card', 'data-part': item.id ?? 'empty' }, [
         el('strong', { text: item.label }), button,
         el('span', { class: 'gp-muted', text: `${item.summary}${item.power ? ` · ${item.power} power` : ''}${problems.length ? ` · ${problems[0]}` : ''}` }),
       ]);
-      if (own && item.id && !item.stock) card.append(el('button', { class: 'gp-btn', text: `SELL · ${item.price}`, style: 'justify-self: start; padding: 3px 9px; font-size: 12px',
+      if (own && item.id && !item.stock) card.append(el('button', { class: 'gp-btn dk-btn dk-sm', text: `SELL · ${item.price}`, style: 'justify-self: start; padding: 3px 9px; font-size: 12px',
         onclick: () => { if (globalThis.confirm(`Sell the ${item.label} for ${item.price} credits? It comes off every ship.`)) act(() => { hangar.sellPart(item.id); return `${item.label} sold.`; }); } }));
       if (tryFit) {
         const preview = () => { state.trying = tryFit; renderStats(); };
@@ -315,8 +318,8 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
     const designs = (label, kind, items) => el('div', { class: 'gp-field' }, [el('span', { text: label }), el('div', { class: 'gp-actions' }, items.map(item => {
       const key = `${kind}:${item.id}`, own = hangar.ownsCosmetic(key), chosen = look[kind] === item.id;
       return own
-        ? el('button', { class: 'gp-btn', id: `garage-${kind}-${item.id}`, text: item.label, 'aria-pressed': String(chosen), style: chosen ? 'border-color: #ffcf5a; color: #ffe08a' : '', onclick: () => change({ [kind]: item.id }) })
-        : el('button', { class: 'gp-buy', id: `garage-buy-${kind}-${item.id}`, text: `${item.label} · ${item.price}`, disabled: item.price > hangar.credits,
+        ? el('button', { class: 'gp-btn dk-btn dk-sm', id: `garage-${kind}-${item.id}`, text: item.label, 'aria-pressed': String(chosen), style: chosen ? 'border-color: #ffcf5a; color: #ffe08a' : '', onclick: () => change({ [kind]: item.id }) })
+        : el('button', { class: 'gp-buy dk-btn dk-primary dk-sm', id: `garage-buy-${kind}-${item.id}`, text: `${item.label} · ${item.price}`, disabled: item.price > hangar.credits,
           onclick: () => act(() => { hangar.buyCosmetic(key); if (owned) hangar.setLook(id, { [kind]: item.id }); return `${item.label} bought. Use it on any ship.`; }, `garage-${kind}-${item.id}`) });
     }))]);
     const name = /** @type {HTMLInputElement} */ (el('input', { type: 'text', id: 'garage-ship-name-input', value: look.name, maxLength: 20, disabled: !owned, 'aria-label': 'Ship name' }));
@@ -336,12 +339,12 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
       const level = hangar.level(upgrade.id), price = hangar.price(upgrade.id);
       out.push(el('section', { class: 'gp-card', 'data-upgrade': upgrade.id }, [
         el('strong', { text: `${upgrade.label} ${'■'.repeat(level)}${'□'.repeat(MAX_LEVEL - level)}` }),
-        el('button', { class: 'gp-buy', id: `buy-${upgrade.id}`, text: price === null ? 'MAXED' : `BUY · ${price}`, disabled: price === null || price > hangar.credits, style: 'grid-row: span 2',
+        el('button', { class: 'gp-buy dk-btn dk-primary dk-sm', id: `buy-${upgrade.id}`, text: price === null ? 'MAXED' : `BUY · ${price}`, disabled: price === null || price > hangar.credits, style: 'grid-row: span 2',
           onclick: () => act(() => `${upgrade.label} upgraded to level ${hangar.buy(upgrade.id)}.`, `buy-${upgrade.id}`) }),
         el('span', { class: 'gp-muted', text: `${upgrade.summary} · ${upgrade.perLevel} per level` }),
       ]));
     }
-    out.push(el('div', { class: 'gp-actions' }, [el('button', { class: 'gp-btn', id: 'hangar-refund', text: 'SELL ALL UPGRADES', disabled: UPGRADES.every(upgrade => hangar.level(upgrade.id) === 0),
+    out.push(el('div', { class: 'gp-actions' }, [el('button', { class: 'gp-btn dk-btn dk-sm', id: 'hangar-refund', text: 'SELL ALL UPGRADES', disabled: UPGRADES.every(upgrade => hangar.level(upgrade.id) === 0),
       onclick: () => { if (globalThis.confirm('Sell every engineering upgrade back for its full price?')) act(() => { hangar.refund(); return 'All upgrades sold.'; }); } })]));
     return out;
   };

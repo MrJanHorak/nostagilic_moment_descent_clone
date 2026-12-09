@@ -4,6 +4,7 @@
  * other than the official one) open it filled in. */
 import { cleanName, isRoomCode, ROOM_CODE_LENGTH } from '../net/Protocol.js';
 import { PILOT_COLOURS } from '../net/OnlineMatch.js';
+import { styleKey } from './Theme.js';
 
 const STORAGE_KEY = 'descended.online.v1';
 export const DEFAULT_PORT = 8787;
@@ -153,16 +154,12 @@ export default function createOnlineLobby(
     font: '16px system-ui, sans-serif',
   });
   const panel = document.createElement('div');
+  panel.className = 'dk-panel';
   Object.assign(panel.style, {
-    width: 'min(520px, 92vw)',
+    width: 'min(560px, 92vw)',
     padding: '20px 24px',
-    border: '1px solid #00aaff',
-    borderRadius: '10px',
-    boxSizing: 'border-box',
     maxHeight: 'calc(100dvh - 24px)',
     overflowY: 'auto',
-    background: 'linear-gradient(rgba(0,0,0,0.7), rgba(0,10,20,0.9))',
-    boxShadow: '0 0 20px #0066aa',
     display: 'grid',
     gap: '10px',
   });
@@ -316,16 +313,7 @@ export default function createOnlineLobby(
     element.type = 'button';
     element.id = id;
     element.textContent = label;
-    Object.assign(element.style, {
-      padding: '11px 18px',
-      font: 'bold 15px system-ui',
-      cursor: 'pointer',
-      borderRadius: '5px',
-      letterSpacing: '1px',
-      color: primary ? '#001018' : '#dcf8ff',
-      background: primary ? '#38d0f0' : '#24485c',
-      border: '1px solid #5e9cae',
-    });
+    styleKey(element, primary ? 'primary' : null);
     return element;
   };
   const create = button('CREATE ROOM', 'online-create', !invite.room),
@@ -452,7 +440,7 @@ export default function createOnlineLobby(
       waitingStatus.id = 'online-waiting-status';
       waitingStatus.setAttribute('role', 'status');
       const start = button('START GAME', 'online-start', true);
-      const leave = button('LEAVE ROOM', 'online-leave');
+      const leave = button('LEAVE ROOM', 'online-leave'); leave.classList.add('dk-danger');
       const controls = document.createElement('div');
       Object.assign(controls.style, { display: 'flex', gap: '10px', flexWrap: 'wrap' });
       controls.append(start, leave);

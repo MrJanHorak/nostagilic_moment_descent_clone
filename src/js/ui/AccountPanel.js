@@ -1,6 +1,7 @@
 /** The account screen: sign in or create an account with email, see sync status,
  * sign out. Opens on top of the main menu and closes back to it. */
 import { accountMessage } from '../net/Account.js';
+import { styleKey } from './Theme.js';
 
 const SYNC_LABELS = /** @type {const} */ ({
   'signed-out': 'Not signed in',
@@ -38,8 +39,7 @@ export default function openAccount(account, { onClose = () => {} } = {}) {
 
   const button = (/** @type {string} */ id, /** @type {string} */ text, primary = false) => {
     const element = document.createElement('button'); element.id = id; element.textContent = text; element.type = 'button';
-    Object.assign(element.style, { padding: '10px 16px', font: `${primary ? 'bold ' : ''}15px system-ui`, cursor: 'pointer', borderRadius: '5px',
-      color: primary ? '#001018' : '#dcf8ff', background: primary ? '#38d0f0' : '#24485c', border: `1px solid ${primary ? '#8be8f0' : '#5e9cae'}` });
+    styleKey(element, primary ? 'primary' : null);
     return element;
   };
   const input = (/** @type {string} */ id, /** @type {string} */ label, /** @type {string} */ type, /** @type {AutoFill} */ autocomplete) => {
@@ -105,7 +105,7 @@ export default function openAccount(account, { onClose = () => {} } = {}) {
     syncNow.onclick = async () => { busy = true; syncNow.disabled = true; await account.syncNow(); busy = false; render(); };
     const signOut = button('account-sign-out', 'SIGN OUT');
     signOut.onclick = () => { account.signOut(); render('Signed out. This browser is back to its own progress.'); };
-    const remove = button('account-delete', 'DELETE ACCOUNT');
+    const remove = button('account-delete', 'DELETE ACCOUNT'); remove.classList.add('dk-danger');
     Object.assign(remove.style, { background: '#4a1c1c', border: '1px solid #b55' });
     remove.onclick = async () => {
       if (!globalThis.confirm('Delete your account and the progress saved to it? This browser goes back to the progress it had before you signed in. This cannot be undone.')) return;
