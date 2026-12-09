@@ -39,8 +39,11 @@ export default class MatchRoom {
     this.game = createHeadlessGame();
     this.game.dedicated = true;
     // Every hit on a pilot becomes a 'hurt' event, so screens can flash it (direction and colour).
-    this.game.onPilotHurt = (/** @type {any} */ pilot, /** @type {string | null} */ by, /** @type {any} */ source) =>
+    this.game.onPilotHurt = (/** @type {any} */ pilot, /** @type {string | null} */ by, /** @type {any} */ source) => {
       this.events.push({ t: 'hurt', id: pilot.id, by, ...(source.from ? { f: packVector(source.from) } : {}), ...(Number.isFinite(source.color) ? { c: source.color } : {}) });
+      // A bot remembers who hit it, so it can turn on them and start dodging.
+      this.botPilots?.get(pilot.id)?.noteHurt(by, this.game.session.timeMs);
+    };
     /** Recent positions for lag compensation. */
     this.lagHistory = new LagHistory();
     this.game.lagHistory = this.lagHistory;
@@ -188,7 +191,10 @@ export default class MatchRoom {
         // Spread bots across ticks after their first decision so all their line-of-sight
         // checks do not land on the same server frame.
         const steps = cached ? BOT_DECISION_STEPS : 1 + (Number(id.slice(1)) - 1) % BOT_DECISION_STEPS;
-        cached = { command: brain.command(this.game, pilot, opponents, player.lastFireMs, steps), remaining: steps };
+        // Which opponents the other bots are already fighting, so they spread out.
+        /** @type {Map<string, number>} */ const claims = new Map();
+        for (const [other, mind] of this.botPilots) if (other !== id && mind.targetId) claims.set(mind.targetId, (claims.get(mind.targetId) ?? 0) + 1);
+        cached = { command: brain.command(this.game, pilot, opponents, player.lastFireMs, steps, { claims }), remaining: steps };
         this.botCommands.set(id, cached); deciding = true;
       }
       cached.remaining--;

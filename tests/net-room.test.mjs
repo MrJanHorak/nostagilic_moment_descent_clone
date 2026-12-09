@@ -181,3 +181,55 @@ test('leaving removes the pilot and their score; the room fills at eight', t => 
   assert.ok(!match.match.standings().some(entry => entry.id === ids[0]));
   match.join('late');
 });
+
+test('a bot turns on whoever is shooting it instead of the nearest pilot', t => {
+  const match = room(t), human = match.join('Ana'); match.addBots(2);
+  const [id, otherId] = [...match.bots], bot = match.game.gameState.pilot(id);
+  const near = match.game.gameState.pilot(human.id), shooter = match.game.gameState.pilot(otherId);
+  bot.ship.group.position.set(0, 0, 0); near.ship.group.position.set(0, 0, -6); shooter.ship.group.position.set(0, 0, 14);
+  const brain = new BotPilot(match.game.levelManager.currentLevel.sourceDocument, 'hard', id);
+  brain.command(match.game, bot, [near, shooter], -Infinity);
+  assert.equal(brain.targetId, human.id, 'nearest first when nobody is shooting');
+  brain.noteHurt(otherId, match.game.session.timeMs);
+  brain.command(match.game, bot, [near, shooter], -Infinity);
+  assert.equal(brain.targetId, otherId, 'retaliates against the attacker');
+});
+
+test('bots spread across opponents instead of all piling onto the nearest', t => {
+  const match = room(t), ana = match.join('Ana'), ben = match.join('Ben'); match.addBots(1);
+  const id = [...match.bots][0], bot = match.game.gameState.pilot(id);
+  const a = match.game.gameState.pilot(ana.id), b = match.game.gameState.pilot(ben.id);
+  bot.ship.group.position.set(0, 0, 0); a.ship.group.position.set(0, 0, -8); b.ship.group.position.set(0, 0, 9);
+  const brain = new BotPilot(match.game.levelManager.currentLevel.sourceDocument, 'normal', id);
+  brain.command(match.game, bot, [a, b], -Infinity, 1, { claims: new Map() });
+  assert.equal(brain.targetId, ana.id);
+  const fresh = new BotPilot(match.game.levelManager.currentLevel.sourceDocument, 'normal', id);
+  fresh.command(match.game, bot, [a, b], -Infinity, 1, { claims: new Map([[ana.id, 1]]) });
+  assert.equal(fresh.targetId, ben.id, 'takes the other pilot when a bot already has the nearest');
+});
+
+test('a bot chased while fetching ammo dodges sideways and burns its fusion boost', t => {
+  const match = room(t), human = match.join('Ana'); match.addBots(1);
+  const id = [...match.bots][0], bot = match.game.gameState.pilot(id), chaser = match.game.gameState.pilot(human.id);
+  bot.ship.group.position.set(44, 0, 14); bot.ship.velocity.set(0, 0, 0); bot.weaponInventory.pulse.ammo = 0;
+  chaser.ship.group.position.set(44, 0, 30);
+  const doc = match.game.levelManager.currentLevel.sourceDocument, now = match.game.session.timeMs;
+  const fly = (/** @type {'easy' | 'hard'} */ level, hurt) => {
+    const brain = new BotPilot(doc, level, id);
+    brain.command(match.game, bot, [chaser], -Infinity);
+    const spot = match.game.levelManager.currentLevel.powerupSpawns.filter(s => s.powerupType === 'pulseAmmo')
+      .sort((p, q) => bot.ship.group.position.distanceTo(p.position) - bot.ship.group.position.distanceTo(q.position))[0];
+    const next = new THREE.Vector3().copy(brain.route[0] ?? spot.position);
+    bot.ship.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), next.clone().sub(bot.ship.group.position).normalize());
+    if (hurt) brain.noteHurt(human.id, now);
+    return { command: brain.command(match.game, bot, [chaser], -Infinity), span: next.distanceTo(bot.ship.group.position) };
+  };
+  const sideways = (/** @type {any} */ input) => (input.left ?? 0) + (input.right ?? 0) + (input.up ?? 0) + (input.down ?? 0);
+  const calm = fly('easy', false), chased = fly('easy', true);
+  assert.ok(sideways(calm.command.input) < 0.01, 'an unbothered easy bot flies straight');
+  assert.ok(sideways(chased.command.input) > 0.2, 'a chased bot jinks off the straight line');
+  const hard = fly('hard', true);
+  assert.ok(hard.span > 8, 'room to boost in this layout');
+  assert.equal(hard.command.input.boost, true, 'boosts away when lined up with room ahead');
+  assert.equal(fly('easy', true).command.input.boost, undefined, 'easy bots never boost');
+});
