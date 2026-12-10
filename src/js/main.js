@@ -538,7 +538,8 @@ export default class Game {
     if (!api.available || !name) return;
     const screen = this.uiManager.resultScreen;
     // A daily run goes to the day's board, not the mission's.
-    api.submitScore({ mission: this.lastDaily?.challenge.id ?? level.id, name, timeMs: this.session.timeMs, score: this.gameState.score, medal: this.lastRating.medal, difficulty: this.gameState.difficulty.id })
+    api.submitScore({ mission: this.lastDaily?.challenge.id ?? level.id, name, timeMs: this.session.timeMs, score: this.gameState.score, medal: this.lastRating.medal,
+      difficulty: this.lastDaily ? 'pilot' : this.gameState.difficulty.id, ship: this.lastDaily ? 'stock' : this.shipRules ?? 'hangar' })
       .then(result => { if (this.uiManager.resultScreen === screen) this.uiManager.appendResultLines(leaderboardLines(result, name)); });
   }
 
@@ -778,6 +779,9 @@ export default class Game {
     const hullId = fly ? hangar.activeHull : STOCK_HULL;
     const config = hangar.ship(hullId);
     const stats = shipStats(hullId, fly ? config.fit : stockFit(hullId), fly ? hangar.effects : upgradeEffects({}));
+    // Leaderboards compare stock runs only with stock runs (see LeaderboardRules).
+    this.shipRules = !fly || (hullId === STOCK_HULL && Object.values(hangar.levels).every(level => !level)
+      && JSON.stringify(config.fit) === JSON.stringify(stockFit(hullId))) ? 'stock' : 'hangar';
     const pilot = this.gameState.localPilot;
     pilot.maxHealth = stats.shields; pilot.health = stats.shields;
     this.gameState.hangarPower = stats.damage;

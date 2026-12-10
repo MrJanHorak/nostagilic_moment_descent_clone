@@ -8,14 +8,14 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { cleanName } from '../src/js/net/Protocol.js';
 import { isMedal } from '../src/js/core/MissionRating.js';
-import { isDifficultyId } from '../src/js/core/Difficulty.js';
+import { minimumTimeMs, rulesOf, sameRules } from '../src/js/core/LeaderboardRules.js';
 import { isCurrentDailyId } from '../src/js/core/DailyChallenge.js';
 import { validateLevelDocument } from '../src/js/core/levels/document/validateLevelDocument.js';
 import { createAccountStore, createFirebaseVerifier } from './FirebaseAccounts.mjs';
 import { parseProgress } from '../src/js/core/ProgressBackup.js';
 
 export const API_LIMITS = Object.freeze({
-  /** Entries kept per mission leaderboard (one per pilot name). */
+  /** Entries kept per mission and ruleset (difficulty + ship), one per pilot name. */
   scoresKept: 20,
   /** Entries returned to clients. */
   scoresShown: 10,
@@ -38,7 +38,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
   // Accounts (cloud saves) need a place to store them and a way to check sign-in tokens.
   const verifyAccount = verifier ?? (firebaseProjectId ? createFirebaseVerifier(firebaseProjectId) : null);
   const accounts = dataDir && verifyAccount ? createAccountStore(dataDir) : null;
-  /** mission id -> best entries @type {Record<string, {name: string, timeMs: number, score: number, medal: string | null, difficulty: string, at: string}[]>} */
+  /** mission id -> best entries @type {Record<string, {name: string, timeMs: number, score: number, medal: string | null, difficulty: string, ship?: string, at: string}[]>} */
   let scores = {};
   /** @type {{id: string, name: string, author: string, rooms: number, version: number, createdAt: string, downloads: number}[]} */
   let levels = [];
@@ -97,8 +97,10 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     return false;
   }
 
-  /** Board for one mission, best first: fastest time, then highest score. @param {string} mission */
-  const board = mission => (scores[mission] ?? []).slice(0, API_LIMITS.scoresShown);
+  /** Board for one mission and ruleset, best first: fastest time, then highest score.
+   * Entries carry their own ruleset; one stored list per mission holds every ruleset.
+   * @param {string} mission @param {{difficulty?: unknown, ship?: unknown}} rules */
+  const board = (mission, rules) => (scores[mission] ?? []).filter(entry => sameRules(entry, rules)).slice(0, API_LIMITS.scoresShown);
 
   /** @param {any} body */
   function cleanScore(body) {
@@ -106,10 +108,12 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     // Daily boards are open from the day before to the day after (time zones).
     if (!missions.has(mission) && !isCurrentDailyId(mission, new Date(now()))) return { error: 'unknown-mission' };
     const timeMs = Math.round(Number(body.timeMs)), score = Math.round(Number(body.score));
-    if (!Number.isFinite(timeMs) || timeMs < 10_000 || timeMs > 7_200_000) return { error: 'bad-time' };
+    // Faster than a third of par is not a believable clear (see LeaderboardRules).
+    if (!Number.isFinite(timeMs) || timeMs < minimumTimeMs(mission) || timeMs > 7_200_000) return { error: 'bad-time' };
     if (!Number.isFinite(score) || score < 0 || score > 10_000_000) return { error: 'bad-score' };
+    const { difficulty, ship } = rulesOf(body);
     return { mission, entry: { name: cleanName(body.name), timeMs, score, medal: isMedal(body.medal) ? body.medal : null,
-      difficulty: isDifficultyId(body.difficulty) ? body.difficulty : 'pilot', at: new Date(now()).toISOString() } };
+      difficulty, ship, at: new Date(now()).toISOString() } };
   }
 
   /** Handle an API request. Returns false for paths that are not the API's.
@@ -149,22 +153,27 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
       if (url.pathname === '/scores' && request.method === 'GET') {
         const mission = url.searchParams.get('mission') ?? '';
         if (!missions.has(mission) && !/^daily-\d{4}-\d{2}-\d{2}$/.test(mission)) { send(response, 404, { error: 'unknown-mission' }, origin); return true; }
-        send(response, 200, { mission, entries: board(mission) }, origin); return true;
+        const rules = rulesOf({ difficulty: url.searchParams.get('difficulty') ?? 'pilot', ship: url.searchParams.get('ship') ?? 'stock' });
+        send(response, 200, { mission, ...rules, entries: board(mission, rules) }, origin); return true;
       }
       if (url.pathname === '/scores' && request.method === 'POST') {
         if (limited('score', request, API_LIMITS.scoreIntervalMs)) { send(response, 429, { error: 'slow-down' }, origin); return true; }
         const cleaned = cleanScore(await readBody(request));
         if ('error' in cleaned) { send(response, 400, { error: cleaned.error }, origin); return true; }
         const { mission, entry } = cleaned;
-        const list = (scores[mission] ?? []).filter(other => other.name !== entry.name || other.timeMs <= entry.timeMs);
+        const all = scores[mission] ?? [];
+        const others = all.filter(other => !sameRules(other, entry));
+        const list = all.filter(other => sameRules(other, entry) && (other.name !== entry.name || other.timeMs <= entry.timeMs));
         const kept = list.some(other => other.name === entry.name) ? list : [...list, entry];
         kept.sort((a, b) => a.timeMs - b.timeMs || b.score - a.score);
-        scores[mission] = kept.slice(0, API_LIMITS.scoresKept);
+        scores[mission] = [...others, ...kept.slice(0, API_LIMITS.scoresKept)].sort((a, b) => a.timeMs - b.timeMs || b.score - a.score);
         // Keep the last 30 daily boards.
         for (const old of Object.keys(scores).filter(key => key.startsWith('daily-')).sort().slice(0, -30)) delete scores[old];
         await save(join(dataDir ?? '', 'scores.json'), JSON.stringify(scores));
-        const rank = scores[mission].findIndex(other => other.name === entry.name) + 1;
-        send(response, 200, { mission, rank: rank || null, personalBest: scores[mission].find(other => other.name === entry.name) ?? null, entries: board(mission) }, origin);
+        const ranked = board(mission, entry), mine = scores[mission].filter(other => sameRules(other, entry));
+        const rank = mine.findIndex(other => other.name === entry.name) + 1;
+        send(response, 200, { mission, difficulty: entry.difficulty, ship: entry.ship, rank: rank || null,
+          personalBest: mine.find(other => other.name === entry.name) ?? null, entries: ranked }, origin);
         return true;
       }
       // ── Shared levels ──

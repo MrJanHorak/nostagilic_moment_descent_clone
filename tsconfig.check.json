@@ -143,6 +143,7 @@
     "src/js/core/InteriorDetails.js",
     "src/js/core/MissionRating.js",
     "src/js/core/DailyChallenge.js",
+    "src/js/core/LeaderboardRules.js",
     "src/js/core/Hangar.js",
     "src/js/core/ShipCatalog.js",
     "src/js/entities/meshBuilders/HullMeshBuilder.js",

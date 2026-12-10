@@ -6,6 +6,7 @@
  * sees account tokens or supplies a sign-in key. Every call fails soft: no server,
  * offline or an error all resolve to null. */
 import { normalizeServerUrl, officialServer } from '../ui/OnlineLobby.js';
+import { rulesLabel } from '../core/LeaderboardRules.js';
 
 const LOBBY_KEY = 'descended.online.v1';
 const TIMEOUT_MS = 6000;
@@ -69,12 +70,13 @@ export function createGameServerApi({ base = savedServer().base } = {}) {
     get available() {
       return !!base;
     },
-    /** @param {string} mission */
-    leaderboard: (mission) =>
+    /** One board: a mission and a ruleset (difficulty + ship; the daily board is Pilot, stock).
+     * @param {string} mission @param {{difficulty?: string, ship?: string}} [rules] */
+    leaderboard: (mission, { difficulty = 'pilot', ship = 'stock' } = {}) =>
       base
-        ? request(`${base}/scores?mission=${encodeURIComponent(mission)}`)
+        ? request(`${base}/scores?mission=${encodeURIComponent(mission)}&difficulty=${encodeURIComponent(difficulty)}&ship=${encodeURIComponent(ship)}`)
         : Promise.resolve(null),
-    /** @param {{mission: string, name: string, timeMs: number, score: number, medal?: string | null, difficulty?: string}} run */
+    /** @param {{mission: string, name: string, timeMs: number, score: number, medal?: string | null, difficulty?: string, ship?: string}} run */
     submitScore: (run) =>
       base && run.name
         ? request(`${base}/scores`, {
@@ -109,9 +111,9 @@ export function leaderboardLines(result, name) {
   };
   const lines = [
     result.rank
-      ? `Server leaderboard: you are #${result.rank}`
-      : 'Server leaderboard',
-    'Unverified runs; difficulty and upgrades may differ.',
+      ? `Server leaderboard (${rulesLabel(result)}): you are #${result.rank}`
+      : `Server leaderboard (${rulesLabel(result)})`,
+    'Same difficulty and ship only · times are unverified.',
   ];
   for (const [i, entry] of result.entries.slice(0, 5).entries())
     lines.push(

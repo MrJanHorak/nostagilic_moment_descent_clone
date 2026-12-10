@@ -7,6 +7,7 @@ import { startGameServer } from '../server/GameServer.mjs';
 import { readFileSync } from 'node:fs';
 import { parTimeMs, rateMission, bestMedal } from '../src/js/core/MissionRating.js';
 import { leaderboardLines } from '../src/js/net/GameServerApi.js';
+import { minimumTimeMs } from '../src/js/core/LeaderboardRules.js';
 
 async function server(t, options = {}) {
   const running = await startGameServer({ port: 0, host: '127.0.0.1', log: () => {}, ...options });
@@ -36,7 +37,7 @@ test('leaderboard keeps each pilot\'s best time, ranks by time and persists to D
   assert.equal((await submit('Ada', 180_000, '1.1.1.1')).status, 429, 'rate limited');
   const slower = await (await submit('Bo', 400_000, '3.3.3.3')).json();
   assert.equal(slower.personalBest.timeMs, 150_000, 'a slower run keeps the best time');
-  const board = await (await fetch(`${base}/scores?mission=signal-breach`)).json();
+  const board = await (await fetch(`${base}/scores?mission=signal-breach&difficulty=pilot&ship=hangar`)).json();
   assert.deepEqual(board.entries.map(entry => entry.name), ['Bo', 'Ada']);
   assert.equal((await fetch(`${base}/scores?mission=nope`)).status, 404);
   assert.equal((await post('/scores', { mission: 'signal-breach', name: 'X', timeMs: 5, score: 1 }, { 'x-forwarded-for': '4.4.4.4' })).status, 400, 'impossible time');
@@ -55,10 +56,40 @@ test('leaderboard retains all game difficulty IDs and defaults unknown values', 
   }
 });
 
-test('leaderboard results disclose that submitted times may use different settings', () => {
-  const lines = leaderboardLines({ rank: 1, entries: [{ name: 'Ada', timeMs: 60_000 }] }, 'Ada');
-  assert.match(lines.join('\n'), /Unverified runs; difficulty and upgrades may differ/);
+test('leaderboard results name their ruleset and say times are unverified', () => {
+  const lines = leaderboardLines({ rank: 1, difficulty: 'veteran', ship: 'stock', entries: [{ name: 'Ada', timeMs: 60_000 }] }, 'Ada');
+  assert.match(lines.join('\n'), /Server leaderboard \(Veteran · stock Kestrel\): you are #1/);
+  assert.match(lines.join('\n'), /times are unverified/);
   assert.match(lines.join('\n'), /Ada 1:00/);
+});
+
+test('boards are split by difficulty and ship, and each ranks only its own runs', async t => {
+  const { base, post } = await server(t);
+  const submit = (name, timeMs, difficulty, ship, ip) => post('/scores', { mission: 'signal-breach', name, timeMs, score: 1, difficulty, ship }, { 'x-forwarded-for': ip });
+  await submit('Fast', 60_000, 'trainee', 'hangar', '10.0.0.1');
+  const vet = await (await submit('Vet', 140_000, 'veteran', 'stock', '10.0.0.2')).json();
+  assert.equal(vet.rank, 1, 'the faster Trainee/hangar run is on another board');
+  assert.deepEqual(vet.entries.map(entry => entry.name), ['Vet']);
+  await submit('Vet', 130_000, 'veteran', 'hangar', '10.0.0.3');
+  const board = rules => fetch(`${base}/scores?mission=signal-breach&${rules}`).then(response => response.json());
+  assert.deepEqual((await board('difficulty=veteran&ship=stock')).entries.map(entry => entry.timeMs), [140_000], 'same name, other ship: separate entries');
+  assert.deepEqual((await board('difficulty=veteran&ship=hangar')).entries.map(entry => entry.timeMs), [130_000]);
+  assert.deepEqual((await board('difficulty=trainee&ship=hangar')).entries.map(entry => entry.name), ['Fast']);
+  // Older clients send no ship: their runs go to the hangar board.
+  const legacy = await (await post('/scores', { mission: 'signal-breach', name: 'Old', timeMs: 200_000, score: 1, difficulty: 'pilot' }, { 'x-forwarded-for': '10.0.0.4' })).json();
+  assert.equal(legacy.ship, 'hangar');
+});
+
+test('a time faster than a third of par is rejected', async t => {
+  const { post } = await server(t);
+  assert.equal(minimumTimeMs('signal-breach'), 50_000);
+  assert.equal(minimumTimeMs('asterion-deepworks'), 140_000);
+  assert.equal(minimumTimeMs('some-user-level'), 10_000);
+  const daily = minimumTimeMs('daily-2026-11-25');
+  assert.ok(daily >= 50_000, 'a daily board uses its mission\'s par');
+  const submit = (timeMs, ip) => post('/scores', { mission: 'signal-breach', name: 'Quick', timeMs, score: 1 }, { 'x-forwarded-for': ip });
+  assert.equal((await submit(49_000, '10.1.0.1')).status, 400);
+  assert.equal((await submit(50_000, '10.1.0.2')).status, 200);
 });
 
 test('shared levels: upload validates, lists, downloads and only an admin can delete', async t => {
