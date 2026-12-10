@@ -28,6 +28,9 @@ import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
 import Hangar, { creditsForRun, upgradeEffects } from './core/Hangar.js';
 import { STOCK_HULL, shipStats, stockFit } from './core/ShipCatalog.js';
 import RunRecorder from './core/RunRecorder.js';
+import { RunStats, debrief } from './core/MissionDebrief.js';
+import { GhostStore, GhostTrack, ghostKey, ghostPosition } from './core/PersonalBestGhost.js';
+import GhostMarker from './effects/GhostMarker.js';
 import { REGEN_DELAY_MS } from './core/Pilot.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
@@ -190,6 +193,7 @@ export default class Game {
 
   endSession() {
     this.diagnostics.invalidateCapture?.('Session ended during capture');
+    this.ghostMarker?.dispose(); this.ghostMarker = null;
     this.stepper.reset();
     this.session.end(); // Invalidate callbacks before touching entities or UI.
     this.mission = null;
@@ -317,6 +321,7 @@ export default class Game {
           }
           const door = this.levelManager.interaction?.hitDoor(collider);
           if (door) this.uiManager.showMessage(door.concealed ? 'Hidden passage opening' : 'Door opening', 1800, '#ffce77');
+          if (door?.concealed) this.runStats?.secretFound();
         },
       });
       if (this.levelManager.currentLevel?.kind === 'arena' && !endless) {
@@ -363,6 +368,13 @@ export default class Game {
         ? new RunRecorder({ missionId: level.id, seed: this.session.rng.seed, difficulty: this.gameState.difficulty.id,
           ship: daily ? 'stock' : this.shipRules ?? 'hangar', daily: daily?.dayKey ?? null })
         : null;
+      // Debrief stats for every mission attempt; a personal-best ghost for solo authored runs.
+      this.runStats = !endless && !this.anarchy ? new RunStats({ secretsTotal: level.doors?.filter(door => door.concealed && door.activation === 'shot').length ?? 0 }) : null;
+      this.ghostKey = this.runRecorder ? ghostKey(level.id, this.gameState.difficulty.id, daily ? `daily-${daily.dayKey}` : this.shipRules ?? 'hangar') : null;
+      this.ghostTrack = this.ghostKey ? new GhostTrack() : null;
+      this.ghostRoute = this.ghostKey ? (this.ghostStore ??= new GhostStore()).get(this.ghostKey) : null;
+      this.ghostMarker?.dispose(); this.ghostMarker = null;
+      if (this.ghostRoute && this.renderer && this.settings?.values.ghost !== false) this.ghostMarker = new GhostMarker(this.scene);
       this.inputManager.requestPointerLock();
       return true;
     } catch (error) {
@@ -490,6 +502,13 @@ export default class Game {
       parMs, timeMs: this.session.timeMs, missionId: rated.id ?? null } : null;
     const progress = this.recordCampaignProgress();
     const campaignProgress = this.recordUserCampaignProgress();
+    // Personal-best ghost: compare with the stored route, then keep this one if faster.
+    const ghostTimeMs = this.ghostRoute?.timeMs ?? null;
+    this.lastGhostSaved = !!(this.ghostKey && this.ghostTrack && this.ghostStore?.offer(this.ghostKey, this.ghostTrack.finish(this.session.timeMs, this.spaceship.group.position)));
+    this.lastDebrief = debrief(this.runStats, { timeMs: this.session.timeMs, ghostTimeMs, rating: this.lastRating, best: progress?.record ?? null,
+      newBestTime: progress?.newBestTime ?? false, difficulty: this.gameState.difficulty.id,
+      kills: Object.values(this.gameState.enemyKills).reduce((sum, value) => sum + value, 0), story: this.lastStorySummary });
+    if (this.lastGhostSaved) this.lastDebrief.splice(-1, 0, ghostTimeMs === null ? 'Ghost saved: race this route next time' : 'New personal-best ghost saved');
     this.inputManager.clearKeys();
     this.releasePointerLock();
     this.audioManager.stopAllSounds();
@@ -871,7 +890,7 @@ export default class Game {
     const environment = this.levelManager.environment?.update(this.session, this.spaceship.group.position, this.spaceship.radius);
     if (environment?.entered) this.uiManager.showMessage(environment.entered === 'lava'
       ? 'LAVA CONTACT · Move clear of the surface' : 'WATER / COOLANT · Surface contact', 1800, environment.entered === 'lava' ? '#ff9944' : '#70dce8');
-    if (environment?.damage && !this.online) this.gameState.takeDamage(environment.damage);
+    if (environment?.damage && !this.online) this.gameState.takeDamage(environment.damage, undefined, null, { cause: 'hazard surface' });
     // Every other pilot touches lava and water too (each with their own damage cadence).
     if (this.levelManager.environment && !this.online) for (const pilot of this.gameState.pilots) {
       if (pilot.local || !pilot.alive || !pilot.position) continue;
@@ -902,6 +921,7 @@ export default class Game {
       this.powerUpManager.spawnRandomPowerup();
       this.lastPowerupSpawnTime = this.session.timeMs;
     }
+    this.ghostTrack?.sample(this.session.timeMs, this.spaceship.group.position);
     this.uiManager.updateHUD();
     this.diagnostics.recordUpdate();
   }
@@ -1234,6 +1254,7 @@ export default class Game {
       const frameStart = this.diagnostics.enabled ? performance.now() : 0;
       this.inputManager?.pollGamepad?.();
       this.advanceFrame(this.clock.getDelta());
+      this.ghostMarker?.update(['playing', 'paused'].includes(this.session.phase) ? ghostPosition(this.ghostRoute, this.session.timeMs) : null, this.session.timeMs);
       this.online?.frame();
       this.updateTeamMarkers();
       if (this.shipView && this.levelManager) {

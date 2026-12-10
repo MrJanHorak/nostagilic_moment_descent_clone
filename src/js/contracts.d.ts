@@ -18,6 +18,8 @@ export interface UserPreferences {
   readonly difficulty: 'trainee' | 'pilot' | 'veteran' | 'insane';
   /** Crosshair hit markers and directional hit glows (off for players who avoid flashing). */
   readonly hitCues: boolean;
+  /** Show the personal-best ghost on missions you have cleared before. */
+  readonly ghost: boolean;
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';
@@ -57,6 +59,8 @@ export interface PlayerAudio {
 }
 export interface PlayerSessionActions {
   die(): boolean;
+  /** Debrief statistics for the current attempt (core/MissionDebrief.js). */
+  readonly runStats?: import('./core/MissionDebrief.js').RunStats | null;
   completeSession(): boolean;
   /** Modes with respawns (Anarchy) take over a pilot going down; true when handled. */
   pilotDown?(pilot: import('./core/Pilot.js').default, attackerId: string | null): boolean;
@@ -70,6 +74,7 @@ export interface InputGameActions {
   readonly activeAnimations: SimulationAnimation[];
   /** Records a solo leaderboard run for replay verification (core/RunRecorder.js). */
   readonly runRecorder?: import('./core/RunRecorder.js').default | null;
+  readonly runStats?: import('./core/MissionDebrief.js').RunStats | null;
   togglePause(): boolean;
   pauseGame(): boolean;
   releasePointerLock(): void;

@@ -15,6 +15,7 @@ import { DIFFICULTIES } from '../core/Difficulty.js';
 import { keyLabel } from '../core/ControlBindings.js';
 import CommsPanel from './CommsPanel.js';
 import { MessageStack } from './MessageStack.js';
+import { failureCause } from '../core/MissionDebrief.js';
 import NetPanel from './NetPanel.js';
 import MissionLogPanel from './MissionLogPanel.js';
 import { optionalSummary } from '../core/MissionStatus.js';
@@ -608,6 +609,25 @@ class UIManager {
           dailyBoard.textContent = `Today’s top pilots: ${result.entries.slice(0, 3).map((/** @type {any} */ entry, /** @type {number} */ i) => `${i + 1}. ${entry.name} ${formatMissionTime(entry.timeMs)}`).join(', ')}`;
         });
       }
+      // Featured mission: hand-picked on the server (scripts/moderate.mjs feature ...).
+      const featuredApi = createGameServerApi();
+      if (featuredApi.available) void featuredApi.featured().then(result => {
+        const pick = result?.featured;
+        if (!pick || !fly.isConnected || fly.querySelector('#featured-mission-btn')) return;
+        const authored = pick.kind === 'mission' ? this.game.levelManager?.levels.findIndex((/** @type {any} */ level) => level.id === pick.id && (level.campaignOrder || level.team)) ?? -1 : -1;
+        if (pick.kind === 'mission' && authored === -1) return;
+        const label = pick.kind === 'shared' ? `${pick.level.name} · by ${pick.level.author}` : this.game.levelManager.levels[authored].name;
+        const button = createKey('FEATURED MISSION', { id: 'featured-mission-btn', meta: label, onClick: async () => {
+          if (pick.kind === 'mission') { this.game.selectLevel(authored); return; }
+          const got = await featuredApi.getLevel(pick.id);
+          if (got?.document) this.game.startLevelDocument(got.document);
+          else this.showMessage('The featured mission could not be downloaded.', 2600, '#ff9944');
+        } });
+        if (pick.note) button.title = pick.note;
+        const note = document.createElement('p'); note.className = 'dk-daily-note'; note.id = 'featured-mission-note';
+        note.textContent = pick.note || 'Picked by the server crew';
+        fly.append(button, note);
+      });
       const myLevelsButton = createKey('MY LEVELS', { id: 'my-levels-btn', meta: 'Play and share your own', onClick: () => this.game.showUserLevels() });
       const designerLink = document.createElement('a');
       designerLink.href = '/editor.html'; designerLink.id = 'level-designer-link';
@@ -1194,13 +1214,16 @@ class UIManager {
       lines.unshift(`DAILY CHALLENGE · ${daily.challenge.dayKey} · ${daily.challenge.modifier.label}`);
       lines.push(`Best today: ${formatMissionTime(daily.record.timeMs)}${daily.newBest ? ' · NEW DAILY BEST' : ''} · Runs today: ${daily.record.runs} · Streak: ${daily.streak} day${daily.streak === 1 ? '' : 's'}`);
     }
+    // Debrief: ghost comparison, combat, what hurt you, secrets, and one next goal.
+    if (this.game?.lastDebrief?.length) lines.push(...this.game.lastDebrief.slice(0, -1));
     const credits = this.game?.lastCredits;
     if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`);
     const rating = this.game?.lastRating;
     if (rating) {
       lines.push(`${MEDAL_ICONS[rating.medal]} ${MEDAL_LABELS[rating.medal].toUpperCase()} MEDAL · Par ${formatMissionTime(rating.parMs)}${progress?.newBestMedal ? ' · NEW BEST MEDAL' : ''}`);
-      if (rating.next) lines.push(rating.next);
     }
+    const goal = this.game?.lastDebrief?.at(-1) ?? (rating?.next ? `NEXT GOAL: ${rating.next}` : null);
+    if (goal) lines.push(goal);
     if (progress) {
       const record = progress.record;
       lines.push(`Difficulty: ${progress.difficulty.label}`);
@@ -1400,7 +1423,9 @@ class UIManager {
     if (this.game.online) { this.showOnlineMissionResult('MISSION FAILED', 'The whole team is down and no lives are left.'); return; }
     const meltdown = this.game?.failureReason === 'reactor';
     this.hudElements.gameOverDisplay.querySelector('h2').textContent = meltdown ? 'REACTOR MELTDOWN' : 'SYSTEM FAILURE';
-    this.hudElements.finalScore.textContent = `${meltdown ? 'Escape time expired · ' : ''}Final Score: ${this.gameState.score}`;
+    const cause = meltdown ? null : failureCause(this.game?.runStats);
+    this.hudElements.finalScore.textContent = `${meltdown ? 'Escape time expired · ' : ''}Final Score: ${this.gameState.score}${cause ? `\n${cause}` : ''}`;
+    this.hudElements.finalScore.style.whiteSpace = 'pre-line';
     this.hudElements.gameOverDisplay.style.display = 'block';
   }
 

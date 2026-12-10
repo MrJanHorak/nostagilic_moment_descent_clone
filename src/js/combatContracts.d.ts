@@ -170,6 +170,8 @@ export interface EnemyProjectile extends ProjectileBase {
   timestamp: number;
   life: number;
   bomb?: BombState;
+  /** The robot type that fired it, named in the debrief ("fighter fire"). */
+  ownerType?: string;
 }
 export type Projectile = PlayerProjectile | EnemyProjectile;
 export interface CombatWorld {

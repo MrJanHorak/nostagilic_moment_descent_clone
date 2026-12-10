@@ -155,12 +155,14 @@ export default class GameState {
   /** Damage one pilot (the local one by default). Only the local pilot's damage
    * reaches this screen's HUD, audio and camera.
    * @param {number} amount @param {Pilot} [pilot] @param {string | null} [attackerId] The pilot who caused it, if any.
-   * @param {{splash?: boolean, from?: import('three').Vector3, color?: number}} [options] Splash and blast damage is reduced by a hardened shield;
-   *   `from` and `color` (where the hit came from, what hit) drive the visual hit cues. */
-  takeDamage(amount, pilot = this.localPilot, attackerId = null, { splash = false, from, color } = {}) {
+   * @param {{splash?: boolean, from?: import('three').Vector3, color?: number, cause?: string}} [options] Splash and blast damage is reduced by a hardened shield;
+   *   `from` and `color` (where the hit came from, what hit) drive the visual hit cues; `cause` names it in the debrief. */
+  takeDamage(amount, pilot = this.localPilot, attackerId = null, { splash = false, from, color, cause } = {}) {
     if (this.session.phase !== 'playing' || amount <= 0 || !pilot.alive) return;
     amount = scaleIncomingDamage(amount, this.difficulty);
     if (splash) amount *= pilot.loadout?.splash ?? 1;
+    // The debrief's "what hurt you": only this screen's pilot, after difficulty scaling.
+    if (pilot.local) this.game?.runStats?.hurt(cause ?? (attackerId ? `pilot ${attackerId}` : 'unknown'), Math.min(amount, pilot.health));
     pilot.lastHitMs = this.session.timeMs;
     pilot.health = Math.max(0, pilot.health - amount);
     // Visual hit cues (shield flash on the struck ship, marker for the attacker) and,

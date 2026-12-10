@@ -9,7 +9,8 @@ const PLAYER_HIT_RADIUS = 0.5;
  * hit flash on the struck pilot's screen. @param {any} projectile @param {THREE.Vector3} point */
 function shotSource(projectile, point) {
   const back = projectile.velocity?.lengthSq?.() ? projectile.velocity.clone().normalize().multiplyScalar(-3) : new THREE.Vector3();
-  return { from: point.clone().add(back), color: projectile.mesh?.material?.color?.getHex?.() ?? 0xff3322 };
+  return { from: point.clone().add(back), color: projectile.mesh?.material?.color?.getHex?.() ?? 0xff3322,
+    cause: projectile.ownerType ? `${projectile.ownerType} fire` : 'robot fire' };
 }
 
 /** Each shot of a twin-pulse pair (two per trigger pull: 1.2× the damage of one shot). */
@@ -103,7 +104,7 @@ class ProjectileManager {
     return bodies;
   }
 
-  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount @param {{splash?: boolean, from?: import('three').Vector3, color?: number}} [options] */
+  /** @private @param {import('../core/GameState.js').default} gameState @param {import('../contracts.js').ShotPlayer} body @param {number} amount @param {{splash?: boolean, from?: import('three').Vector3, color?: number, cause?: string}} [options] */
   damageBody(gameState, body, amount, options = {}) {
     if (body.pilot && body.pilot !== gameState.localPilot) gameState.takeDamage(amount, body.pilot, null, options);
     else gameState.takeDamage(amount, undefined, null, options);
@@ -325,7 +326,7 @@ class ProjectileManager {
       const distance = Math.max(0, center.distanceTo(body.position) - body.radius);
       const damage = blastDamage(distance, { blastRadius: bomb.radius, blastDamage: bomb.damage, edgeFactor: bomb.edgeFactor });
       if (damage <= 0 || !hasLineOfSight(center, body.position, this.combatWorld.getColliders?.() ?? [])) continue;
-      this.damageBody(gameState, body, damage, { splash: true, from: center.clone(), color: 0xff8833 });
+      this.damageBody(gameState, body, damage, { splash: true, from: center.clone(), color: 0xff8833, cause: 'bomb blasts' });
       if (gameState.isGameOver) return;
     }
   }
@@ -874,6 +875,8 @@ class ProjectileManager {
       timestamp: this.now(),
       ownerManager: this,
       launchOrigin: enemy.mesh.position.clone(),
+      // Named in the debrief's damage sources ("fighter fire").
+      ownerType: enemy.type?.name ?? 'robot',
     };
 
     // Add to scene and projectiles array

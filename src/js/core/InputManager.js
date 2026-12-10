@@ -270,6 +270,7 @@ class InputManager {
     if (shot && online) online.queueFire();
     // A recorded run keeps each shot that actually fired, with the aim at that moment.
     if (shot && !online && this.game?.spaceship) this.game.runRecorder?.event('fire', null, this.game.spaceship.group.quaternion);
+    if (shot) this.game?.runStats?.shotFired();
     return shot;
   }
 

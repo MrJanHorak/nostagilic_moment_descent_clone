@@ -5,7 +5,7 @@ export const SETTINGS_KEY = 'descended.settings.v1';
 export const DEFAULT_SETTINGS = Object.freeze({
   mouseSensitivity: 1, invertY: false, musicVolume: 0.4, effectsVolume: 0.6, muted: false,
   cameraView: 'cockpit', headlights: true, showHUD: true, difficulty: DEFAULT_DIFFICULTY,
-  hitCues: true,
+  hitCues: true, ghost: true,
 });
 
 /** @param {unknown} source @param {number} fallback */
@@ -32,6 +32,7 @@ function normalize(source, fallback = DEFAULT_SETTINGS) {
     showHUD: 'showHUD' in record && typeof record.showHUD === 'boolean' ? record.showHUD : fallback.showHUD,
     difficulty: 'difficulty' in record && isDifficultyId(record.difficulty) ? record.difficulty : fallback.difficulty,
     hitCues: 'hitCues' in record && typeof record.hitCues === 'boolean' ? record.hitCues : fallback.hitCues,
+    ghost: 'ghost' in record && typeof record.ghost === 'boolean' ? record.ghost : fallback.ghost,
   });
 }
 

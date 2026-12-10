@@ -3,6 +3,8 @@
 //   ... node scripts/moderate.mjs keep <id>     clear its reports and show it again
 //   ... node scripts/moderate.mjs delete <id>   remove it from the library
 //   ... node scripts/moderate.mjs show <id>     download its document to <id>.json to look at
+//   ... node scripts/moderate.mjs feature <shared-level-id | mission-id> ["note"]   set the featured mission
+//   ... node scripts/moderate.mjs unfeature     clear it
 import { writeFile } from 'node:fs/promises';
 
 const base = (process.env.DESCENDED_SERVER ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
@@ -33,6 +35,13 @@ if (command === 'list') {
 } else if (command === 'show' && id) {
   const { level, document } = await call(`/levels/${id}`);
   await writeFile(`${id}.json`, JSON.stringify(document, null, 2)); console.log(`Saved "${level.name}" to ${id}.json (open it in the level designer).`);
+} else if (command === 'feature' && id) {
+  // Ten-character ids are shared levels; anything else is an authored mission id (e.g. the-seal).
+  const kind = /^[a-z0-9]{10}$/.test(id) ? 'shared' : 'mission';
+  const { featured } = await call('/admin/featured', { method: 'PUT', body: JSON.stringify({ kind, id, note: process.argv[4] ?? '' }) });
+  console.log(`Featured ${featured.kind} ${featured.id}${featured.note ? `: ${featured.note}` : ''}`);
+} else if (command === 'unfeature') {
+  await call('/admin/featured', { method: 'DELETE' }); console.log('No featured mission.');
 } else {
-  console.error('Usage: node scripts/moderate.mjs [list | keep <id> | delete <id> | show <id>]'); process.exit(1);
+  console.error('Usage: node scripts/moderate.mjs [list | keep <id> | delete <id> | show <id> | feature <id> ["note"] | unfeature]'); process.exit(1);
 }

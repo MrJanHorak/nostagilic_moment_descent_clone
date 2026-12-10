@@ -192,3 +192,22 @@ test('level uploads are capped per address and per server each day', async t => 
   clock += 86_400_000;
   assert.equal((await upload('6.6.6.6')).status, 201, 'a new day resets the caps');
 });
+
+test('the featured mission is set by an admin and hides itself if its level is hidden or gone', async t => {
+  const { base, post } = await server(t, { adminToken: 'secret' });
+  const admin = { authorization: 'Bearer secret', 'content-type': 'application/json' };
+  assert.deepEqual(await (await fetch(`${base}/featured`)).json(), { featured: null });
+  const feature = body => fetch(`${base}/admin/featured`, { method: 'PUT', headers: admin, body: JSON.stringify(body) });
+  assert.equal((await fetch(`${base}/admin/featured`, { method: 'PUT', body: '{}' })).status, 401);
+  assert.equal((await feature({ kind: 'mission', id: 'nope' })).status, 404);
+  assert.equal((await feature({ kind: 'mission', id: 'the-seal', note: 'Flood escape under 2:30?' })).status, 200);
+  let { featured } = await (await fetch(`${base}/featured`)).json();
+  assert.equal(featured.id, 'the-seal'); assert.equal(featured.note, 'Flood escape under 2:30?');
+  const document = JSON.parse(readFileSync(new URL('../src/js/core/levels/documents/relay-gate.v2.json', import.meta.url), 'utf8'));
+  const { level } = await (await post('/levels', { document, name: 'Community pick', author: 'Ada' }, { 'x-forwarded-for': '4.3.2.1' })).json();
+  await feature({ kind: 'shared', id: level.id });
+  ({ featured } = await (await fetch(`${base}/featured`)).json());
+  assert.equal(featured.level.name, 'Community pick'); assert.equal(featured.level.reports, undefined);
+  await fetch(`${base}/levels/${level.id}`, { method: 'DELETE', headers: admin });
+  assert.deepEqual(await (await fetch(`${base}/featured`)).json(), { featured: null }, 'a deleted level is no longer featured');
+});

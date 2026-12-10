@@ -148,7 +148,7 @@ class EnemyManager {
    * @param {import('../combatContracts.js').EnemyShooter & {target?: TargetChoice}} enemy @param {number} amount */
   damageTarget(enemy, amount) {
     const pilot = enemy.target?.pilot;
-    const source = { from: enemy.mesh.position.clone(), color: /** @type {any} */ (enemy.type).color };
+    const source = { from: enemy.mesh.position.clone(), color: /** @type {any} */ (enemy.type).color, cause: `${/** @type {any} */ (enemy.type).name ?? 'robot'} attacks` };
     if (pilot && pilot !== this.gameState.localPilot) this.gameState.takeDamage(amount, pilot, null, source);
     else this.gameState.takeDamage(amount, undefined, null, source);
   }
@@ -164,7 +164,10 @@ class EnemyManager {
     const left = () => enemy.health / (enemy.maxHealth || enemy.health || 1);
     if (!kill) this.effectsManager.showHealthBar?.(enemy.mesh, left(), enemy.type?.size ?? 0.5, left);
     const local = this.gameState.localPilot?.id ?? 'local';
-    if (projectile?.ownerId === local || projectile?.ownerId === 'local') this.gameState.uiManager?.showHitMarker?.({ kill, armored });
+    if (projectile?.ownerId === local || projectile?.ownerId === 'local') {
+      this.gameState.uiManager?.showHitMarker?.({ kill, armored });
+      /** @type {any} */ (this.gameState).game?.runStats?.shotHit();
+    }
   }
 
   /** Where the pilot who fired a shot is, if the shot names its owner.

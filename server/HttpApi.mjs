@@ -54,6 +54,9 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
   /** @type {{id: string, name: string, author: string, rooms: number, version: number, createdAt: string, downloads: number,
    *   reports?: {count: number, reasons: string[], reporters: string[]}, hidden?: boolean, reviewed?: boolean}[]} */
   let levels = [];
+  /** The hand-picked featured mission: a shared level or an authored mission, with a note.
+   * @type {{kind: 'shared' | 'mission', id: string, note: string, setAt: string} | null} */
+  let featured = null;
   /** "day" or "day:address" -> uploads that UTC day @type {Map<string, number>} */
   const uploadsToday = new Map();
   /** id -> document text, when there is no data directory @type {Map<string, string>} */
@@ -65,6 +68,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     await mkdir(join(dataDir, 'levels'), { recursive: true });
     scores = await readJson(join(dataDir, 'scores.json'), {});
     levels = await readJson(join(dataDir, 'levels', 'index.json'), []);
+    featured = await readJson(join(dataDir, 'featured.json'), null);
   }
   /** @param {string} path @param {any} fallback */
   async function readJson(path, fallback) {
@@ -157,7 +161,8 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
    * @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
   async function handle(request, response) {
     const url = new URL(request.url ?? '/', 'http://local');
-    if (!url.pathname.startsWith('/scores') && !url.pathname.startsWith('/levels') && !url.pathname.startsWith('/account/') && !url.pathname.startsWith('/admin/')) return false;
+    if (!url.pathname.startsWith('/scores') && !url.pathname.startsWith('/levels') && !url.pathname.startsWith('/account/') && !url.pathname.startsWith('/admin/')
+      && url.pathname !== '/featured') return false;
     const origin = corsOrigin(request);
     if (request.method === 'OPTIONS') {
       response.writeHead(origin ? 204 : 403, origin ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -224,6 +229,25 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
       if (url.pathname === '/levels' && request.method === 'GET') {
         // Levels hidden by reports stay out of the public list until an admin reviews them.
         send(response, 200, { levels: levels.filter(level => !level.hidden).slice(0, 100).map(publicLevel) }, origin); return true;
+      }
+      // ── Featured mission (set by hand with ADMIN_TOKEN) ──
+      if (url.pathname === '/featured' && request.method === 'GET') {
+        const level = featured?.kind === 'shared' ? levels.find(entry => entry.id === featured?.id && !entry.hidden) : null;
+        const live = featured?.kind === 'mission' ? missions.has(featured.id) : !!level;
+        send(response, 200, { featured: featured && live ? { ...featured, level: level ? publicLevel(level) : null } : null }, origin); return true;
+      }
+      if (url.pathname === '/admin/featured' && (request.method === 'PUT' || request.method === 'DELETE')) {
+        if (!isAdmin(request)) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
+        if (request.method === 'DELETE') featured = null;
+        else {
+          const body = await readBody(request);
+          const kind = body?.kind === 'mission' ? 'mission' : 'shared', id = String(body?.id ?? '');
+          if (kind === 'shared' ? !levels.some(level => level.id === id) : !missions.has(id)) { send(response, 404, { error: 'not-found' }, origin); return true; }
+          const note = typeof body.note === 'string' ? body.note.replace(/\p{Cc}/gu, ' ').trim().slice(0, 140) : '';
+          featured = { kind, id, note, setAt: new Date(now()).toISOString() };
+        }
+        await save(join(dataDir ?? '', 'featured.json'), JSON.stringify(featured));
+        send(response, 200, { featured }, origin); return true;
       }
       // ── Moderation (ADMIN_TOKEN) ──
       if (url.pathname === '/admin/reports' && request.method === 'GET') {

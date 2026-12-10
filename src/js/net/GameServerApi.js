@@ -91,6 +91,8 @@ export function createGameServerApi({ base = savedServer().base } = {}) {
       base
         ? request(`${base}/levels/${encodeURIComponent(id)}`)
         : Promise.resolve(null),
+    /** The hand-picked featured mission, if the server has one. */
+    featured: () => (base ? request(`${base}/featured`) : Promise.resolve(null)),
     /** Flag a shared level for the server's moderator. @param {string} id @param {string} [reason] */
     reportLevel: (id, reason = '') =>
       base

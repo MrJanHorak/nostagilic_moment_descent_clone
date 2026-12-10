@@ -66,6 +66,8 @@ export default class SettingsDialog {
           <label><input id="show-flight-hud" type="checkbox"> Show flight HUD</label>
           <label><input id="hit-cues" type="checkbox" aria-describedby="hit-cues-hint"> Visual hit cues</label>
           <p id="hit-cues-hint" class="settings-hint">A marker on the crosshair when your shots hit, and a coloured glow on the screen edge where you are hit from. Turn off to avoid flashing.</p>
+          <label><input id="ghost-route" type="checkbox" aria-describedby="ghost-route-hint"> Personal-best ghost</label>
+          <p id="ghost-route-hint" class="settings-hint">A faint marker flies the route of your fastest clear of a mission, so you can race it. Kept in this browser only.</p>
           <p class="settings-hint">In flight: C cycles the camera, M expands the map, L toggles headlights, H toggles instruments (default keys).</p>
         </section>
         <section aria-labelledby="settings-sound">
@@ -95,6 +97,7 @@ export default class SettingsDialog {
     const headlights = dialog.querySelector('input#ship-headlights');
     const showHUD = dialog.querySelector('input#show-flight-hud');
     const hitCues = dialog.querySelector('input#hit-cues');
+    const ghost = dialog.querySelector('input#ghost-route');
     const musicOutput = dialog.querySelector('output#music-volume-value');
     const effectsOutput = dialog.querySelector('output#effects-volume-value');
     const output = dialog.querySelector('output#sensitivity-value');
@@ -103,7 +106,7 @@ export default class SettingsDialog {
     const done = dialog.querySelector('button.settings-done');
     if (!(sensitivity instanceof HTMLInputElement) || !(invert instanceof HTMLInputElement) ||
       !(music instanceof HTMLInputElement) || !(effects instanceof HTMLInputElement) ||
-      !(mute instanceof HTMLInputElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !(hitCues instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
+      !(mute instanceof HTMLInputElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !(hitCues instanceof HTMLInputElement) || !(ghost instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
       !output || !status || !(reset instanceof HTMLButtonElement) || !(done instanceof HTMLButtonElement) ||
       !(difficulty instanceof HTMLSelectElement) || !difficultyHint) {
       throw new Error('Settings dialog controls are missing');
@@ -118,6 +121,7 @@ export default class SettingsDialog {
       mute.checked = this.settings.values.muted;
       cameraView.value = this.settings.values.cameraView; headlights.checked = this.settings.values.headlights; showHUD.checked = this.settings.values.showHUD;
       hitCues.checked = this.settings.values.hitCues;
+      ghost.checked = this.settings.values.ghost;
       musicOutput.textContent = `${music.value}%`;
       effectsOutput.textContent = `${effects.value}%`;
       output.textContent = `${this.settings.values.mouseSensitivity.toFixed(2)}×`;
@@ -136,6 +140,7 @@ export default class SettingsDialog {
     headlights.addEventListener('change', () => { this.settings.update({ headlights: headlights.checked }); refresh(); });
     showHUD.addEventListener('change', () => { this.settings.update({ showHUD: showHUD.checked }); refresh(); });
     hitCues.addEventListener('change', () => { this.settings.update({ hitCues: hitCues.checked }); refresh(); });
+    ghost.addEventListener('change', () => { this.settings.update({ ghost: ghost.checked }); refresh(); });
     reset.addEventListener('click', () => { this.settings.reset(); refresh(); });
     done.addEventListener('click', () => this.close());
     // Escape closes only this dialog; slider arrows and F never reach gameplay handlers.
