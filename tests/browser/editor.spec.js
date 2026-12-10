@@ -57,7 +57,7 @@ test('designer: assemble three spaces, undo invalid edit, export and reload prod
   await expect(page.locator('#room-count')).toHaveText('1 / 256');
   await page.locator('#file').setInputFiles(path);
   await expect(page.locator('#room-count')).toHaveText('3 / 256');
-  await expect(page.locator('#save-state')).toHaveText('No unsaved changes');
+  await expect(page.locator('#save-state')).toHaveText(/^(No unsaved changes|Backed up · exported just now)$/);
   await page.screenshot({ path: testInfo.outputPath('designer-three-spaces.png'), fullPage: true });
   await page.locator('#file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"formatVersion":999}') });
   await expect(page.locator('#notice')).toContainText('formatVersion');

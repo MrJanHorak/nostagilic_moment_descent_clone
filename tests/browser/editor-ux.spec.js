@@ -94,7 +94,7 @@ test('designer UX: attach at a wall point, edit its door, duplicate/delete/undo 
   await expect(page.locator('#room-count')).toHaveText('1 / 256');
   await page.screenshot({ path: testInfo.outputPath('draft-recovery.png'), fullPage: true });
   await page.getByRole('button', { name: 'Restore draft', exact: true }).click();
-  await expect(page.locator('#room-count')).toHaveText('3 / 256'); await expect(page.locator('#save-state')).toContainText('Unsaved changes');
+  await expect(page.locator('#room-count')).toHaveText('3 / 256'); await expect(page.locator('#save-state')).toContainText('Saved in this browser');
   expect(await exportDocument(page, testInfo, 'recovered.json')).toBe(before);
   await expect(page.getByRole('region', { name: 'Draft recovery', exact: true })).toBeHidden();
 });

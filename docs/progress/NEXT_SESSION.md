@@ -1,6 +1,24 @@
-# Current handoff — October 22, 2026
+# Current handoff — December 10, 2026
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
+
+## December 10 review follow-ups
+
+From an outside review of the game and code (first-session polish, trust, a reason to return). Details in the commit messages on branch `review-followups`.
+
+- **Opening text overlap fixed.** `showMessage` placed every notice at one spot, so the doors hint and the mouse-capture prompt drew over each other at mission start. Notices now stack in one column below the objective strip and clear of the radio panel (`ui/MessageStack.js`), repeated text refreshes its line, at most three show at once. Checked at 1600×900, 1280×720, 960×540 and 740×520.
+- **Leaderboards split by ruleset.** Boards rank only runs with the same difficulty and ship (stock Kestrel or hangar ship) (`core/LeaderboardRules.js`). The server rejects times under a third of par.
+- **Replay verification.** Solo campaign, team and daily runs are recorded as replayable input (`core/RunRecorder.js`) and sent with the score; the server flies them headless in a worker thread (`net/RunVerification.js`, `server/RunVerifier.mjs`). Verified times get ✓; an edited claim is refused. Hangar ships are not verifiable yet (their fit is not in the replay). Measured: ~0.75 ms per step on Deepworks (about 19 s for a 7-minute run); constant mouse look adds about 93 bytes per step. Runs only while no online match is in progress; `VERIFY_RUNS=0` turns it off.
+- **Moderation and limits.** Report button on shared levels; three reporters hide a level until reviewed; `scripts/moderate.mjs` lists, keeps, deletes and features. Uploads: five per address and 60 per server each day.
+- **Operations.** The GCP startup script creates an admin token once (`/etc/descended/env`) and a daily backup timer (14 days in `/var/backups/descended`); restore steps are in the deploy guide. The server warns at startup when ADMIN_TOKEN, DATA_DIR or ALLOW_ORIGINS is missing.
+- **Debrief, ghost, featured mission.** The completion screen shows robots destroyed, accuracy, damage by source, secrets, ghost comparison and one NEXT GOAL; the failure screen names what did the most damage. A personal-best ghost (Settings) flies your fastest route. The server can feature one mission with a note.
+- **Editor save line** says where work lives and when it was last exported; amber when a backup is overdue, red when the browser cannot save.
+- **Tests:** 772 unit, simulation and server tests pass (was 749). Lint and typecheck pass.
+- **Owner checks:**
+  1. Run the [first-session playtest kit](../PLAYTEST_KIT.md) with five players and fix the top three blockers.
+  2. After deploying, read the admin token (`sudo cat /etc/descended/env`), run `node scripts/moderate.mjs`, and do one practice restore from a backup.
+  3. Fly one campaign mission to the end with a server set, and check the result screen shows ✓ after a moment (or `busy` while someone is playing online).
+  4. Tune `MIN_PAR_FRACTION` (one third of par) if real speedruns get close to it.
 
 ## November 23 housekeeping
 

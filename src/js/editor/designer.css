@@ -189,3 +189,7 @@ main #tutorial { position: absolute; top: 56px; right: 12px; z-index: 30; width:
 
 .inspector-header .room-name { margin: 0 0 8px; font-size: 11px; }
 .inspector-header .room-name input { padding: 5px 7px; font-size: 12px; }
+
+/* Save line: amber when a backup is overdue, red when the browser could not save. */
+#save-state[data-tone="warn"] { color: #ffce77; }
+#save-state[data-tone="danger"] { color: #ff7755; font-weight: 700; }

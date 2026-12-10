@@ -1,3 +1,4 @@
+import { ExportLog, saveStateLabel } from './SaveState.js';
 import connectionDialog from './ConnectionDialog.js';
 import doorDialog from './DoorDialog.js';
 import escapeDialog from './EscapeDialog.js';
@@ -197,6 +198,9 @@ let selectedContentId = '@spawn';
 /** @type {import('../levelDocument.js').Face | null} */ let selectedFace = null;
 /** @type {'room' | 'wall' | 'content' | 'connections' | 'all'} */ let inspector = 'room';
 const drafts = new EditorDraftStore();
+/** Whether the last draft save worked, and when each mine was last exported (the save line). */
+let lastDraftSaved = true;
+const exportLog = new ExportLog();
 const panelContainer = document.createElement('div'); panelContainer.id = 'inspector-panels'; document.querySelector('.right-panel')?.append(panelContainer);
 for (const [key, ids] of Object.entries({ room: ['properties'], wall: ['surface-face', 'opening-connection'], content: ['content-selection'], connections: ['source-port', 'connections'] })) {
   const panel = document.createElement('div'); panel.id = `inspector-${key}`; panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', `tab-${key}`);
@@ -229,7 +233,7 @@ function refreshDraftStatus() {
   element('recovery-description').textContent = drafts.pending ? `Local draft available: ${drafts.pending.document.name} · ${new Date(drafts.pending.savedAt).toLocaleString()}` : drafts.status;
   button('restore-draft').disabled = !drafts.pending;
 }
-function saveDraft() { drafts.save(model.document); refreshDraftStatus(); }
+function saveDraft() { lastDraftSaved = drafts.save(model.document) || drafts.blocked; refreshDraftStatus(); }
 /** @param {unknown} error */
 function report(error) { element('notice').textContent = error instanceof Error ? error.message : String(error); }
 /** @param {() => void} action */
@@ -311,7 +315,8 @@ function refresh(rebuild = true) {
   if (selectionKind === 'wall' && selectedFace) select('surface-face').value = selectedFace;
   element('inspector-selection').textContent = group.size ? `${group.size + 1} ${selectionKind === 'content' ? 'items' : 'rooms'} selected · editing ${selectionKind === 'content' ? selectedContentId : selectedId}` : selectionKind === 'wall' && selectedFace ? `${room.id} · ${faceLabel(room, selectedFace)}` : selectionKind === 'content' ? `${selectedContentId === '@spawn' ? 'Player spawn' : selectedContentId} · ${roomTitle(room)}` : `${roomTitle(room)} · Room`;
   input('name').value = model.document.name;
-  element('save-state').textContent = model.dirty ? 'Unsaved changes · Export a backup' : 'No unsaved changes';
+  const saveState = saveStateLabel({ dirty: model.dirty, draftSaved: lastDraftSaved, draftAvailable: !!drafts.storage, lastExportAt: exportLog.get(model.document.id), now: Date.now() });
+  element('save-state').textContent = saveState.text; element('save-state').dataset.tone = saveState.tone;
   element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
   element('room-count').textContent = `${model.document.rooms.length} / ${EXPANDED_LIMITS.rooms}`;
   button('undo').disabled = !model.past.length; button('redo').disabled = !model.future.length;
@@ -586,6 +591,7 @@ element('export').onclick = () => {
     const url = URL.createObjectURL(new Blob([model.export()], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = `${model.document.id}.json`;
     document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportLog.record(model.document.id, Date.now());
     model.markSaved(); refresh(false); saveDraft(); element('notice').textContent = 'JSON exported. Keep this file as your portable backup.';
   } catch (error) { report(error); }
 };

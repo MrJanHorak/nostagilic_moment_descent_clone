@@ -69,7 +69,7 @@ test('production: designer saves and opens library levels, protects another tab 
     await button(card(other, 'Designer Saved'), 'Save name').click();
     await page.bringToFront(); await page.locator('#name').fill('My Edited Copy'); await page.locator('#name').press('Tab');
     await button(page, 'Save to My Levels').click(); await expect(page.locator('#notice')).toContainText('changed in another tab');
-    await expect(page.locator('#save-state')).toContainText('Unsaved changes');
+    await expect(page.locator('#save-state')).toContainText('Saved in this browser');
     await button(page, 'Save a copy').click(); await expect(page.locator('#notice')).toContainText('Saved to My Levels');
     expect(new URL(page.url()).searchParams.get('level')).not.toBe(key);
     await page.screenshot({ path: info.outputPath('my-levels-editor-save.png') });
@@ -103,5 +103,5 @@ test('production: blocked saving leaves custom levels playable and exportable wi
   await page.reload(); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
   await page.goto('http://127.0.0.1:5184/editor.html'); await page.locator('#name').fill('Temporary Editor'); await page.locator('#name').press('Tab');
   await button(page, 'Save to My Levels').click(); await expect(page.locator('#notice')).toContainText('Temporary library');
-  await expect(page.locator('#save-state')).toContainText('Unsaved changes');
+  await expect(page.locator('#save-state')).toContainText('Saved in this browser');
 });

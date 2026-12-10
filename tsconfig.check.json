@@ -24,6 +24,7 @@
     "src/js/editor/ValidationNavigation.js",
     "src/js/editor/ViewportMenu.js",
     "src/js/editor/EditorDraftStore.js",
+    "src/js/editor/SaveState.js",
     "src/js/editor/ContextActions.js",
     "src/js/editor/StoryContent.js",
     "src/js/editor/EditorHistory.js",

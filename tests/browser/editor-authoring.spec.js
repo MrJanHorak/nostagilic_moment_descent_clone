@@ -102,11 +102,11 @@ test('designer: authored content plays to completion and returns to an unchanged
   await expect(page.locator('#playtest-panel')).toBeHidden(); await expect(page.locator('iframe')).toHaveCount(0);
   expect(await saveJSON(page, testInfo, 'after-playtest.json')).toBe(before);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(page.locator('#save-state')).toContainText('Unsaved changes');
+  await expect(page.locator('#save-state')).toContainText('Saved in this browser');
   // Launch/return again from an unexported draft: no editor input/state is lost.
   await page.getByRole('button', { name: 'Playtest level', exact: true }).click();
   await frame.getByRole('button', { name: 'Start playtest', exact: true }).press('Enter');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Return to editor', exact: true }).click();
-  await expect(page.locator('#playtest-panel')).toBeHidden(); await expect(page.locator('#save-state')).toContainText('Unsaved changes');
+  await expect(page.locator('#playtest-panel')).toBeHidden(); await expect(page.locator('#save-state')).toContainText('Saved in this browser');
 });

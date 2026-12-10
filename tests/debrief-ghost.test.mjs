@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { RunStats, debrief, nextGoal, failureCause } from '../src/js/core/MissionDebrief.js';
 import { GhostStore, GhostTrack, ghostKey, ghostPosition, GHOST_KEY } from '../src/js/core/PersonalBestGhost.js';
 import { headlessGame } from './helpers/headlessGame.mjs';
+import { saveStateLabel, ExportLog, EXPORT_REMINDER_MS } from '../src/js/editor/SaveState.js';
 import { flyCombatArena } from './helpers/autopilot.mjs';
 
 function memory() {
@@ -75,4 +76,20 @@ test('robot shots name their shooter in the damage sources', t => {
   const causes = game.runStats.damageSources().map(source => source.cause);
   assert.ok(causes.length, 'the robots hit the ship');
   assert.ok(causes.every(cause => /^(fighter|scout) (fire|attacks)$/.test(cause)), causes.join(', '));
+});
+
+test('the editor save line says where work lives and nags once a backup is overdue', () => {
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  const label = state => saveStateLabel({ dirty: true, draftSaved: true, draftAvailable: true, lastExportAt: null, now, ...state });
+  assert.deepEqual(label({}), { text: 'Saved in this browser only · never exported · Export JSON for a backup', tone: 'warn' });
+  assert.equal(label({ lastExportAt: now - 5 * 60_000 }).tone, 'ok');
+  assert.match(label({ lastExportAt: now - 5 * 60_000 }).text, /exported 5 min ago/);
+  assert.equal(label({ lastExportAt: now - EXPORT_REMINDER_MS - 1 }).tone, 'warn');
+  assert.equal(label({ draftSaved: false }).tone, 'danger');
+  assert.equal(label({ draftAvailable: false }).tone, 'danger');
+  assert.deepEqual(label({ dirty: false, lastExportAt: now - 2 * 3_600_000 }), { text: 'Backed up · exported 2 h ago', tone: 'ok' });
+  const storage = memory(), log = new ExportLog(() => /** @type {any} */ (storage));
+  log.record('my-mine', now);
+  assert.equal(new ExportLog(() => /** @type {any} */ (storage)).get('my-mine'), now);
+  assert.equal(log.get('other'), null);
 });
