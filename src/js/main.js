@@ -31,6 +31,7 @@ import RunRecorder from './core/RunRecorder.js';
 import { RunStats, debrief } from './core/MissionDebrief.js';
 import { GhostStore, GhostTrack, ghostKey, ghostPosition } from './core/PersonalBestGhost.js';
 import GhostMarker from './effects/GhostMarker.js';
+import ReactorDrama from './effects/ReactorDrama.js';
 import { REGEN_DELAY_MS } from './core/Pilot.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
@@ -194,6 +195,7 @@ export default class Game {
   endSession() {
     this.diagnostics.invalidateCapture?.('Session ended during capture');
     this.ghostMarker?.dispose(); this.ghostMarker = null;
+    this.reactorDrama?.dispose(); this.reactorDrama = null;
     this.stepper.reset();
     this.session.end(); // Invalidate callbacks before touching entities or UI.
     this.mission = null;
@@ -375,6 +377,11 @@ export default class Game {
       this.ghostRoute = this.ghostKey ? (this.ghostStore ??= new GhostStore()).get(this.ghostKey) : null;
       this.ghostMarker?.dispose(); this.ghostMarker = null;
       if (this.ghostRoute && this.renderer && this.settings?.values.ghost !== false) this.ghostMarker = new GhostMarker(this.scene);
+      // Reactor escape: alarms, tremor and red light during the countdown, a meltdown when it runs out.
+      this.lastMeltdown = null;
+      this.reactorDrama = this.mission?.definition.escape && this.renderer ? new ReactorDrama({ scene: this.scene, camera: this.camera, ship: this.spaceship,
+        audio: this.audioManager, calm: () => this.settings?.values.hitCues === false,
+        showMessage: (text, ms, color) => this.uiManager.showMessage(text, ms, color) }) : null;
       this.inputManager.requestPointerLock();
       return true;
     } catch (error) {
@@ -479,6 +486,20 @@ export default class Game {
     this.inputManager.clearKeys();
     this.releasePointerLock();
     this.audioManager.stopAllSounds();
+    if (reason === 'reactor') {
+      // What the meltdown screen reports: how close the exit was, and whether the boost went unused.
+      const escape = this.mission?.definition.escape;
+      this.lastMeltdown = { exitDistance: this.mission ? this.mission.exitPosition.distanceTo(this.spaceship.group.position) : null,
+        boostFraction: this.spaceship.boostFuel / BOOST.capacity, durationSeconds: escape?.durationSeconds ?? null };
+      if (this.reactorDrama) {
+        // Play the meltdown first; the screen follows it (a key or click skips ahead).
+        const generation = this.session.id;
+        const origin = this.levelManager.interaction?.devices?.find(/** @param {any} device */ device => device.id === escape?.triggerDeviceId)?.position ?? null;
+        this.uiManager.updateHUD();
+        this.reactorDrama.meltdown(origin, () => { if (this.session.id === generation && this.session.phase === 'dead') this.uiManager.showGameOver(); });
+        return true;
+      }
+    }
     this.audioManager.playSound('gameOver', { volume: 0.6 });
     this.uiManager.updateHUD();
     this.uiManager.showGameOver();
@@ -1253,7 +1274,8 @@ export default class Game {
     try {
       const frameStart = this.diagnostics.enabled ? performance.now() : 0;
       this.inputManager?.pollGamepad?.();
-      this.advanceFrame(this.clock.getDelta());
+      const delta = this.clock.getDelta();
+      this.advanceFrame(delta);
       this.ghostMarker?.update(['playing', 'paused'].includes(this.session.phase) ? ghostPosition(this.ghostRoute, this.session.timeMs) : null, this.session.timeMs);
       this.online?.frame();
       this.updateTeamMarkers();
@@ -1261,6 +1283,9 @@ export default class Game {
         const aim = this.shipView.update(this.levelManager.solidColliders);
         this.uiManager?.updateShipView?.(aim);
       }
+      // After ShipView has posed the camera: the escape drama may shake it for this frame.
+      this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
+        remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });
       this.levelManager.visibility?.update(this.camera);
       this.renderer?.info?.reset();
       if (this.session.phase !== 'error') this.renderer?.render(this.scene, this.camera);

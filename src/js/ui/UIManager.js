@@ -16,6 +16,7 @@ import { keyLabel } from '../core/ControlBindings.js';
 import CommsPanel from './CommsPanel.js';
 import { MessageStack } from './MessageStack.js';
 import { failureCause } from '../core/MissionDebrief.js';
+import { meltdownSummary } from '../core/EscapeTension.js';
 import NetPanel from './NetPanel.js';
 import MissionLogPanel from './MissionLogPanel.js';
 import { optionalSummary } from '../core/MissionStatus.js';
@@ -1015,7 +1016,9 @@ class UIManager {
         const seconds = Math.ceil(remaining / 1000), time = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`;
         const countdown = `REACTOR CRITICAL · ESCAPE ${time}`;
         if (this.guideEscape.textContent !== countdown) this.guideEscape.textContent = countdown;
-        this.guideEscape.style.color = seconds <= 10 ? '#ff7777' : '#ffce77';
+        this.guideEscape.style.color = seconds <= 10 ? '#ff5544' : seconds <= 30 ? '#ff9a55' : '#ffce77';
+        // Last ten seconds: bigger and blinking (steady with reduced motion).
+        this.guideEscape.classList.toggle('critical', seconds <= 10);
       }
     }
     const extras = this.game?.missionStatus ? optionalSummary(this.game.missionStatus()) : '';
@@ -1423,10 +1426,22 @@ class UIManager {
     if (this.game.online) { this.showOnlineMissionResult('MISSION FAILED', 'The whole team is down and no lives are left.'); return; }
     const meltdown = this.game?.failureReason === 'reactor';
     this.hudElements.gameOverDisplay.querySelector('h2').textContent = meltdown ? 'REACTOR MELTDOWN' : 'SYSTEM FAILURE';
+    // Below the score, in smaller type: what went wrong and (after a meltdown) what would help.
+    const summary = meltdown ? meltdownSummary({ ...(this.game?.lastMeltdown ?? {}), boostKey: this.boostKeyLabel?.() ?? 'B' }) : null;
     const cause = meltdown ? null : failureCause(this.game?.runStats);
-    this.hudElements.finalScore.textContent = `${meltdown ? 'Escape time expired · ' : ''}Final Score: ${this.gameState.score}${cause ? `\n${cause}` : ''}`;
-    this.hudElements.finalScore.style.whiteSpace = 'pre-line';
-    this.hudElements.gameOverDisplay.style.display = 'block';
+    this.hudElements.finalScore.textContent = `Final Score: ${this.gameState.score}`;
+    const display = this.hudElements.gameOverDisplay;
+    let detail = /** @type {HTMLElement | null} */ (display.querySelector('#failure-detail'));
+    if (!detail) {
+      detail = document.createElement('p'); detail.id = 'failure-detail';
+      Object.assign(detail.style, { font: '15px/1.45 var(--dk-font, system-ui), sans-serif', color: '#ffd9cf', margin: '-14px 0 26px', whiteSpace: 'pre-line' });
+      this.hudElements.finalScore.after(detail);
+    }
+    const lines = summary ? [summary.detail, summary.tip ? `TIP: ${summary.tip}` : ''] : [cause ?? ''];
+    detail.textContent = lines.filter(Boolean).join('\n');
+    detail.hidden = !detail.textContent;
+    display.classList.toggle('meltdown', meltdown);
+    display.style.display = 'block';
   }
 
   hideStartScreen() {
