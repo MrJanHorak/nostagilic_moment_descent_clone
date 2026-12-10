@@ -23,6 +23,9 @@ export const API_LIMITS = Object.freeze({
   levels: 500,
   /** Largest request body (a level document). */
   bodyBytes: 600_000,
+  /** Largest score submission: a score can carry its run's replay (mouse look adds
+   * about 90 bytes per turning step, so a long mouse-flown run is a few megabytes). */
+  scoreBodyBytes: 4_000_000,
   /** One score per address this often, one level upload this often. */
   scoreIntervalMs: 5_000,
   levelIntervalMs: 60_000,
@@ -33,7 +36,7 @@ const LEVEL_ID = /^[a-z0-9]{10}$/;
 /** @param {{dataDir?: string | null, allowOrigins?: string[] | null, missionIds?: Iterable<string>, adminToken?: string | null,
  *   firebaseProjectId?: string | null, firebaseApiKey?: string | null, verifyAccount?: ((token: string) => Promise<string>) | null, now?: () => number}} options */
 export async function createHttpApi({ dataDir = null, allowOrigins = null, missionIds = [], adminToken = null, firebaseProjectId = null, firebaseApiKey = null,
-  verifyAccount: verifier = null, now = () => Date.now() } = {}) {
+  verifyAccount: verifier = null, verifyReplay = null, now = () => Date.now() } = {}) {
   const missions = new Set(missionIds);
   // Accounts (cloud saves) need a place to store them and a way to check sign-in tokens.
   const verifyAccount = verifier ?? (firebaseProjectId ? createFirebaseVerifier(firebaseProjectId) : null);
@@ -74,13 +77,13 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     response.writeHead(status, { 'content-type': 'application/json', ...(origin ? { 'access-control-allow-origin': origin, vary: 'Origin' } : {}) });
     response.end(JSON.stringify(body));
   }
-  /** @param {import('node:http').IncomingMessage} request @returns {Promise<any>} */
-  function readBody(request) {
+  /** @param {import('node:http').IncomingMessage} request @param {number} [limit] @returns {Promise<any>} */
+  function readBody(request, limit = API_LIMITS.bodyBytes) {
     return new Promise((resolve, reject) => {
       let size = 0; const chunks = [];
       request.on('data', chunk => {
         size += chunk.length;
-        if (size > API_LIMITS.bodyBytes) { reject(Object.assign(new Error('too-large'), { status: 413 })); request.destroy(); return; }
+        if (size > limit) { reject(Object.assign(new Error('too-large'), { status: 413 })); request.destroy(); return; }
         chunks.push(chunk);
       });
       request.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); } catch { reject(Object.assign(new Error('bad-json'), { status: 400 })); } });
@@ -114,6 +117,24 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     const { difficulty, ship } = rulesOf(body);
     return { mission, entry: { name: cleanName(body.name), timeMs, score, medal: isMedal(body.medal) ? body.medal : null,
       difficulty, ship, at: new Date(now()).toISOString() } };
+  }
+
+  /** Reasons a replay was checked and found not to match its claim. */
+  const MISMATCH = new Set(['not-completed', 'time-mismatch', 'score-mismatch', 'daily-mismatch']);
+  /** @param {any} body @param {{timeMs: number, score: number, difficulty: string, ship?: string}} entry @param {string} mission
+   * @returns {Promise<{verified: boolean, reject: boolean, reason: string | null}>} */
+  async function checkReplay(body, entry, mission) {
+    const replay = body?.replay;
+    if (!replay || typeof replay !== 'object') return { verified: false, reject: false, reason: 'no-replay' };
+    if (!verifyReplay) return { verified: false, reject: false, reason: 'verification-off' };
+    // The replay must describe the run being submitted.
+    const daily = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(mission)?.[1] ?? null;
+    if ((daily ? replay.daily !== daily : replay.missionId !== mission) || replay.ship !== entry.ship
+      || replay.claim?.timeMs !== Number(body.timeMs) || replay.claim?.score !== Number(body.score) || (!daily && replay.difficulty !== entry.difficulty)) {
+      return { verified: false, reject: true, reason: 'replay-header' };
+    }
+    const result = await verifyReplay(replay);
+    return { verified: !!result.verified, reject: !result.verified && MISMATCH.has(String(result.reason)), reason: result.reason };
   }
 
   /** Handle an API request. Returns false for paths that are not the API's.
@@ -158,9 +179,16 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
       }
       if (url.pathname === '/scores' && request.method === 'POST') {
         if (limited('score', request, API_LIMITS.scoreIntervalMs)) { send(response, 429, { error: 'slow-down' }, origin); return true; }
-        const cleaned = cleanScore(await readBody(request));
+        const body = await readBody(request, API_LIMITS.scoreBodyBytes);
+        const cleaned = cleanScore(body);
         if ('error' in cleaned) { send(response, 400, { error: cleaned.error }, origin); return true; }
         const { mission, entry } = cleaned;
+        // Replay verification: fly the submitted inputs headless. A replay that flies to a
+        // different result is evidence of an edited claim and is refused; one that cannot
+        // be checked (hangar ship, busy, timeout) leaves the time on the board, unverified.
+        const verification = await checkReplay(body, entry, mission);
+        if (verification.reject) { send(response, 400, { error: 'replay-mismatch', reason: verification.reason }, origin); return true; }
+        if (verification.verified) entry.verified = true;
         const all = scores[mission] ?? [];
         const others = all.filter(other => !sameRules(other, entry));
         const list = all.filter(other => sameRules(other, entry) && (other.name !== entry.name || other.timeMs <= entry.timeMs));
@@ -172,7 +200,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
         await save(join(dataDir ?? '', 'scores.json'), JSON.stringify(scores));
         const ranked = board(mission, entry), mine = scores[mission].filter(other => sameRules(other, entry));
         const rank = mine.findIndex(other => other.name === entry.name) + 1;
-        send(response, 200, { mission, difficulty: entry.difficulty, ship: entry.ship, rank: rank || null,
+        send(response, 200, { mission, difficulty: entry.difficulty, ship: entry.ship, verified: !!entry.verified, verification: verification.reason, rank: rank || null,
           personalBest: mine.find(other => other.name === entry.name) ?? null, entries: ranked }, origin);
         return true;
       }

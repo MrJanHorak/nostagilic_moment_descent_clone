@@ -1033,7 +1033,8 @@ class UIManager {
     this.presentationTimers.clear();
     for (const element of this.transientElements) element.remove();
     this.transientElements.clear();
-    this.messages.items = []; this.messageColumn = null; // The column was a transient element.
+    if (this.messages) this.messages.items = [];
+    this.messageColumn = null; // The column was a transient element.
     this.arenaGuide = null;
     this.guideDetails = this.guideSummary = this.guidePrimary = this.guideNav = null;
     this.guideEscape = null;

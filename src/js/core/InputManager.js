@@ -139,8 +139,11 @@ class InputManager {
       case 'markTarget': this.game?.markTarget?.(); break;
       case 'cameraView': case 'headlights': case 'showHUD': this.game?.toggleShipOption?.(action); break;
       case 'weapon1': case 'weapon2': case 'weapon3': case 'weapon4':
+        this.game?.runRecorder?.event('weapon', WEAPONS[Number(action.slice(6)) - 1]);
         this.gameState.switchWeapon(WEAPONS[Number(action.slice(6)) - 1]); break;
-      case 'weaponNext': case 'weaponPrevious': this.cycleWeapon(action === 'weaponNext' ? 1 : -1); break;
+      case 'weaponNext': case 'weaponPrevious':
+        this.game?.runRecorder?.event('cycle', action === 'weaponNext' ? 1 : -1);
+        this.cycleWeapon(action === 'weaponNext' ? 1 : -1); break;
       default: break;
     }
   }
@@ -265,6 +268,8 @@ class InputManager {
     if (online && !online.canFire()) return;
     const shot = this.projectileManager?.fireProjectile(this.gameState, options);
     if (shot && online) online.queueFire();
+    // A recorded run keeps each shot that actually fired, with the aim at that moment.
+    if (shot && !online && this.game?.spaceship) this.game.runRecorder?.event('fire', null, this.game.spaceship.group.quaternion);
     return shot;
   }
 

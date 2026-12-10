@@ -59,7 +59,7 @@ test('leaderboard retains all game difficulty IDs and defaults unknown values', 
 test('leaderboard results name their ruleset and say times are unverified', () => {
   const lines = leaderboardLines({ rank: 1, difficulty: 'veteran', ship: 'stock', entries: [{ name: 'Ada', timeMs: 60_000 }] }, 'Ada');
   assert.match(lines.join('\n'), /Server leaderboard \(Veteran · stock Kestrel\): you are #1/);
-  assert.match(lines.join('\n'), /times are unverified/);
+  assert.match(lines.join('\n'), /✓ = replay verified, others unverified/);
   assert.match(lines.join('\n'), /Ada 1:00/);
 });
 
@@ -115,4 +115,37 @@ test('API answers CORS preflight only for allowed origins', async t => {
   const ok = await fetch(`${base}/scores`, { method: 'OPTIONS', headers: { origin: 'https://game.example' } });
   assert.equal(ok.status, 204); assert.equal(ok.headers.get('access-control-allow-origin'), 'https://game.example');
   assert.equal((await fetch(`${base}/scores`, { method: 'OPTIONS', headers: { origin: 'https://evil.example' } })).status, 403);
+});
+
+test('a submitted replay is checked: verified runs are marked, mismatched ones refused, unverifiable ones kept', async () => {
+  const { createHttpApi } = await import('../server/HttpApi.mjs');
+  const outcomes = { '1': { verified: true, reason: null }, '2': { verified: false, reason: 'time-mismatch' }, '3': { verified: false, reason: 'unsupported-ship' } };
+  const api = await createHttpApi({ missionIds: ['signal-breach'], verifyReplay: async replay => outcomes[String(replay.seed)] });
+  const call = body => new Promise(resolve => {
+    const response = { status: 0, body: '', writeHead(status) { this.status = status; return this; }, end(text) { this.body = text; resolve({ status: this.status, json: JSON.parse(text) }); } };
+    const request = { url: '/scores', method: 'POST', headers: {}, socket: { remoteAddress: `10.9.0.${body.name.length * 10 + (body.replay?.seed ?? 9)}${body.name}` },
+      on(event, handler) { if (event === 'data') handler(Buffer.from(JSON.stringify(body))); if (event === 'end') setImmediate(handler); return this; }, destroy() {} };
+    api.handle(request, response);
+  });
+  const run = (name, seed, extra = {}) => ({ mission: 'signal-breach', name, timeMs: 120_000, score: 900, difficulty: 'pilot', ship: 'stock',
+    replay: { missionId: 'signal-breach', seed, difficulty: 'pilot', ship: 'stock', daily: null, claim: { timeMs: 120_000, score: 900, completed: true } }, ...extra });
+  const good = await call(run('Ada', 1));
+  assert.equal(good.status, 200); assert.equal(good.json.verified, true); assert.equal(good.json.entries[0].verified, true);
+  const edited = await call(run('Bo', 2));
+  assert.equal(edited.status, 400); assert.equal(edited.json.error, 'replay-mismatch');
+  const hangar = await call(run('Cy', 3));
+  assert.equal(hangar.status, 200); assert.equal(hangar.json.verified, false); assert.equal(hangar.json.verification, 'unsupported-ship');
+  const swapped = await call(run('Dimitri', 1, { timeMs: 100_000 }));
+  assert.equal(swapped.status, 400, 'a replay for a different time than the one submitted is refused');
+});
+
+test('the worker-thread verifier loads the game and answers', async () => {
+  const { createRunVerifier } = await import('../server/RunVerifier.mjs');
+  const verify = createRunVerifier({ concurrent: 1 });
+  const result = await verify({ format: 1, missionId: 'signal-breach', seed: 1, difficulty: 'pilot', ship: 'hangar', daily: null, inputs: [[1, 0]], looks: {}, events: [], steps: 1 });
+  assert.deepEqual(result, { verified: false, reason: 'unsupported-ship', ms: 0 });
+  const replay = { format: 1, missionId: 'signal-breach', seed: 7, difficulty: 'pilot', ship: 'stock', daily: null, inputs: [[60, 0]], looks: {}, events: [], steps: 60,
+    claim: { timeMs: 1000, score: 0, completed: true } };
+  const real = await verify(replay);
+  assert.equal(real.reason, 'not-completed', 'one second of sitting still does not finish Signal Breach');
 });

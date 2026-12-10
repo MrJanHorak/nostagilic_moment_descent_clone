@@ -113,11 +113,11 @@ export function leaderboardLines(result, name) {
     result.rank
       ? `Server leaderboard (${rulesLabel(result)}): you are #${result.rank}`
       : `Server leaderboard (${rulesLabel(result)})`,
-    'Same difficulty and ship only · times are unverified.',
+    'Same difficulty and ship only · ✓ = replay verified, others unverified.',
   ];
   for (const [i, entry] of result.entries.slice(0, 5).entries())
     lines.push(
-      `${i + 1}. ${entry.name} ${time(entry.timeMs)}${entry.name === name ? ' ◀' : ''}`,
+      `${i + 1}. ${entry.name} ${time(entry.timeMs)}${entry.verified ? ' ✓' : ''}${entry.name === name ? ' ◀' : ''}`,
     );
   return lines;
 }

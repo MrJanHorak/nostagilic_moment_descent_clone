@@ -66,8 +66,10 @@ export interface PlayerSessionActions {
 }
 export interface InputGameActions {
   readonly session: Pick<GameSession, 'id' | 'phase'>;
-  readonly spaceship: Pick<Spaceship, 'rotate' | 'update' | 'viewEffects'>;
+  readonly spaceship: Pick<Spaceship, 'rotate' | 'update' | 'viewEffects' | 'group'>;
   readonly activeAnimations: SimulationAnimation[];
+  /** Records a solo leaderboard run for replay verification (core/RunRecorder.js). */
+  readonly runRecorder?: import('./core/RunRecorder.js').default | null;
   togglePause(): boolean;
   pauseGame(): boolean;
   releasePointerLock(): void;

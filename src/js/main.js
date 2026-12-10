@@ -27,6 +27,7 @@ import { parTimeMs, rateMission } from './core/MissionRating.js';
 import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
 import Hangar, { creditsForRun, upgradeEffects } from './core/Hangar.js';
 import { STOCK_HULL, shipStats, stockFit } from './core/ShipCatalog.js';
+import RunRecorder from './core/RunRecorder.js';
 import { REGEN_DELAY_MS } from './core/Pilot.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
@@ -357,6 +358,11 @@ export default class Game {
         this.uiManager.showMessage('Shoot striped doors to open · R activates cyan relays', 3500, '#ffce77');
       }
       this.story?.start();
+      // Record solo authored runs so the leaderboard can verify them by replay.
+      this.runRecorder = !endless && !this.online && !this.anarchy && !this.coop && level.id && (level.campaignOrder || level.team) && !this.dedicated
+        ? new RunRecorder({ missionId: level.id, seed: this.session.rng.seed, difficulty: this.gameState.difficulty.id,
+          ship: daily ? 'stock' : this.shipRules ?? 'hangar', daily: daily?.dayKey ?? null })
+        : null;
       this.inputManager.requestPointerLock();
       return true;
     } catch (error) {
@@ -539,7 +545,9 @@ export default class Game {
     const screen = this.uiManager.resultScreen;
     // A daily run goes to the day's board, not the mission's.
     api.submitScore({ mission: this.lastDaily?.challenge.id ?? level.id, name, timeMs: this.session.timeMs, score: this.gameState.score, medal: this.lastRating.medal,
-      difficulty: this.lastDaily ? 'pilot' : this.gameState.difficulty.id, ship: this.lastDaily ? 'stock' : this.shipRules ?? 'hangar' })
+      difficulty: this.lastDaily ? 'pilot' : this.gameState.difficulty.id, ship: this.lastDaily ? 'stock' : this.shipRules ?? 'hangar',
+      // The run's inputs, so the server can fly it again and mark the time verified.
+      replay: this.runRecorder?.finish({ timeMs: this.session.timeMs, score: this.gameState.score, completed: true }) ?? undefined })
       .then(result => { if (this.uiManager.resultScreen === screen) this.uiManager.appendResultLines(leaderboardLines(result, name)); });
   }
 
@@ -680,6 +688,7 @@ export default class Game {
   interact() {
     // Online, the relay key goes to the server with the next input.
     if (this.online) { if (this.session.phase !== 'playing') return false; this.online.queueInteract(); return true; }
+    if (this.session.phase === 'playing') this.runRecorder?.event('interact');
     return !!this.interactAt(this.spaceship.group.position, true);
   }
 
@@ -823,6 +832,8 @@ export default class Game {
 
   updateSimulation(delta) {
     if (this.session.phase !== 'playing') return;
+    // Replaying a recorded run: its one-shot actions land before the step, as live ones do.
+    this.runPlayer?.beforeStep(this);
     const generation = this.session.id;
     this.session.advance(delta);
     if (this.session.id !== generation || this.session.phase !== 'playing') return;
@@ -838,7 +849,11 @@ export default class Game {
     const grounded = (this.anarchy || this.coop) && !this.gameState.localPilot.alive;
     /** @type {import('./contracts.js').FlightInput | null | undefined} */ let input = null;
     if (grounded) this.spaceship.velocity.set(0, 0, 0);
-    else input = this.inputManager.updateMovement(delta);
+    else {
+      this.runRecorder?.beginStep(this.spaceship.group.quaternion);
+      input = this.runPlayer ? this.runPlayer.movement(this, delta) : this.inputManager.updateMovement(delta);
+      this.runRecorder?.endStep(input, this.spaceship.group.quaternion);
+    }
     if (grounded) { /* Down in Anarchy: wait for the respawn. */ } else if (!this.isEndlessMode && this.levelManager.currentLevel?.kind === 'arena') {
       this.lastMovement = moveSphere(this.spaceship.group.position, this.spaceship.velocity,
         delta, this.levelManager.solidColliders, this.spaceship.radius);

@@ -3,6 +3,7 @@
 // to every player 20 times per second.
 import { createServer } from 'node:http';
 import { acceptWebSocket } from './WebSocket.mjs';
+import { createRunVerifier } from './RunVerifier.mjs';
 import { createHttpApi } from './HttpApi.mjs';
 import { clientAddress } from './ClientAddress.mjs';
 import { campaignDocuments } from '../src/js/core/levels/Campaign.js';
@@ -39,7 +40,7 @@ const ROOM_RATE_WINDOW_MS = 60000;
  * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null, limits?: Partial<typeof SERVER_LIMITS>}} [options]
  * @returns {Promise<{port: number, rooms: Map<string, any>, close: () => Promise<void>}>}
  */
-export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null, limits = {} } = {}) {
+export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null, verifyRuns = true, limits = {} } = {}) {
   const limit = { ...SERVER_LIMITS, ...limits };
   /** address -> open connections */
   const perAddress = new Map();
@@ -51,7 +52,9 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
   let players = 0;
 
   // Leaderboards and shared levels (Phase 5), stored in dataDir when given.
-  const api = await createHttpApi({ dataDir, allowOrigins, adminToken, firebaseProjectId, firebaseApiKey, verifyAccount, missionIds: [...campaignDocuments, ...teamDocuments].map(document => document.id) });
+  const api = await createHttpApi({ dataDir, allowOrigins, adminToken, firebaseProjectId, firebaseApiKey, verifyAccount,
+    // Leaderboard replays are flown in worker threads (VERIFY_RUNS=0 turns it off).
+    verifyReplay: verifyRuns ? createRunVerifier() : null, missionIds: [...campaignDocuments, ...teamDocuments].map(document => document.id) });
   const http = createServer(async (request, response) => {
     if (await api.handle(request, response)) return;
     if (request.url === '/health' || request.url === '/') {
