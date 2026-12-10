@@ -105,7 +105,9 @@ test('audio defaults are immediately playable without fetching missing assets', 
   globalForTest(t, 'fetch', requests);
   const audio = new AudioManager();
   assert.equal(audio.init(), true);
-  assert.equal(Object.keys(audio.sounds).length, 12); // includes the comms and data-log cues
+  assert.equal(Object.keys(audio.sounds).length, 18); // includes the comms, data-log and six reactor-escape cues
+  assert.ok(audio.playSound('klaxon'));
+  assert.ok(audio.playSound('meltdownBlast'));
   for (const sound of Object.values(audio.sounds)) assert.ok(sound.buffer);
   assert.ok(audio.playSound('shoot'));
   assert.ok(audio.playSound('enemyCharge'));

@@ -2,6 +2,7 @@
 import createMissionMusic from './MissionMusic.js';
 import createAttackWarningSound from './AttackWarningSound.js';
 import { createCommsSound, createLogSound } from './CommsSound.js';
+import { ALARM_SOUNDS } from './AlarmSounds.js';
 export default class AudioManager {
   constructor() {
     this.sounds = {};
@@ -49,6 +50,8 @@ export default class AudioManager {
       for (const id of [
         'shoot', 'explosion', 'powerup', 'playerDamage', 'gameOver',
         'engine', 'backgroundMusic', 'menuSelect', 'healSound', 'enemyCharge', 'commsIn', 'logFound',
+        // Reactor escape: klaxon, alarm pulse, countdown tick, rumble, tremor and meltdown.
+        ...Object.keys(ALARM_SOUNDS),
       ]) {
         this.createSynthesizedSound(id);
       }
@@ -184,8 +187,8 @@ export default class AudioManager {
         buffer = this.createSynthesizedGameOverSound();
         break;
       default:
-        // Create a generic beep sound for any unhandled sound types
-        buffer = this.createGenericBeepSound();
+        // Reactor escape sounds, else a generic beep for any unhandled sound types.
+        buffer = id in ALARM_SOUNDS ? ALARM_SOUNDS[/** @type {keyof typeof ALARM_SOUNDS} */ (id)](ctx) : this.createGenericBeepSound();
         break;
     }
 
