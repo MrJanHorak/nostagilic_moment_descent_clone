@@ -14,6 +14,7 @@ import { createGameServerApi } from '../net/GameServerApi.js';
 import { DIFFICULTIES } from '../core/Difficulty.js';
 import { keyLabel } from '../core/ControlBindings.js';
 import CommsPanel from './CommsPanel.js';
+import { MessageStack } from './MessageStack.js';
 import NetPanel from './NetPanel.js';
 import MissionLogPanel from './MissionLogPanel.js';
 import { optionalSummary } from '../core/MissionStatus.js';
@@ -37,6 +38,9 @@ class UIManager {
     this.startScreen = null;
     this.transientElements = new Set();
     this.presentationTimers = new Set();
+    /** Centre-screen notices share one column so they never draw over each other. */
+    this.messages = new MessageStack({ schedule: (callback, delay) => this.presentationSchedule(callback, delay), onChange: () => this.renderMessages() });
+    /** @type {HTMLElement | null} */ this.messageColumn = null;
     this.hudElements = {
       healthBar: null,
       scoreDisplay: null,
@@ -1029,6 +1033,7 @@ class UIManager {
     this.presentationTimers.clear();
     for (const element of this.transientElements) element.remove();
     this.transientElements.clear();
+    this.messages.items = []; this.messageColumn = null; // The column was a transient element.
     this.arenaGuide = null;
     this.guideDetails = this.guideSummary = this.guidePrimary = this.guideNav = null;
     this.guideEscape = null;
@@ -1404,31 +1409,64 @@ class UIManager {
     }
   }
 
+  /** Show a short centre-screen notice. Notices stack in one column below the
+   * objective strip, clear of the radio panel on the left, and a repeated text
+   * refreshes rather than duplicates. `verticalOffset` is kept for older callers;
+   * stacking now decides placement. */
   showMessage(message, duration = 2000, color = '#ffffff', verticalOffset = 0) {
-    const messageElement = document.createElement('div');
-    messageElement.style.position = 'absolute';
-    messageElement.style.top = `calc(30% + ${verticalOffset}px)`;
-    messageElement.style.left = '50%';
-    messageElement.style.transform = 'translate(-50%, -50%)';
-    messageElement.style.color = color;
-    messageElement.style.fontSize = '28px';
-    messageElement.style.fontWeight = 'bold';
-    messageElement.style.textShadow = '0 0 10px rgba(0, 0, 0, 0.7)';
-    messageElement.style.zIndex = '150';
-    messageElement.style.opacity = '1';
-    messageElement.style.transition = 'opacity 0.5s ease-in-out';
-    messageElement.textContent = message;
+    void verticalOffset;
+    this.messages.push(String(message), duration, color);
+  }
 
-    document.body.appendChild(messageElement);
+  /** @private */
+  ensureMessageColumn() {
+    if (this.messageColumn?.isConnected) return this.messageColumn;
+    if (typeof document?.createElement !== 'function') return null;
+    if (!document.getElementById('hud-message-style')) {
+      const style = document.createElement('style'); style.id = 'hud-message-style';
+      // The radio panel sits at left 16px, up to 280px wide. On narrow screens keep the
+      // column between equal side margins that clear it; on wide screens centre 640px.
+      style.textContent = `
+        #hud-messages { position: fixed; top: 17%; left: 50%; transform: translateX(-50%); width: min(640px, calc(100vw - 32px));
+          display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 150; }
+        #hud-messages .hud-message { font: bold clamp(15px, 2vw, 24px)/1.25 system-ui, sans-serif; text-align: center; text-wrap: balance;
+          text-shadow: 0 0 10px rgba(0,0,0,.85), 0 1px 2px #000; padding: 2px 10px; border-radius: 4px; background: #02090ecc;
+          opacity: 1; transition: opacity .5s ease-in-out; }
+        #hud-messages .hud-message.fading { opacity: 0; }
+        @media (max-width: 1100px) { #hud-messages { top: 64px; width: auto; left: 312px; right: 16px; transform: none; } }
+        @media (max-width: 760px) { #hud-messages { left: 16px; right: 16px; top: 56px; } #hud-messages .hud-message:nth-last-child(n+3) { display: none; } }`;
+      document.head.append(style);
+    }
+    const column = document.createElement('div');
+    column.id = 'hud-messages'; column.setAttribute('role', 'status'); column.setAttribute('aria-live', 'polite');
+    document.body.append(column);
+    this.transientElements.add(column);
+    this.messageColumn = column;
+    return column;
+  }
 
-    this.transientElements.add(messageElement);
-    this.presentationSchedule(() => {
-      messageElement.style.opacity = '0';
-      this.presentationSchedule(() => {
-        messageElement.remove();
-        this.transientElements.delete(messageElement);
-      }, 500);
-    }, duration);
+  /** @private Draw the stack's current lines, reusing elements so fades animate. */
+  renderMessages() {
+    const column = this.ensureMessageColumn();
+    if (!column) return;
+    const items = this.messages.visible();
+    const existing = new Map([...column.children].map(child => [/** @type {HTMLElement} */ (child).dataset.id, child]));
+    const ordered = items.map(item => {
+      let line = /** @type {HTMLElement | undefined} */ (existing.get(String(item.id)));
+      if (!line) { line = document.createElement('div'); line.className = 'hud-message'; line.dataset.id = String(item.id); }
+      line.textContent = item.text; line.style.color = item.color; line.classList.toggle('fading', item.fading);
+      existing.delete(String(item.id));
+      return line;
+    });
+    for (const stale of existing.values()) stale.remove();
+    column.replaceChildren(...ordered);
+    // The objective strip can wrap to two lines on narrow screens: start below it.
+    column.style.top = '';
+    const guide = this.arenaGuide?.isConnected ? this.arenaGuide.getBoundingClientRect() : null;
+    if (guide && guide.height && guide.top < window.innerHeight / 2) {
+      const top = column.getBoundingClientRect().top;
+      if (top < guide.bottom + 8) column.style.top = `${Math.round(guide.bottom + 8)}px`;
+    }
   }
 }
 

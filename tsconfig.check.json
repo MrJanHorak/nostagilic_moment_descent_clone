@@ -42,6 +42,7 @@
     "src/js/entities/BomberAttack.js",
     "src/js/core/StoryController.js",
     "src/js/ui/CommsPanel.js",
+    "src/js/ui/MessageStack.js",
     "src/js/core/levels/document/validateStorySemantics.js",
     "src/js/core/MissionStatus.js",
     "src/js/ui/MissionLogPanel.js",
