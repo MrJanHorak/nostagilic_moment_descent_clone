@@ -120,13 +120,31 @@ The host-controlled online waiting room needs both the updated website and the u
   gcloud compute instances add-metadata descended-server --zone=us-east1-b \
     --metadata=allow-origins=https://aishootergame.netlify.app,http://localhost:5173
   ```
-- **Leaderboards and shared levels:** the server keeps them in `/var/lib/descended` (`scores.json` and `levels/`), which survives updates and restarts. Back it up with `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo tar czf - /var/lib/descended' > descended-data.tgz`.
+- **Leaderboards and shared levels:** the server keeps them in `/var/lib/descended` (`scores.json`, `levels/` and accounts), which survives updates and restarts.
+- **Backups:** the startup script installs a daily backup (04:17 UTC) to `/var/backups/descended/descended-YYYY-MM-DD.tgz` and keeps 14 days. Check it with `sudo systemctl list-timers descended-backup` and `sudo ls -l /var/backups/descended`, or run one now with `sudo systemctl start descended-backup`. That copy lives on the same disk, so also pull one off the VM now and then: `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo tar czf - /var/lib/descended' > descended-data.tgz`.
+- **Restoring:** stop the server, replace the data, start it again:
+  ```bash
+  sudo systemctl stop descended
+  sudo mv /var/lib/descended /var/lib/descended.broken
+  sudo tar xzf /var/backups/descended/descended-2026-12-10.tgz -C /var/lib
+  sudo chown -R descended:descended /var/lib/descended
+  sudo systemctl start descended
+  ```
+  Try this once on purpose (then check `/levels` and a leaderboard) so you know it works before you need it.
 - **Pilot accounts (email sign-in and cloud saves):** turn on the **Email/Password** provider in Identity Platform (or Firebase Authentication) for this project and add your Netlify site to its *Authorized domains*. Copy the web API key (Identity Platform → Application setup details, or Firebase → Project settings → Web API key) into the VM's metadata and rerun the startup script:
   ```bash
   gcloud compute instances add-metadata descended-server --zone=us-east1-b \
     --metadata=firebase-web-api-key=<web API key>
   ```
   The server checks sign-in tokens against this VM's own project; if the accounts live in another project, also add `firebase-project-id=<project id>`. Saves are kept in `/var/lib/descended/accounts/`, one file per account. The website needs no extra setting: once `https://<ip-with-dashes>.sslip.io/account/config` answers `{"enabled":true,...}`, the main menu shows **SIGN IN**. The web API key is public by design; restrict it in Cloud Console → Credentials to your site's address and to the *Identity Toolkit API* and *Token Service API*.
-- **Removing a shared level:** set an admin token once (`sudo systemctl edit descended`, add `Environment=ADMIN_TOKEN=<long random text>` under `[Service]`, then `sudo systemctl restart descended`). Then run `curl -X DELETE -H "Authorization: Bearer <token>" https://<ip-with-dashes>.sslip.io/levels/<id>`. The level id is in the address of `/levels`.
+- **Moderating shared levels:** the startup script creates an admin token once; read it with `sudo cat /etc/descended/env` (an `ADMIN_TOKEN` you set earlier in a `systemctl edit` drop-in is kept instead). Players can **Report** a shared level; three different reporters hide it from the library until you review it. From your own computer:
+  ```bash
+  export DESCENDED_SERVER=https://<ip-with-dashes>.sslip.io ADMIN_TOKEN=<token>
+  node scripts/moderate.mjs            # reported levels, hidden ones first
+  node scripts/moderate.mjs keep <id>   # reviewed and fine: clear reports, show it again
+  node scripts/moderate.mjs delete <id> # remove it
+  ```
+  Uploads are limited to one a minute and five a day per address, and 60 a day for the whole server.
+- **Run verification:** leaderboard runs carry a replay that the server flies headless in a worker thread; verified times get a ✓. On the e2-micro this only runs while no online match is in progress, and long missions may time out (they stay on the board unverified). Set `VERIFY_RUNS=0` in `/etc/descended/env` to turn it off.
 - **Your own domain:** point an A record at the static IP, run `add-metadata ... --metadata=domain=play.example.com`, and rerun the startup script. Caddy fetches a certificate for it.
 - **Stop paying for anything:** `gcloud compute instances delete descended-server --zone=us-east1-b && gcloud compute addresses delete descended-ip --region=us-east1`. Do this if you leave the free tier, because a static IP left without a VM is billed.

@@ -91,6 +91,11 @@ export function createGameServerApi({ base = savedServer().base } = {}) {
       base
         ? request(`${base}/levels/${encodeURIComponent(id)}`)
         : Promise.resolve(null),
+    /** Flag a shared level for the server's moderator. @param {string} id @param {string} [reason] */
+    reportLevel: (id, reason = '') =>
+      base
+        ? request(`${base}/levels/${encodeURIComponent(id)}/report`, { method: 'POST', body: JSON.stringify({ reason }) })
+        : Promise.resolve(null),
     /** @param {object} document @param {{name?: string, author?: string}} [meta] */
     shareLevel: (document, meta = {}) =>
       base

@@ -92,7 +92,18 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
       };
       const playButton = document.createElement('button'); playButton.textContent = 'Play'; playButton.onclick = () => fetchLevel(false);
       const keepButton = document.createElement('button'); keepButton.textContent = 'Save to My Levels'; keepButton.onclick = () => fetchLevel(true);
-      actions.append(playButton, keepButton); card.append(heading, summary, actions); sharedList.append(card);
+      // Reporting: a few reports hide the level until the server's moderator reviews it.
+      const reportButton = document.createElement('button'); reportButton.textContent = 'Report'; reportButton.className = 'report-level';
+      reportButton.title = 'Flag this level for the server moderator (spam, offensive or broken)';
+      reportButton.onclick = async () => {
+        const reason = window.prompt(`Report "${shared.name}" to the moderator? Say briefly what is wrong (optional).`, '');
+        if (reason === null) return;
+        const result = await api.reportLevel?.(shared.id, reason);
+        status.textContent = result?.reported ? `Thanks. "${shared.name}" was reported to the moderator.`
+          : result?.error === 'slow-down' ? 'You just sent a report. Try again in a few seconds.' : 'The report could not be sent.';
+        if (result?.reported) { reportButton.disabled = true; reportButton.textContent = 'Reported'; }
+      };
+      actions.append(playButton, keepButton, reportButton); card.append(heading, summary, actions); sharedList.append(card);
     }
   };
 
@@ -128,6 +139,8 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
         status.textContent = 'Uploading…';
         const result = await api.shareLevel(entry.document, { name: entry.document.name, author: savedServer().name || 'Anonymous' });
         status.textContent = result?.level ? `Shared ${result.level.name} online.` : result?.error === 'slow-down' ? 'You can share one level a minute. Try again shortly.'
+          : result?.error === 'daily-limit' ? 'The daily sharing limit has been reached. Try again tomorrow.'
+          : result?.error === 'library-full' ? 'The shared library is full right now.'
           : `Sharing failed: ${result?.details?.join('; ') ?? result?.error ?? 'server unreachable'}.`;
       });
       button('Export JSON', () => {

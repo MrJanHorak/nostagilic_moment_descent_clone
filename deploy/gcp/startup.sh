@@ -48,6 +48,47 @@ else git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP"; fi
 cd "$APP" && npm ci --omit=dev --no-audit --no-fund --engine-strict=false
 chown -R descended:descended "$APP"
 
+# Moderation needs an admin token. Generate one once (root-only file) unless the owner
+# already set ADMIN_TOKEN by hand in a systemd drop-in. Read it with:
+#   sudo cat /etc/descended/env
+mkdir -p /etc/descended && chmod 700 /etc/descended
+if ! grep -qs ADMIN_TOKEN /etc/descended/env /etc/systemd/system/descended.service.d/*.conf; then
+  echo "ADMIN_TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" >> /etc/descended/env
+fi
+touch /etc/descended/env && chmod 600 /etc/descended/env
+
+# Daily backup of leaderboards, shared levels and accounts; the last 14 days are kept
+# in /var/backups/descended. Restore steps are in deploy/gcp/README.md.
+mkdir -p /var/backups/descended && chmod 700 /var/backups/descended
+cat > /usr/local/bin/descended-backup <<'BACKUP'
+#!/bin/bash
+set -euo pipefail
+[ -d /var/lib/descended ] || exit 0
+out=/var/backups/descended/descended-$(date -u +%Y-%m-%d).tgz
+tar czf "$out.tmp" -C /var/lib descended && mv "$out.tmp" "$out"
+ls -1t /var/backups/descended/descended-*.tgz | tail -n +15 | xargs -r rm --
+BACKUP
+chmod 755 /usr/local/bin/descended-backup
+cat > /etc/systemd/system/descended-backup.service <<UNIT
+[Unit]
+Description=Back up DESCENDED server data
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/descended-backup
+UNIT
+cat > /etc/systemd/system/descended-backup.timer <<UNIT
+[Unit]
+Description=Daily DESCENDED data backup
+
+[Timer]
+OnCalendar=*-*-* 04:17:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 # The game server listens only on localhost; Caddy is the public face.
 cat > /etc/systemd/system/descended.service <<UNIT
 [Unit]
@@ -60,6 +101,7 @@ User=descended
 WorkingDirectory=$APP
 Environment=NODE_ENV=production PORT=8787 HOST=127.0.0.1 ALLOW_ORIGINS=$ORIGINS DATA_DIR=/var/lib/descended
 Environment=FIREBASE_PROJECT_ID=$AUTH_PROJECT FIREBASE_WEB_API_KEY=$AUTH_KEY
+EnvironmentFile=-/etc/descended/env
 ExecStart=/usr/bin/node server/index.mjs
 Restart=always
 RestartSec=2
@@ -81,5 +123,6 @@ CADDY
 
 systemctl daemon-reload
 systemctl enable descended caddy
+systemctl enable --now descended-backup.timer
 systemctl restart descended caddy
 echo "DESCENDED game server: wss://$DOMAIN/play (health: https://$DOMAIN/health), origins: $ORIGINS"

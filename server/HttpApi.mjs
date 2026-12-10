@@ -5,7 +5,7 @@
 import { clientAddress } from './ClientAddress.mjs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { cleanName } from '../src/js/net/Protocol.js';
 import { isMedal } from '../src/js/core/MissionRating.js';
 import { minimumTimeMs, rulesOf, sameRules } from '../src/js/core/LeaderboardRules.js';
@@ -30,6 +30,14 @@ export const API_LIMITS = Object.freeze({
   scoreIntervalMs: 5_000,
   levelIntervalMs: 60_000,
   levelNameLength: 48,
+  /** Uploads per address per UTC day, and for the whole server per day, so many
+   * addresses together still cannot fill the library in one sitting. */
+  levelsPerAddressPerDay: 5,
+  levelsPerDay: 60,
+  /** One report per address this often; distinct reporters that hide a level until reviewed. */
+  reportIntervalMs: 10_000,
+  reportsToHide: 3,
+  reportReasonLength: 140,
 });
 const LEVEL_ID = /^[a-z0-9]{10}$/;
 
@@ -43,8 +51,11 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
   const accounts = dataDir && verifyAccount ? createAccountStore(dataDir) : null;
   /** mission id -> best entries @type {Record<string, {name: string, timeMs: number, score: number, medal: string | null, difficulty: string, ship?: string, at: string}[]>} */
   let scores = {};
-  /** @type {{id: string, name: string, author: string, rooms: number, version: number, createdAt: string, downloads: number}[]} */
+  /** @type {{id: string, name: string, author: string, rooms: number, version: number, createdAt: string, downloads: number,
+   *   reports?: {count: number, reasons: string[], reporters: string[]}, hidden?: boolean, reviewed?: boolean}[]} */
   let levels = [];
+  /** "day" or "day:address" -> uploads that UTC day @type {Map<string, number>} */
+  const uploadsToday = new Map();
   /** id -> document text, when there is no data directory @type {Map<string, string>} */
   const memoryLevels = new Map();
   /** "kind:address" -> last time @type {Map<string, number>} */
@@ -119,6 +130,11 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
       difficulty, ship, at: new Date(now()).toISOString() } };
   }
 
+  /** @param {import('node:http').IncomingMessage} request */
+  const isAdmin = request => !!adminToken && request.headers.authorization === `Bearer ${adminToken}`;
+  /** A level as players see it: no report details. @param {any} level */
+  const publicLevel = ({ reports, hidden, reviewed, ...level }) => (void reports, void hidden, void reviewed, level);
+
   /** Reasons a replay was checked and found not to match its claim. */
   const MISMATCH = new Set(['not-completed', 'time-mismatch', 'score-mismatch', 'daily-mismatch']);
   /** @param {any} body @param {{timeMs: number, score: number, difficulty: string, ship?: string}} entry @param {string} mission
@@ -141,7 +157,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
    * @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
   async function handle(request, response) {
     const url = new URL(request.url ?? '/', 'http://local');
-    if (!url.pathname.startsWith('/scores') && !url.pathname.startsWith('/levels') && !url.pathname.startsWith('/account/')) return false;
+    if (!url.pathname.startsWith('/scores') && !url.pathname.startsWith('/levels') && !url.pathname.startsWith('/account/') && !url.pathname.startsWith('/admin/')) return false;
     const origin = corsOrigin(request);
     if (request.method === 'OPTIONS') {
       response.writeHead(origin ? 204 : 403, origin ? { 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -206,10 +222,50 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
       }
       // ── Shared levels ──
       if (url.pathname === '/levels' && request.method === 'GET') {
-        send(response, 200, { levels: levels.slice(0, 100) }, origin); return true;
+        // Levels hidden by reports stay out of the public list until an admin reviews them.
+        send(response, 200, { levels: levels.filter(level => !level.hidden).slice(0, 100).map(publicLevel) }, origin); return true;
+      }
+      // ── Moderation (ADMIN_TOKEN) ──
+      if (url.pathname === '/admin/reports' && request.method === 'GET') {
+        if (!isAdmin(request)) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
+        const reported = levels.filter(level => level.reports?.count).sort((a, b) => Number(b.hidden ?? false) - Number(a.hidden ?? false) || (b.reports?.count ?? 0) - (a.reports?.count ?? 0));
+        send(response, 200, { levels: reported.map(level => ({ ...publicLevel(level), hidden: !!level.hidden, reports: level.reports?.count ?? 0, reasons: level.reports?.reasons ?? [] })) }, origin);
+        return true;
+      }
+      const restore = /^\/admin\/levels\/([a-z0-9]{10})\/restore$/.exec(url.pathname);
+      if (restore && request.method === 'POST') {
+        if (!isAdmin(request)) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
+        const entry = levels.find(level => level.id === restore[1]);
+        if (!entry) { send(response, 404, { error: 'not-found' }, origin); return true; }
+        // Reviewed and kept: clear the reports and show it again; later reports start a new count.
+        delete entry.reports; delete entry.hidden; entry.reviewed = true;
+        await save(join(dataDir ?? '', 'levels', 'index.json'), JSON.stringify(levels));
+        send(response, 200, { restored: entry.id }, origin); return true;
+      }
+      const reportMatch = /^\/levels\/([a-z0-9]{10})\/report$/.exec(url.pathname);
+      if (reportMatch && request.method === 'POST') {
+        const entry = levels.find(level => level.id === reportMatch[1]);
+        if (!entry) { send(response, 404, { error: 'not-found' }, origin); return true; }
+        if (limited('report', request, API_LIMITS.reportIntervalMs)) { send(response, 429, { error: 'slow-down' }, origin); return true; }
+        const body = await readBody(request);
+        const reason = typeof body?.reason === 'string' ? body.reason.replace(/\p{Cc}/gu, ' ').trim().slice(0, API_LIMITS.reportReasonLength) : '';
+        // Reporters are kept as short hashes, never raw addresses; one report per address per level.
+        const reporter = createHash('sha256').update(`${entry.id}:${clientAddress(request)}`).digest('hex').slice(0, 16);
+        const reports = entry.reports ??= { count: 0, reasons: [], reporters: [] };
+        if (!reports.reporters.includes(reporter)) {
+          reports.reporters.push(reporter); reports.count++;
+          if (reason && reports.reasons.length < 20) reports.reasons.push(reason);
+          if (reports.count >= API_LIMITS.reportsToHide) entry.hidden = true;
+          await save(join(dataDir ?? '', 'levels', 'index.json'), JSON.stringify(levels));
+        }
+        send(response, 200, { reported: entry.id }, origin); return true;
       }
       if (url.pathname === '/levels' && request.method === 'POST') {
         if (limited('level', request, API_LIMITS.levelIntervalMs)) { send(response, 429, { error: 'slow-down' }, origin); return true; }
+        const day = new Date(now()).toISOString().slice(0, 10), address = clientAddress(request);
+        if ((uploadsToday.get(`${day}:${address}`) ?? 0) >= API_LIMITS.levelsPerAddressPerDay || (uploadsToday.get(day) ?? 0) >= API_LIMITS.levelsPerDay) {
+          send(response, 429, { error: 'daily-limit' }, origin); return true;
+        }
         const body = await readBody(request);
         const result = validateLevelDocument(typeof body?.document === 'string' ? JSON.parse(body.document) : body?.document);
         if (!result.valid) { send(response, 400, { error: 'invalid-level', details: result.errors.slice(0, 5).map(error => `${error.path}: ${error.message}`) }, origin); return true; }
@@ -221,21 +277,24 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
         if (dataDir) await save(join(dataDir, 'levels', `${id}.json`), text); else memoryLevels.set(id, text);
         levels = [entry, ...levels];
         await save(join(dataDir ?? '', 'levels', 'index.json'), JSON.stringify(levels));
-        send(response, 201, { level: entry }, origin); return true;
+        for (const key of uploadsToday.keys()) if (!key.startsWith(day)) uploadsToday.delete(key);
+        uploadsToday.set(day, (uploadsToday.get(day) ?? 0) + 1); uploadsToday.set(`${day}:${address}`, (uploadsToday.get(`${day}:${address}`) ?? 0) + 1);
+        send(response, 201, { level: publicLevel(entry) }, origin); return true;
       }
       const match = /^\/levels\/([a-z0-9]{10})$/.exec(url.pathname);
       if (match && LEVEL_ID.test(match[1])) {
         const entry = levels.find(level => level.id === match[1]);
         if (!entry) { send(response, 404, { error: 'not-found' }, origin); return true; }
         if (request.method === 'GET') {
+          if (entry.hidden && !isAdmin(request)) { send(response, 404, { error: 'not-found' }, origin); return true; }
           const text = dataDir ? await readFile(join(dataDir, 'levels', `${entry.id}.json`), 'utf8') : memoryLevels.get(entry.id);
           entry.downloads++;
           await save(join(dataDir ?? '', 'levels', 'index.json'), JSON.stringify(levels));
-          send(response, 200, { level: entry, document: JSON.parse(text ?? 'null') }, origin); return true;
+          send(response, 200, { level: publicLevel(entry), document: JSON.parse(text ?? 'null') }, origin); return true;
         }
         if (request.method === 'DELETE') {
           // Moderation: only with the server's ADMIN_TOKEN.
-          if (!adminToken || request.headers.authorization !== `Bearer ${adminToken}`) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
+          if (!isAdmin(request)) { send(response, 401, { error: 'unauthorized' }, origin); return true; }
           levels = levels.filter(level => level.id !== entry.id); memoryLevels.delete(entry.id);
           await save(join(dataDir ?? '', 'levels', 'index.json'), JSON.stringify(levels));
           send(response, 200, { deleted: entry.id }, origin); return true;

@@ -54,7 +54,8 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
   // Leaderboards and shared levels (Phase 5), stored in dataDir when given.
   const api = await createHttpApi({ dataDir, allowOrigins, adminToken, firebaseProjectId, firebaseApiKey, verifyAccount,
     // Leaderboard replays are flown in worker threads (VERIFY_RUNS=0 turns it off).
-    verifyReplay: verifyRuns ? createRunVerifier() : null, missionIds: [...campaignDocuments, ...teamDocuments].map(document => document.id) });
+    // Only while no online match is running, so verification never takes CPU from live players.
+    verifyReplay: verifyRuns ? (verifier => replay => (players > 0 ? Promise.resolve({ verified: false, reason: 'busy' }) : verifier(replay)))(createRunVerifier()) : null, missionIds: [...campaignDocuments, ...teamDocuments].map(document => document.id) });
   const http = createServer(async (request, response) => {
     if (await api.handle(request, response)) return;
     if (request.url === '/health' || request.url === '/') {

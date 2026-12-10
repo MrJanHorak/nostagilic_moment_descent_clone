@@ -149,3 +149,46 @@ test('the worker-thread verifier loads the game and answers', async () => {
   const real = await verify(replay);
   assert.equal(real.reason, 'not-completed', 'one second of sitting still does not finish Signal Breach');
 });
+
+test('players can report a shared level; enough reporters hide it until an admin reviews it', async t => {
+  const { base, post } = await server(t, { adminToken: 'secret' });
+  const document = JSON.parse(readFileSync(new URL('../src/js/core/levels/documents/relay-gate.v2.json', import.meta.url), 'utf8'));
+  const { level } = await (await post('/levels', { document, name: 'Spam?' }, { 'x-forwarded-for': '7.7.7.1' })).json();
+  const report = (ip, reason = 'offensive name') => post(`/levels/${level.id}/report`, { reason }, { 'x-forwarded-for': ip });
+  assert.equal((await report('8.0.0.1')).status, 200);
+  assert.equal((await report('8.0.0.1')).status, 429, 'one report per address at a time');
+  const admin = { authorization: 'Bearer secret' };
+  assert.equal((await fetch(`${base}/admin/reports`)).status, 401);
+  let queue = await (await fetch(`${base}/admin/reports`, { headers: admin })).json();
+  assert.equal(queue.levels[0].reports, 1); assert.deepEqual(queue.levels[0].reasons, ['offensive name']);
+  assert.equal((await (await fetch(`${base}/levels`)).json()).levels.length, 1, 'still listed after one report');
+  assert.equal((await (await fetch(`${base}/levels`)).json()).levels[0].reports, undefined, 'report details stay private');
+  await report('8.0.0.2'); await report('8.0.0.3');
+  assert.equal((await (await fetch(`${base}/levels`)).json()).levels.length, 0, 'three reporters hide it');
+  assert.equal((await fetch(`${base}/levels/${level.id}`)).status, 404, 'and it cannot be downloaded');
+  queue = await (await fetch(`${base}/admin/reports`, { headers: admin })).json();
+  assert.equal(queue.levels[0].hidden, true);
+  assert.equal((await fetch(`${base}/admin/levels/${level.id}/restore`, { method: 'POST' })).status, 401);
+  assert.equal((await fetch(`${base}/admin/levels/${level.id}/restore`, { method: 'POST', headers: admin })).status, 200);
+  assert.equal((await (await fetch(`${base}/levels`)).json()).levels.length, 1, 'kept after review');
+});
+
+test('level uploads are capped per address and per server each day', async t => {
+  let clock = Date.parse('2026-12-10T10:00:00Z');
+  const { createHttpApi, API_LIMITS } = await import('../server/HttpApi.mjs');
+  const api = await createHttpApi({ now: () => clock });
+  const document = JSON.parse(readFileSync(new URL('../src/js/core/levels/documents/relay-gate.v2.json', import.meta.url), 'utf8'));
+  const upload = ip => new Promise(resolve => {
+    const response = { status: 0, writeHead(status) { this.status = status; return this; }, end(text) { resolve({ status: this.status, json: JSON.parse(text) }); } };
+    const request = { url: '/levels', method: 'POST', headers: {}, socket: { remoteAddress: ip },
+      on(event, handler) { if (event === 'data') handler(Buffer.from(JSON.stringify({ document }))); if (event === 'end') setImmediate(handler); return this; }, destroy() {} };
+    api.handle(request, response);
+  });
+  for (let index = 0; index < API_LIMITS.levelsPerAddressPerDay; index++) { assert.equal((await upload('6.6.6.6')).status, 201); clock += API_LIMITS.levelIntervalMs; }
+  const capped = await upload('6.6.6.6');
+  assert.equal(capped.status, 429); assert.equal(capped.json.error, 'daily-limit');
+  for (let index = API_LIMITS.levelsPerAddressPerDay; index < API_LIMITS.levelsPerDay; index++) assert.equal((await upload(`6.6.${index}.1`)).status, 201);
+  assert.equal((await upload('5.5.5.5')).json.error, 'daily-limit', 'many addresses together hit the server cap');
+  clock += 86_400_000;
+  assert.equal((await upload('6.6.6.6')).status, 201, 'a new day resets the caps');
+});
