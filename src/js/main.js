@@ -402,7 +402,8 @@ export default class Game {
       this.reactorDrama = this.mission?.definition.escape && this.renderer ? new ReactorDrama({ scene: this.scene, camera: this.camera, ship: this.spaceship,
         audio: this.audioManager, calm: () => this.settings?.values.hitCues === false,
         showMessage: (text, ms, color) => this.uiManager.showMessage(text, ms, color) }) : null;
-      this.inputManager.requestPointerLock();
+      // In a headset (restart or next mission from the VR menu) there is no mouse to capture.
+      if (!this.vr?.presenting) this.inputManager.requestPointerLock();
       return true;
     } catch (error) {
       this.endSession();

@@ -27,6 +27,7 @@ export const XR_LAYOUT = Object.freeze([
   ['Right trigger', 'Fire'],
   ['A · B', 'Activate relay · next weapon'],
   ['X · Y', 'Headlights · pause / resume'],
+  ['In VR menus', 'Either stick ↑ ↓ to choose · trigger or A to select · Y to resume'],
 ]);
 
 const TRIGGER_THRESHOLD = 0.5;
@@ -84,6 +85,24 @@ export function readXrFlight(hands, options = {}) {
   const pitch = options.invertY ? look.y : -look.y;
   flight.pitchUp = curve(Math.max(0, pitch)); flight.pitchDown = curve(Math.max(0, -pitch));
   return flight;
+}
+
+/** Menu focus from either stick: one step per push, with hysteresis so a stick
+ * resting near the threshold does not repeat. */
+export class XrMenuStick {
+  constructor() { this.direction = 0; }
+
+  reset() { this.direction = 0; }
+
+  /** @param {readonly XrHand[]} hands @returns {-1 | 0 | 1} -1 moves focus up, 1 down */
+  move(hands) {
+    const { left, right } = handPads(hands);
+    const y = [stick(left).y, stick(right).y].reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
+    if (this.direction !== 0) { if (Math.abs(y) < 0.3) this.direction = 0; return 0; }
+    if (Math.abs(y) < 0.6) return 0;
+    this.direction = y < 0 ? -1 : 1;
+    return /** @type {-1 | 1} */ (this.direction);
+  }
 }
 
 /** Tracks button edges between frames so each press triggers its action once. */

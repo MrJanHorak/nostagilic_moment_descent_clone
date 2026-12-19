@@ -20,6 +20,8 @@ export interface UserPreferences {
   readonly hitCues: boolean;
   /** Show the personal-best ghost on missions you have cleared before. */
   readonly ghost: boolean;
+  /** VR comfort vignette: darkens the edge of view while the ship turns fast. */
+  readonly vrComfort: 'off' | 'gentle' | 'strong';
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';

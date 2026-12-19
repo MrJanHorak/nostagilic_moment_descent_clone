@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import SimulationStepper from '../src/js/core/SimulationStepper.js';
 import PoseSmoother from '../src/js/xr/PoseSmoother.js';
-import { XR_TURN_SCALE, XrButtonTracker, readXrFlight } from '../src/js/xr/XrControllers.js';
+import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../src/js/xr/XrControllers.js';
+import VrMenu, { nextComfort, vrMenuContent } from '../src/js/xr/VrMenu.js';
+import VrComfort, { vignetteTarget } from '../src/js/xr/VrComfort.js';
+import UserSettings from '../src/js/core/UserSettings.js';
 import VrMode, { VR_WORLD_SCALE, panelContent, wrapText } from '../src/js/xr/VrMode.js';
 import CockpitView from '../src/js/ui/CockpitView.js';
 import ShipView from '../src/js/core/ShipView.js';
@@ -81,13 +84,10 @@ test('the ship is drawn between its last two steps and always gets its simulated
   smoother.restore(); smoother.reset(); smoother.apply(0); assert.equal(ship.position.x, 50, 'nothing to blend from after a reset');
 });
 
-test('the cockpit panel says what is happening, including pause and the end of a mission', () => {
-  assert.equal(panelContent({ phase: 'paused' }).title, 'PAUSED');
-  assert.match(panelContent({ phase: 'completed' }).detail, /leave VR/);
-  assert.equal(panelContent({ phase: 'dead' }).title, 'SHIP LOST');
-  const radio = panelContent({ phase: 'playing', objective: 'SIGNAL BREACH · RELAYS 1/2', comms: { label: 'VEY', text: 'Hold position.' }, message: { text: 'ignored', color: '#fff' } });
+test('the in-flight cockpit panel shows the objective, then the radio or the newest notice', () => {
+  const radio = panelContent({ objective: 'SIGNAL BREACH · RELAYS 1/2', comms: { label: 'VEY', text: 'Hold position.' }, message: { text: 'ignored', color: '#fff' } });
   assert.equal(radio.title, 'SIGNAL BREACH · RELAYS 1/2'); assert.equal(radio.detail, 'VEY: Hold position.');
-  assert.equal(panelContent({ phase: 'playing', message: { text: 'DATA LOG 1/3', color: '#ffd27a' } }).detailColor, '#ffd27a');
+  assert.equal(panelContent({ message: { text: 'DATA LOG 1/3', color: '#ffd27a' } }).detailColor, '#ffd27a');
   const ctx = /** @type {any} */ ({ measureText: (/** @type {string} */ text) => ({ width: text.length * 10 }) });
   assert.deepEqual(wrapText(ctx, 'one two three four', 100, 2), ['one two', 'three four']);
   assert.deepEqual(wrapText(ctx, 'one two three four five six', 100, 2), ['one two', 'three …']);
@@ -131,4 +131,87 @@ test('VR controllers fly the ship through the ordinary input path, and VR never 
   assert.equal(game.inputManager.xrAnalog.forward, 0, 'no flight input while paused');
   vr.session = null; vr.presenting = true; vr.end();
   assert.equal(game.xrRig.scale.x, 1); assert.equal(vr.presenting, false);
+});
+
+test('several moving things are smoothed at once; new ones and finished ones are left alone', () => {
+  const ship = new THREE.Object3D(), robot = new THREE.Object3D(), shot = new THREE.Object3D();
+  let moving = [ship, robot];
+  const smoother = new PoseSmoother(() => moving);
+  smoother.beforeStep();
+  ship.position.x = 1; robot.position.y = 2;
+  moving = [ship, robot, shot]; shot.position.z = 3; // fired during this step
+  smoother.apply(0.5);
+  assert.equal(ship.position.x, 0.5); assert.equal(robot.position.y, 1);
+  assert.equal(shot.position.z, 3, 'a shot created this step has no earlier pose to blend from');
+  smoother.restore();
+  assert.deepEqual([ship.position.x, robot.position.y, shot.position.z], [1, 2, 3]);
+  moving = [ship];
+  smoother.beforeStep(); smoother.beforeStep();
+  assert.equal(smoother.previous.has(robot), false, 'a destroyed robot is forgotten');
+});
+
+test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
+  const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'leave']);
+  assert.match(paused?.items[2].label ?? '', /Strong/);
+  const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
+  assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
+  assert.deepEqual(done?.lines.slice(0, 2), ['Time 2:05', 'Robots destroyed 6']);
+  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'leave']);
+  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'leave'], 'no next mission after the last one');
+  assert.deepEqual(vrMenuContent({ phase: 'dead', failure: 'Fighters did the most damage' })?.lines, ['Fighters did the most damage']);
+  assert.equal(vrMenuContent({ phase: 'playing' }), null, 'no menu in flight');
+  assert.deepEqual(['off', 'gentle', 'strong'].map(level => nextComfort(/** @type {any} */ (level))), ['gentle', 'strong', 'off']);
+});
+
+test('menu focus moves one step per stick push and wraps', () => {
+  const menu = new VrMenu(), stick = new XrMenuStick();
+  menu.show(vrMenuContent({ phase: 'paused' }));
+  assert.equal(menu.selected(), 'resume');
+  const push = (/** @type {number} */ y) => menu.move(stick.move(hands(pad(), pad({ stick: [0, y] }))));
+  push(1); push(1); assert.equal(menu.selected(), 'restart', 'holding the stick down moves once');
+  push(0); push(1); assert.equal(menu.selected(), 'comfort');
+  push(0); push(-1); push(0); push(-1); push(0); push(-1); assert.equal(menu.selected(), 'leave', 'up from the top wraps to the bottom');
+  menu.show(vrMenuContent({ phase: 'dead' }));
+  assert.equal(menu.selected(), 'restart', 'a new menu starts at its first choice');
+  menu.show(null); assert.equal(menu.mesh.visible, false);
+});
+
+test('the comfort vignette closes while turning fast, follows the setting, and flashes on hits', () => {
+  assert.equal(vignetteTarget(0.3, 'strong'), 0, 'gentle turns never darken the view');
+  assert.ok(vignetteTarget(3, 'strong') > vignetteTarget(3, 'gentle'));
+  assert.equal(vignetteTarget(3, 'off'), 0);
+  const comfort = new VrComfort(), quaternion = new THREE.Quaternion();
+  const frame = (/** @type {any} */ extra = {}) => comfort.update(1 / 72, { quaternion, health: 100, level: 'gentle', flying: true, flashes: true, ...extra });
+  frame();
+  for (let i = 0; i < 40; i++) { quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 3 / 72)); frame(); }
+  assert.ok(comfort.mesh.visible && comfort.amount > 0.4, 'a fast turn closes the ring');
+  for (let i = 0; i < 200; i++) frame();
+  assert.ok(comfort.amount < 0.01 && !comfort.mesh.visible, 'it opens again when the turn stops');
+  frame({ health: 80 });
+  assert.ok(comfort.mesh.visible && comfort.material.color.r > 0.5, 'a hit flashes red');
+  comfort.reset(); frame({ health: 100 }); frame({ health: 70, flashes: false });
+  assert.ok(comfort.hit <= 0.5, 'a dimmer pulse when flashing hit cues are off');
+  assert.equal(new UserSettings(() => undefined).values.vrComfort, 'gentle');
+});
+
+test('the VR menu restarts the mission, cycles comfort and resumes, without leaving the headset', (t) => {
+  const game = headlessGame(t);
+  game.startSession({ levelIndex: game.levelManager.levels.findIndex((/** @type {any} */ level) => level.campaignOrder === 1) });
+  game.shipView = new ShipView(game.spaceship, game.camera);
+  game.settings = new UserSettings(() => undefined);
+  const vr = new VrMode(game);
+  game.vr = vr; vr.presenting = true; game.xrRig = new THREE.Group(); vr.applyLayout(true);
+  vr.session = { inputSources: hands() }; vr.pollControllers();
+  game.pauseGame();
+  vr.updateMenu();
+  assert.equal(vr.menu.selected(), 'resume');
+  vr.choose('comfort'); assert.equal(game.settings.values.vrComfort, 'strong');
+  vr.beforeRender(); assert.equal(game.shipView.mode, 'cockpit', 'a settings change never leaves the cockpit view');
+  const session = game.session.id;
+  vr.choose('restart');
+  assert.notEqual(game.session.id, session); assert.equal(game.session.phase, 'playing');
+  game.pauseGame();
+  vr.session = { inputSources: hands(pad(), pad({ trigger: 1 })) }; vr.pollControllers(); // trigger picks "Resume"
+  assert.equal(game.session.phase, 'playing');
 });

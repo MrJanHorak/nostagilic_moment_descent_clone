@@ -165,6 +165,8 @@
     "src/js/ui/AccountPanel.js",
     "src/js/xr/XrControllers.js",
     "src/js/xr/PoseSmoother.js",
-    "src/js/xr/VrMode.js"
+    "src/js/xr/VrMode.js",
+    "src/js/xr/VrMenu.js",
+    "src/js/xr/VrComfort.js"
   ]
 }

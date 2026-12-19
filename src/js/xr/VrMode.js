@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { traceShot } from '../utils/combatTrace.js';
 import { neutralFlight } from '../core/GamepadInput.js';
+import { failureCause } from '../core/MissionDebrief.js';
 import PoseSmoother from './PoseSmoother.js';
-import { XrButtonTracker, readXrFlight } from './XrControllers.js';
+import VrComfort from './VrComfort.js';
+import VrMenu, { nextComfort, vrMenuContent } from './VrMenu.js';
+import { XrButtonTracker, XrMenuStick, readXrFlight } from './XrControllers.js';
 
 /** VR prototype: fly a mission seated in a headset through WebXR.
  *
@@ -12,10 +15,13 @@ import { XrButtonTracker, readXrFlight } from './XrControllers.js';
  *   and the cabin fits inside the ship's collision sphere.
  * - The cabin keeps its own lit scene and is drawn in a second stereo pass on top of
  *   the world, so it never clips into walls.
- * - The ship is drawn between simulation steps (PoseSmoother) so 72–120 Hz headsets
- *   do not judder; the simulation itself is unchanged.
- * - HTML menus cannot be seen in a headset: a small cockpit panel shows the
- *   objective, radio and messages, pause and the end of a mission.
+ * - Moving things are drawn between simulation steps (PoseSmoother) so they do not
+ *   judder on 72–120 Hz headsets: the ship, robots, shots and other pilots. The
+ *   simulation itself is unchanged.
+ * - HTML menus cannot be seen in a headset: VrMenu handles pause, mission end and
+ *   failure (resume, restart, next mission, comfort, leave VR), and VrComfort draws
+ *   the turning vignette and hit cue. In flight, a small cockpit panel shows the
+ *   objective, radio and messages.
  *
  * Start a mission, pause it, and press "Enter VR". Leaving VR pauses a running mission. */
 
@@ -47,13 +53,10 @@ export function wrapText(ctx, text, width, lines) {
   return out;
 }
 
-/** What the cockpit panel says: a title line and up to three detail lines.
- * @param {{ phase: string, objective?: string, comms?: { label: string, text: string, tone?: string } | null, message?: { text: string, color: string } | null }} state */
-export function panelContent({ phase, objective = '', comms = null, message = null }) {
-  if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', detail: 'Y: resume · Leave VR with the headset\'s system button' };
-  if (phase === 'completed') return { title: 'MISSION COMPLETE', color: '#45ff96', detail: 'Press any button to leave VR and read your debrief' };
-  if (phase === 'dead') return { title: 'SHIP LOST', color: '#ff5d55', detail: 'Press any button to leave VR' };
-  if (phase === 'error') return { title: 'SOMETHING WENT WRONG', color: '#ff5d55', detail: 'Press any button to leave VR' };
+/** What the in-flight cockpit panel says: the objective line, then the current radio
+ * message or newest notice. Pause and mission end use the VR menu instead.
+ * @param {{ objective?: string, comms?: { label: string, text: string, tone?: string } | null, message?: { text: string, color: string } | null }} state */
+export function panelContent({ objective = '', comms = null, message = null }) {
   const detail = comms ? `${comms.label}: ${comms.text}` : message?.text ?? '';
   const color = comms ? (comms.tone === 'log' ? '#ffd27a' : '#7fe3ef') : message?.color ?? '#e2f6fb';
   return { title: objective, color: '#e2f6fb', detail, detailColor: color };
@@ -65,8 +68,9 @@ export default class VrMode {
     this.game = game;
     this.supported = false; this.presenting = false; this.previewing = false;
     /** @type {any} */ this.session = null;
-    this.buttons = new XrButtonTracker();
-    this.smoother = new PoseSmoother(game.spaceship.group);
+    this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
+    this.smoother = new PoseSmoother(() => this.movingObjects());
+    this.menu = new VrMenu(); this.comfort = new VrComfort();
     /** Last head pose relative to the rig, for room culling before the next frame. */
     this.headPosition = new THREE.Vector3(); this.headQuaternion = new THREE.Quaternion(); this.hasHead = false;
     /** A wide stand-in for both eyes: culling must keep everything either eye can see. */
@@ -74,7 +78,22 @@ export default class VrMode {
     /** @type {HTMLButtonElement | null} */ this.button = null;
     this.panelKey = ''; this.panelCheckedAt = -Infinity;
     this.panel = this.createPanel(); this.reticle = this.createReticle();
-    game.cockpit?.scene.add(this.panel.mesh, this.reticle);
+    if (game.cockpit) {
+      // The vignette follows the head: it hangs off the cockpit camera, which the headset poses.
+      game.cockpit.scene.add(this.panel.mesh, this.reticle, this.menu.mesh, game.cockpit.camera);
+      game.cockpit.camera.add(this.comfort.mesh);
+    }
+  }
+
+  /** Everything the simulation moves each step: drawn between steps in VR. Online,
+   * other ships already move smoothly from snapshots and are left alone. */
+  *movingObjects() {
+    const { game } = this;
+    yield game.spaceship.group;
+    for (const enemy of game.enemyManager?.enemies ?? []) if (enemy.isActive !== false) yield enemy.mesh;
+    for (const shot of game.projectileManager?.projectiles ?? []) yield shot.mesh;
+    for (const shot of game.projectileManager?.enemyProjectiles ?? []) yield shot.mesh;
+    if (!game.online) for (const pilot of game.gameState?.pilots ?? []) if (!pilot.local) yield pilot.ship?.group;
   }
 
   /** In a headset, or the desktop layout preview (`?vrpreview`, development only). */
@@ -89,7 +108,7 @@ export default class VrMode {
   }
 
   createButton() {
-    if (this.button || typeof document?.createElement !== 'function') return;
+    if (this.button || typeof globalThis.document?.createElement !== 'function') return;
     const button = document.createElement('button');
     button.id = 'enter-vr'; button.type = 'button'; button.className = 'dk-btn dk-primary';
     button.textContent = 'Enter VR'; button.hidden = true;
@@ -134,7 +153,7 @@ export default class VrMode {
     // The system menu or taking the headset off: hold the mission.
     session.addEventListener('visibilitychange', () => { if (session.visibilityState !== 'visible') this.game.pauseGame(); });
     this.game.releasePointerLock();
-    this.buttons.reset(); this.smoother.reset(); this.hasHead = false; this.panelKey = '';
+    this.buttons.reset(); this.menuStick.reset(); this.smoother.reset(); this.comfort.reset(); this.hasHead = false; this.panelKey = '';
     this.applyLayout(true);
     this.updateButton();
   }
@@ -158,6 +177,7 @@ export default class VrMode {
     game.camera.updateProjectionMatrix();
     if (on) game.shipView.mode = 'cockpit'; else game.shipView.apply(game.settings.values);
     this.panel.mesh.visible = this.reticle.visible = on;
+    if (!on) { this.menu.show(null); this.comfort.reset(); }
   }
 
   /** Desktop check of the VR cabin, panel and reticle without a headset. @param {boolean} on */
@@ -172,10 +192,43 @@ export default class VrMode {
   beforeRender() {
     this.updateButton();
     if (!this.active) return;
+    // A settings change re-applies the saved camera view; a headset always flies from the cockpit.
+    this.game.shipView.mode = 'cockpit';
     if (this.presenting) this.pollControllers();
     this.smoother.apply(this.game.stepper.alpha);
+    this.updateMenu();
+    const flying = this.game.session.phase === 'playing';
+    this.reticle.visible = flying;
+    this.panel.mesh.visible = !this.menu.content;
     this.updateReticle();
     this.updatePanel();
+    const now = globalThis.performance?.now?.() ?? Date.now();
+    this.comfort.update(this.lastFrameAt === undefined ? 0 : (now - this.lastFrameAt) / 1000, {
+      quaternion: this.game.spaceship.group.quaternion, health: this.game.gameState.playerHealth,
+      level: this.game.settings.values.vrComfort ?? 'gentle', flying, flashes: this.game.settings.values.hitCues !== false });
+    this.lastFrameAt = now;
+  }
+
+  /** The pause / mission end menu, refreshed from the session each frame. */
+  updateMenu() {
+    const { game } = this, phase = game.session.phase;
+    const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
+    this.menu.show(vrMenuContent({
+      phase, hasNext, comfort: game.settings.values.vrComfort ?? 'gentle',
+      objective: game.uiManager?.guideSummary?.textContent || '',
+      rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
+      failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
+    }));
+  }
+
+  /** @param {import('./VrMenu.js').VrMenuAction | null} action */
+  choose(action) {
+    const { game } = this;
+    if (action === 'resume') game.resumeGame();
+    else if (action === 'restart') { game.restartLevel(); this.smoother.reset(); }
+    else if (action === 'next') { game.nextMission(); this.smoother.reset(); }
+    else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
+    else if (action === 'leave') this.exit();
   }
 
   /** The camera that decides which rooms are drawn this frame. */
@@ -212,11 +265,17 @@ export default class VrMode {
     if (input) input.xrAnalog = phase === 'playing'
       ? readXrFlight(hands, { invertY: game.controls?.values.invertStickY, sensitivity: game.controls?.values.stickSensitivity })
       : neutralFlight();
+    const step = this.menuStick.move(hands);
     for (const action of this.buttons.presses(hands)) {
-      if (['completed', 'dead', 'error'].includes(game.session.phase)) { this.exit(); return; }
-      if (action === 'pause') { game.togglePause(); continue; }
-      if (game.session.phase === 'playing') input?.performAction(action);
+      if (game.session.phase === 'playing') {
+        if (action === 'pause') game.togglePause(); else input?.performAction(action);
+        continue;
+      }
+      // In a menu: trigger or A picks the focused item; Y resumes from pause.
+      if (action === 'pause' && game.session.phase === 'paused') { game.resumeGame(); continue; }
+      if (action === 'fire' || action === 'interact') { this.updateMenu(); this.choose(this.menu.selected()); return; }
     }
+    if (game.session.phase !== 'playing') { this.updateMenu(); this.menu.move(step); }
   }
 
   createReticle() {
@@ -238,7 +297,7 @@ export default class VrMode {
   }
 
   createPanel() {
-    const canvas = typeof document?.createElement === 'function' ? document.createElement('canvas') : null;
+    const canvas = typeof globalThis.document?.createElement === 'function' ? globalThis.document.createElement('canvas') : null;
     if (canvas) { canvas.width = PANEL_WIDTH; canvas.height = PANEL_HEIGHT; }
     const ctx = canvas?.getContext?.('2d') ?? null;
     const texture = canvas ? new THREE.CanvasTexture(canvas) : null;
@@ -256,7 +315,6 @@ export default class VrMode {
     this.panelCheckedAt = now;
     const ui = this.game.uiManager;
     const content = panelContent({
-      phase: this.game.session.phase,
       objective: ui?.guideSummary?.textContent || ui?.guidePrimary?.textContent || '',
       comms: ui?.comms?.showing ?? null,
       message: ui?.messages?.visible?.().at(-1) ?? null,
