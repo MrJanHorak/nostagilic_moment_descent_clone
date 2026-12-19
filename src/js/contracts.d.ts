@@ -61,7 +61,7 @@ export interface PlayerAudio {
 }
 export interface PlayerSessionActions {
   /** VR prototype state (xr/VrMode.js): presenting in a headset, or the VR layout is active. */
-  readonly vr?: { readonly presenting: boolean; readonly active: boolean } | null;
+  readonly vr?: { readonly presenting: boolean; readonly active: boolean; readonly lowPowerActive?: boolean } | null;
   die(): boolean;
   /** Debrief statistics for the current attempt (core/MissionDebrief.js). */
   readonly runStats?: import('./core/MissionDebrief.js').RunStats | null;
@@ -74,7 +74,7 @@ export interface PlayerSessionActions {
 }
 export interface InputGameActions {
   /** VR prototype state (xr/VrMode.js): presenting in a headset, or the VR layout is active. */
-  readonly vr?: { readonly presenting: boolean; readonly active: boolean } | null;
+  readonly vr?: { readonly presenting: boolean; readonly active: boolean; readonly lowPowerActive?: boolean } | null;
   readonly session: Pick<GameSession, 'id' | 'phase'>;
   readonly spaceship: Pick<Spaceship, 'rotate' | 'update' | 'viewEffects' | 'group'>;
   readonly activeAnimations: SimulationAnimation[];

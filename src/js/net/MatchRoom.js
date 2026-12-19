@@ -17,7 +17,7 @@ export const INPUT_BACKLOG_SOFT = 8;
 /** Queued inputs above this are applied at once (their thrust is lost; reconciliation fixes it). */
 export const INPUT_BACKLOG_MAX = 60;
 
-/** @typedef {{id: string, name: string, lastSeq: number, queuedSeq: number, lastFireMs: number, rttMs: number | null}} RoomPlayer */
+/** @typedef {{id: string, name: string, lastSeq: number, queuedSeq: number, lastFireMs: number, rttMs: number | null, vr?: boolean, head?: number[] | null}} RoomPlayer */
 /** @typedef {{t: 'shot', owner: string, weapon: string, p: number[], q: number[]} | {t: 'kill', victim: string, attacker: string | null}
  *  | {t: 'respawn', id: string} | {t: 'match-start', seed: number} | {t: 'match-over', winner: string | null}
  *  | {t: 'eshot', kind: string, p: number[], v: number[]} | {t: 'down', id: string} | {t: 'relay', id: string, by: string | null}
@@ -142,6 +142,9 @@ export default class MatchRoom {
     if (!player || !pilot || message.seq <= player.lastSeq) return false;
     player.lastSeq = message.seq;
     if (message.rtt !== undefined) player.rttMs = message.rtt;
+    // VR is presentation only: remembered for the snapshot, never used by the simulation.
+    player.vr = message.vr === true;
+    if (!player.vr) player.head = null; else if (message.head) player.head = message.head;
     if (this.game.session.phase !== 'playing' || !pilot.alive || !pilot.ship) { pilot.input = {}; return true; }
     pilot.ship.rotate(message.look[0], message.look[1]);
     this.game.setPilotInput(id, message.input);
@@ -302,7 +305,8 @@ export default class MatchRoom {
       return { id: entry.id, name: entry.name, alive: pilot.alive, hp: Math.round(pilot.health), weapon: pilot.currentWeapon,
         // Fusion boost fuel (tenths), so each client's prediction burns from the server's tank.
         f: Math.round((pilot.ship.boostFuel ?? 0) * 10) / 10,
-        p: packVector(pilot.ship.group.position), q: packQuaternion(pilot.ship.group.quaternion), v: packVector(pilot.ship.velocity) };
+        p: packVector(pilot.ship.group.position), q: packQuaternion(pilot.ship.group.quaternion), v: packVector(pilot.ship.velocity),
+        ...(entry.vr ? { vr: 1, ...(entry.head ? { h: entry.head } : {}) } : {}) };
     });
     const ammo = me ? Object.fromEntries(Object.entries(me.weaponInventory).filter(([, weapon]) => weapon.unlocked).map(([type, weapon]) => [type, Number.isFinite(weapon.ammo) ? weapon.ammo : -1])) : {};
     return {

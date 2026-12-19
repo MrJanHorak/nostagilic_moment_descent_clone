@@ -2,7 +2,7 @@
 
 Status: **prototype**, December 18, 2026, on branch `vr-prototype`. Not yet flown in a real headset: the desktop layout preview and automated tests pass, and the headset check below is still open.
 
-Fly a single-player mission seated in a VR headset through WebXR. The world, simulation, missions and controls are the same game; only presentation and input change.
+Fly a mission seated in a VR headset through WebXR, alone or in an online room with desktop pilots. The world, simulation, missions and controls are the same game; only presentation and input change.
 
 ## How to try it
 
@@ -48,6 +48,27 @@ The full desktop debrief, hangar credits and leaderboard result are still on the
 - **No shake:** hit and bump shake are off in VR, and the headset pose overrides the reactor's camera tremor.
 - **No judder:** the ship, robots, shots and offline wingmates are drawn between simulation steps.
 
+## Mixed online rooms
+
+VR and desktop pilots share the same rooms; nobody needs to choose a mode.
+
+- **Fair by construction:** a VR pilot sends the same flight input as a gamepad, and the ship still aims where its nose points (not where the head looks). The server runs both kinds of pilot the same way.
+- **What others see:** a VR pilot's ship has a helmet above the canopy that turns where they look, and a **VR** badge above their name tag.
+- **On the wire:** VR inputs carry `vr: true` and, on every third input (20 times a second), the head's turn relative to the ship. The server cleans it (normalised, rounded, at most about 150° from straight ahead) and echoes it in snapshots as `vr`/`h`. Both fields are optional and cosmetic, so the protocol version is unchanged and older clients ignore them.
+- **VR menu online:** Resume, comfort and Leave VR only. There's no restart or next mission because the server runs the match, which keeps going while you're paused (as on the desktop). If the connection drops, VR ends and the desktop shows the usual message.
+
+## Performance on standalone headsets
+
+On a standalone headset's browser (Meta Quest, Pico, Wolvic), a **low-power profile** turns on while presenting. Robots spawn without their accent point lights, and those already in the mine are hidden, once, while the mission is still paused. The lights come back on leaving VR. Mines, shots and pickups keep their lights.
+
+Page address options, for headset testing:
+
+| Option | Effect |
+| --- | --- |
+| `?vrstats` | Frame rate, frame time and draw calls in the corner of the cockpit panel |
+| `?vrscale=0.8` | Headset render resolution, 0.5–1.5 of the default (lower is faster, blurrier) |
+| `?vrlowpower=1` / `=0` | Force the low-power profile on (PC VR) or off (standalone) |
+
 ## How it works
 
 | Part | Where | Notes |
@@ -60,6 +81,9 @@ The full desktop debrief, hangar credits and leaderboard result are still on the
 | Frame loop | `Game.startLoop` | `renderer.setAnimationLoop`, which the headset drives while presenting |
 | World scale | `VR_WORLD_SCALE = 0.5` | One metre of head movement is half a world unit: rooms feel twice their desktop size and the cabin fits inside the ship's 0.5-unit collision radius |
 | Cabin | `CockpitView.render(..., xr)` | Same lit cabin scene, drawn in a second stereo pass on top of the world, so it never clips into walls. Sized in metres (`VR_CABIN`) |
+| Online VR | `Protocol.cleanHead`, `MatchRoom.snapshot`, `OnlineMatch.vrFields` | The VR flag and head pose travel with inputs and come back in snapshots |
+| VR pilots seen by others | `src/js/xr/VrPilotMarker.js` | Helmet and badge on remote ships, turned toward the head pose |
+| Low-power profile | `VrMode.options`, `vrOptions` | Picked from the browser, or forced from the address |
 | Culling | `VrMode.cullingCamera` | Room visibility uses a 140° stand-in camera at the last head pose, so neither eye loses rooms at the edge of view |
 | No shake | `GameState.takeDamage`, `InputManager.activateCollisionFeedback` | Skipped while VR is active |
 
@@ -72,7 +96,7 @@ In flight, a small panel under the line of sight shows the objective line and th
 - **Not yet tried in a headset.** First check: a 10-minute flight in Signal Breach for comfort, reticle depth, text readability, cabin height and world scale. Tune `VR_WORLD_SCALE`, `VR_CABIN` and the panel position from that.
 - **Vignette strength and turn thresholds are untuned.** Check them in a headset alongside world scale.
 - Mission select, hangar, map (M), mission log and the full debrief are desktop only. Starting VR still needs a paused mission.
-- Online play in VR is untested. Input goes through the normal path, so it should work, but other players can't see that a pilot is in VR.
+- Online play in VR is covered by automated tests only. First headset check online: one VR and one desktop pilot in a room, confirming that the helmet follows the head and nobody feels lag that the desktop pilot doesn't.
 - No snap turn and no choice of world scale yet.
-- Standalone headset performance is not measured. Expect to need fewer point lights, foveation tuning and a lower render scale on Quest.
+- Standalone performance isn't measured yet. Use `?vrstats` on a Quest. If the low-power profile isn't enough, the next steps are mine lights (baked into vertex colours) and foveation.
 - Explosions, pickups and effects still animate at 60 Hz (they move little, so judder is less visible).

@@ -23,12 +23,21 @@ function clock(ms) {
 }
 
 /** What the menu shows for a session phase, or null while flying.
- * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', hasNext?: boolean,
+ * Online, the server runs the match: there is no restart or next mission, and the
+ * match keeps going while this pilot is paused.
+ * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', hasNext?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', comfort = 'gentle', hasNext = false, rating = null, debrief = null, failure = null }) {
+export function vrMenuContent({ phase, objective = '', comfort = 'gentle', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
   const comfortItem = { label: `Comfort vignette: ${COMFORT_LABEL[comfort]}`, action: /** @type {const} */ ('comfort') };
   const leave = { label: 'Leave VR', action: /** @type {const} */ ('leave') };
+  if (online) {
+    const room = `ONLINE · Room ${online}`;
+    if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
+      items: [{ label: 'Resume', action: 'resume' }, comfortItem, leave] };
+    if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
+      lines: [room, 'The next round starts automatically'], items: [leave] };
+  }
   if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: objective ? [objective] : [],
     items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, leave] };
   if (phase === 'completed') {

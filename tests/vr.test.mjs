@@ -7,7 +7,11 @@ import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../sr
 import VrMenu, { nextComfort, vrMenuContent } from '../src/js/xr/VrMenu.js';
 import VrComfort, { vignetteTarget } from '../src/js/xr/VrComfort.js';
 import UserSettings from '../src/js/core/UserSettings.js';
-import VrMode, { VR_WORLD_SCALE, panelContent, wrapText } from '../src/js/xr/VrMode.js';
+import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions, wrapText } from '../src/js/xr/VrMode.js';
+import { updateVrPilotMarker } from '../src/js/xr/VrPilotMarker.js';
+import { cleanHead, parseClientMessage } from '../src/js/net/Protocol.js';
+import MatchRoom from '../src/js/net/MatchRoom.js';
+import OnlineMatch from '../src/js/net/OnlineMatch.js';
 import CockpitView from '../src/js/ui/CockpitView.js';
 import ShipView from '../src/js/core/ShipView.js';
 import { headlessGame } from './helpers/headlessGame.mjs';
@@ -214,4 +218,89 @@ test('the VR menu restarts the mission, cycles comfort and resumes, without leav
   game.pauseGame();
   vr.session = { inputSources: hands(pad(), pad({ trigger: 1 })) }; vr.pollControllers(); // trigger picks "Resume"
   assert.equal(game.session.phase, 'playing');
+});
+
+test('a VR pilot\'s flag and head pose are cleaned on the way in and dropped for desktop pilots', () => {
+  const parse = extra => /** @type {any} */ (parseClientMessage(JSON.stringify({ t: 'input', seq: 1, ...extra }))).message;
+  const turned = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.5).toArray();
+  assert.deepEqual(parse({ vr: true, head: turned.map(v => v * 3) }).head, cleanHead(turned));
+  assert.equal(parse({ vr: true }).vr, true);
+  // Head without the flag, a non-boolean flag, junk or a turn past what a seated pilot can do: all dropped.
+  assert.equal(parse({ head: turned }).head, undefined);
+  assert.equal(parse({ vr: 'yes', head: turned }).vr, undefined);
+  assert.equal(parse({ vr: true, head: [1, 'x', 0, 0] }).head, undefined);
+  assert.equal(parse({ vr: true, head: [0, 0, 0, 0] }).head, undefined);
+  const backwards = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 3).toArray();
+  assert.equal(cleanHead(backwards), null);
+  // q and -q are the same turn and clean to the same numbers.
+  assert.deepEqual(cleanHead(turned.map(v => -v)), cleanHead(turned));
+});
+
+test('the room echoes who is in VR and where they look, and forgets it when they leave VR', t => {
+  t.mock.method(console, 'log', () => {});
+  const room = new MatchRoom({ code: 'TEST', seed: 5 });
+  t.after(() => room.dispose());
+  const vrPilot = room.join('Vee'), desk = room.join('Desk');
+  const head = cleanHead(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.3).toArray());
+  const msg = (seq, extra) => /** @type {any} */ (parseClientMessage(JSON.stringify({ t: 'input', seq, input: { forward: 1 }, ...extra }))).message;
+  room.input(vrPilot.id, msg(0, { vr: true, head }));
+  room.input(desk.id, msg(0, {}));
+  let pilots = room.snapshot(desk.id).pilots;
+  assert.deepEqual(pilots.find(p => p.id === vrPilot.id).h, head);
+  assert.equal(pilots.find(p => p.id === vrPilot.id).vr, 1);
+  assert.equal(pilots.find(p => p.id === desk.id).vr, undefined);
+  // Inputs between head updates keep the last pose; leaving VR clears both.
+  room.input(vrPilot.id, msg(1, { vr: true }));
+  assert.deepEqual(room.snapshot(desk.id).pilots.find(p => p.id === vrPilot.id).h, head);
+  room.input(vrPilot.id, msg(2, {}));
+  pilots = room.snapshot(desk.id).pilots;
+  assert.equal(pilots.find(p => p.id === vrPilot.id).vr, undefined);
+  assert.equal(pilots.find(p => p.id === vrPilot.id).h, undefined);
+});
+
+test('the client sends its head pose a few times a second and draws other VR pilots with a turning helmet', () => {
+  const sent = [];
+  const pilot = { alive: true, health: 100, currentWeapon: 'pulse', weaponInventory: {} };
+  const headQuaternion = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.4);
+  const game = { gameState: { localPilot: pilot }, vr: { presenting: true, hasHead: true, headQuaternion } };
+  const match = new OnlineMatch(game, { url: 'ws://localhost' });
+  match.id = 'p1'; match.send = message => sent.push(message);
+  for (let i = 0; i < 6; i++) match.step({}, 1 / 60);
+  assert.ok(sent.every(m => m.vr === true));
+  assert.equal(sent.filter(m => m.head).length, 2);
+  assert.deepEqual(sent.find(m => m.head).head, cleanHead(headQuaternion.toArray()));
+  game.vr.presenting = false; match.step({}, 1 / 60);
+  assert.equal(sent.at(-1).vr, undefined);
+
+  const group = new THREE.Group();
+  updateVrPilotMarker({ group }, { vr: false });
+  assert.equal(group.getObjectByName('vrPilotMarker'), undefined);
+  const look = cleanHead(headQuaternion.toArray());
+  for (let i = 0; i < 40; i++) updateVrPilotMarker({ group }, { vr: true, head: look });
+  const helmet = group.getObjectByName('vrHelmet');
+  assert.ok(helmet.quaternion.angleTo(headQuaternion) < 0.01);
+  updateVrPilotMarker({ group }, { vr: false });
+  assert.equal(group.getObjectByName('vrPilotMarker').visible, false);
+});
+
+test('online, the VR menu offers no restart or next mission: the server runs the match', () => {
+  const paused = vrMenuContent({ phase: 'paused', online: 'ABCD', objective: 'Hold the relay' });
+  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'leave']);
+  assert.match(paused.lines[0], /Room ABCD/);
+  assert.deepEqual(vrMenuContent({ phase: 'completed', online: 'ABCD', hasNext: true }).items.map(item => item.action), ['leave']);
+  assert.deepEqual(vrMenuContent({ phase: 'dead', online: 'ABCD' }).items.map(item => item.action), ['leave']);
+  assert.equal(vrMenuContent({ phase: 'playing', online: 'ABCD' }), null);
+});
+
+test('standalone headsets get the low-power profile; the address can force it and set render scale', () => {
+  const quest = 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) OculusBrowser/35.0 Chrome/126';
+  const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131';
+  assert.deepEqual(vrOptions('', quest), { framebufferScale: null, stats: false, lowPower: true });
+  assert.equal(vrOptions('', desktop).lowPower, false);
+  assert.equal(vrOptions('?vrlowpower=0', quest).lowPower, false);
+  assert.equal(vrOptions('?vrlowpower=1', desktop).lowPower, true);
+  assert.equal(vrOptions('?vrscale=0.8&vrstats', desktop).framebufferScale, 0.8);
+  assert.equal(vrOptions('?vrscale=0.8&vrstats', desktop).stats, true);
+  assert.equal(vrOptions('?vrscale=4', desktop).framebufferScale, null);
+  assert.equal(vrOptions('?vrscale=abc', desktop).framebufferScale, null);
 });

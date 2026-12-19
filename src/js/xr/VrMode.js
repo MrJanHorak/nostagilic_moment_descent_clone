@@ -34,6 +34,22 @@ export const VR_CABIN = Object.freeze({ scale: 0.36, lift: -0.06 });
 export const VR_NEAR = 0.02, VR_FAR = 1000;
 const PANEL_WIDTH = 1024, PANEL_HEIGHT = 288;
 const PANEL_REFRESH_MS = 200;
+/** Browsers of standalone headsets (phone-class GPUs): these get the low-power profile. */
+export const STANDALONE_BROWSER = /OculusBrowser|Quest|Pico|Wolvic/i;
+
+/** Low-power profile and diagnostics from the page address: `vrscale` (0.5–1.5) sets the
+ * headset render resolution, `vrstats` shows frame timing, `vrlowpower=0|1` forces the
+ * profile off or on. @param {string} search @param {string} userAgent */
+export function vrOptions(search, userAgent) {
+  const params = new URLSearchParams(search);
+  const scale = Number(params.get('vrscale'));
+  const forced = params.get('vrlowpower');
+  return {
+    framebufferScale: params.has('vrscale') && Number.isFinite(scale) && scale >= 0.5 && scale <= 1.5 ? scale : null,
+    stats: params.has('vrstats'),
+    lowPower: forced === '1' ? true : forced === '0' ? false : STANDALONE_BROWSER.test(userAgent),
+  };
+}
 
 /** @typedef {import('./XrControllers.js').XrHand} XrHand */
 
@@ -67,6 +83,9 @@ export default class VrMode {
   constructor(game) {
     this.game = game;
     this.supported = false; this.presenting = false; this.previewing = false;
+    this.options = vrOptions(globalThis.location?.search ?? '', globalThis.navigator?.userAgent ?? '');
+    /** Average real frame time (ms), for `?vrstats`. */ this.frameMs = 0;
+    /** @type {THREE.Light[]} lights hidden by the low-power profile, shown again on leaving VR */ this.trimmedLights = [];
     /** @type {any} */ this.session = null;
     this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
     this.smoother = new PoseSmoother(() => this.movingObjects());
@@ -98,6 +117,19 @@ export default class VrMode {
 
   /** In a headset, or the desktop layout preview (`?vrpreview`, development only). */
   get active() { return this.presenting || this.previewing; }
+
+  /** The low-power profile is in effect (standalone headset, while presenting). */
+  get lowPowerActive() { return this.presenting && this.options.lowPower; }
+
+  /** Low power: hide robot accent lights already in the mine (new robots spawn without
+   * them). One shader rebuild here, while the mission is paused, instead of a slow headset. */
+  trimLights() {
+    for (const enemy of this.game.enemyManager?.enemies ?? []) enemy.mesh?.traverse((/** @type {THREE.Object3D} */ child) => {
+      if (child instanceof THREE.Light && child.visible) { child.visible = false; this.trimmedLights.push(child); }
+    });
+  }
+
+  restoreLights() { for (const light of this.trimmedLights) light.visible = true; this.trimmedLights = []; }
 
   /** Show the Enter VR button only where an immersive session can start.
    * @param {any} [nav] */
@@ -134,6 +166,7 @@ export default class VrMode {
       const session = await xr.requestSession('immersive-vr', { optionalFeatures: ['local'] });
       // Seated: the origin is where the head starts, not the floor.
       renderer.xr.setReferenceSpaceType('local');
+      if (this.options.framebufferScale !== null) renderer.xr.setFramebufferScaleFactor(this.options.framebufferScale);
       await renderer.xr.setSession(session);
       this.start(session);
       return true;
@@ -155,6 +188,7 @@ export default class VrMode {
     this.game.releasePointerLock();
     this.buttons.reset(); this.menuStick.reset(); this.smoother.reset(); this.comfort.reset(); this.hasHead = false; this.panelKey = '';
     this.applyLayout(true);
+    if (this.options.lowPower) this.trimLights();
     this.updateButton();
   }
 
@@ -162,6 +196,7 @@ export default class VrMode {
     if (!this.presenting) return;
     this.presenting = false; this.session = null;
     if (this.game.inputManager) this.game.inputManager.xrAnalog = neutralFlight();
+    this.restoreLights();
     this.applyLayout(this.previewing);
     // Back at the desk: the HTML pause menu takes over.
     this.game.pauseGame();
@@ -191,6 +226,9 @@ export default class VrMode {
   /** Each frame after the simulation steps, before the world is posed and drawn. */
   beforeRender() {
     this.updateButton();
+    // Back at the main menu (connection lost, left the room): nothing to fly in VR, and
+    // the menus are HTML, so return to the desktop.
+    if (this.presenting && this.game.session.phase === 'menu') { this.exit(); return; }
     if (!this.active) return;
     // A settings change re-applies the saved camera view; a headset always flies from the cockpit.
     this.game.shipView.mode = 'cockpit';
@@ -203,6 +241,7 @@ export default class VrMode {
     this.updateReticle();
     this.updatePanel();
     const now = globalThis.performance?.now?.() ?? Date.now();
+    if (this.lastFrameAt !== undefined) this.frameMs += ((now - this.lastFrameAt) - this.frameMs) * 0.05;
     this.comfort.update(this.lastFrameAt === undefined ? 0 : (now - this.lastFrameAt) / 1000, {
       quaternion: this.game.spaceship.group.quaternion, health: this.game.gameState.playerHealth,
       level: this.game.settings.values.vrComfort ?? 'gentle', flying, flashes: this.game.settings.values.hitCues !== false });
@@ -214,7 +253,7 @@ export default class VrMode {
     const { game } = this, phase = game.session.phase;
     const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
     this.menu.show(vrMenuContent({
-      phase, hasNext, comfort: game.settings.values.vrComfort ?? 'gentle',
+      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
       rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
@@ -225,8 +264,8 @@ export default class VrMode {
   choose(action) {
     const { game } = this;
     if (action === 'resume') game.resumeGame();
-    else if (action === 'restart') { game.restartLevel(); this.smoother.reset(); }
-    else if (action === 'next') { game.nextMission(); this.smoother.reset(); }
+    else if (action === 'restart' && !game.online) { game.restartLevel(); this.smoother.reset(); }
+    else if (action === 'next' && !game.online) { game.nextMission(); this.smoother.reset(); }
     else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
     else if (action === 'leave') this.exit();
   }
@@ -319,13 +358,17 @@ export default class VrMode {
       comms: ui?.comms?.showing ?? null,
       message: ui?.messages?.visible?.().at(-1) ?? null,
     });
-    const key = JSON.stringify(content);
+    const info = this.game.renderer?.info?.render;
+    // `?vrstats`: frame rate, frame time and draw calls, for headset performance checks.
+    const stats = this.options.stats && this.frameMs > 0
+      ? `${Math.round(1000 / this.frameMs)} fps · ${this.frameMs.toFixed(1)} ms · ${info?.calls ?? 0} calls${this.lowPowerActive ? ' · low power' : ''}` : '';
+    const key = JSON.stringify([content, stats]);
     if (key === this.panelKey) return;
     this.panelKey = key;
     const { ctx, texture } = this.panel;
     if (!ctx || !texture) return;
     ctx.clearRect(0, 0, PANEL_WIDTH, PANEL_HEIGHT);
-    if (!content.title && !content.detail) { texture.needsUpdate = true; return; }
+    if (!content.title && !content.detail && !stats) { texture.needsUpdate = true; return; }
     ctx.fillStyle = 'rgba(4, 12, 18, 0.82)'; ctx.fillRect(0, 0, PANEL_WIDTH, PANEL_HEIGHT);
     ctx.strokeStyle = '#1f4a5c'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, PANEL_WIDTH - 4, PANEL_HEIGHT - 4);
     ctx.textBaseline = 'top';
@@ -333,7 +376,8 @@ export default class VrMode {
     const [title = ''] = wrapText(ctx, content.title, PANEL_WIDTH - 48, 1);
     ctx.fillText(title, 24, 22);
     ctx.font = '34px system-ui, sans-serif'; ctx.fillStyle = content.detailColor ?? '#c9e6ee';
-    wrapText(ctx, content.detail, PANEL_WIDTH - 48, 4).forEach((line, i) => ctx.fillText(line, 24, 84 + i * 46));
+    wrapText(ctx, content.detail, PANEL_WIDTH - 48, stats ? 3 : 4).forEach((line, i) => ctx.fillText(line, 24, 84 + i * 46));
+    if (stats) { ctx.font = '26px monospace'; ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'right'; ctx.fillText(stats, PANEL_WIDTH - 24, PANEL_HEIGHT - 42); ctx.textAlign = 'left'; }
     texture.needsUpdate = true;
   }
 }
