@@ -45,6 +45,8 @@ Online play requires a separate running game server. The website alone does not 
 | T / G | Quick chat / mark a target online |
 | Escape | Pause |
 
+**VR (prototype):** with a WebXR headset, pause a mission and click **Enter VR**; see [the VR guide](docs/VR.md) for setup, controller layout and current limits.
+
 The first click captures the mouse. Keyboard bindings can be changed in **Settings → Controls**. Standard-mapping gamepads are supported, including analog flight and menu navigation; see [the controller layout and current limitations](docs/CONTROLS.md).
 
 ## Combat and progression

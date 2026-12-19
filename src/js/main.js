@@ -44,6 +44,7 @@ import { getDifficulty, scaleAmmo } from './core/Difficulty.js';
 import ShipView from './core/ShipView.js';
 import ExplorationMap from './core/ExplorationMap.js';
 import CockpitView from './ui/CockpitView.js';
+import VrMode from './xr/VrMode.js';
 import { createCaveParticles, updateCaveParticles } from './utils/effectsUtils.js';
 import { checkPlayerObstacleCollision } from './utils/collisionUtils.js';
 import { moveSphere } from './utils/sphereMovement.js';
@@ -120,7 +121,8 @@ export default class Game {
       await this.levelManager.initMaterials();
       this.levelManager.loadLevel(0); // Static flight arena preview; no live session yet.
       if (!this.uiManager.createStartScreen()) throw new Error('Unable to create the start screen');
-      this.animate();
+      this.initVr();
+      this.startLoop();
     } catch (error) {
       this.diagnostics.reportError(error, 'Initialization');
       throw error;
@@ -139,6 +141,9 @@ export default class Game {
     this.scene.add(this.camera);
     this.spaceship = new Spaceship();
     this.spaceship.attachCamera(this.camera);
+    // The headset pose is applied below this rig; VR scales it to set the world scale.
+    this.xrRig = new THREE.Group(); this.xrRig.name = 'xrRig';
+    this.spaceship.viewEffects.add(this.xrRig); this.xrRig.add(this.camera);
     this.shipView = new ShipView(this.spaceship, this.camera);
     this.cockpit = new CockpitView();
     this.shipView.apply(this.settings.values);
@@ -147,14 +152,29 @@ export default class Game {
   initRenderer() {
     this.renderer = new THREE.WebGLRenderer();
     this.renderer.info.autoReset = false; // One frame may render world and cabin.
+    this.renderer.xr.enabled = true; // No effect until a VR session starts.
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.canvas = this.renderer.domElement;
     document.body.appendChild(this.canvas);
     window.addEventListener('resize', () => {
+      if (this.renderer.xr.isPresenting) return; // The headset owns the size while presenting.
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
     });
+  }
+
+  initVr() {
+    this.vr = new VrMode(this);
+    void this.vr.detect();
+    // Development only: preview the VR cabin, panel and reticle on the desktop.
+    if (import.meta.env?.DEV && new URLSearchParams(globalThis.window?.location?.search).has('vrpreview')) this.vr.preview(true);
+  }
+
+  /** One frame loop for the screen and the headset: WebXR drives frames while presenting. */
+  startLoop() {
+    if (this.renderer?.setAnimationLoop) this.renderer.setAnimationLoop(() => this.animate());
+    else { const loop = () => { this.animate(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
   }
 
   initLighting() {
@@ -453,7 +473,7 @@ export default class Game {
     this.clock.getDelta();
     this.audioManager.setPaused(false);
     this.uiManager.hidePauseMenu();
-    this.inputManager.requestPointerLock();
+    if (!this.vr?.presenting) this.inputManager.requestPointerLock();
     return true;
   }
 
@@ -1264,13 +1284,14 @@ export default class Game {
     if (this.session.phase !== 'playing') { this.stepper.reset(); return; }
     const generation = this.session.id;
     this.stepper.advance(delta, (step) => {
+      this.vr?.smoother.beforeStep();
       this.updateSimulation(step);
       return this.session.phase === 'playing' && this.session.id === generation;
     });
   }
 
+  /** One rendered frame (scheduled by startLoop). */
   animate() {
-    requestAnimationFrame(() => this.animate());
     try {
       const frameStart = this.diagnostics.enabled ? performance.now() : 0;
       this.inputManager?.pollGamepad?.();
@@ -1278,6 +1299,8 @@ export default class Game {
       this.advanceFrame(delta);
       this.ghostMarker?.update(['playing', 'paused'].includes(this.session.phase) ? ghostPosition(this.ghostRoute, this.session.timeMs) : null, this.session.timeMs);
       this.online?.frame();
+      // VR: controllers, and the ship drawn between simulation steps until afterRender.
+      this.vr?.beforeRender();
       this.updateTeamMarkers();
       if (this.shipView && this.levelManager) {
         const aim = this.shipView.update(this.levelManager.solidColliders);
@@ -1286,16 +1309,20 @@ export default class Game {
       // After ShipView has posed the camera: the escape drama may shake it for this frame.
       this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
         remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });
-      this.levelManager.visibility?.update(this.camera);
+      this.levelManager.visibility?.update(this.vr?.cullingCamera() ?? this.camera);
       this.renderer?.info?.reset();
       if (this.session.phase !== 'error') this.renderer?.render(this.scene, this.camera);
-      if (this.cockpit && this.settings.values.cameraView === 'cockpit' && ['playing', 'paused'].includes(this.session.phase)) {
+      this.vr?.afterWorldRender();
+      const vrCabin = this.vr?.cockpitLayout() ?? null;
+      if (this.cockpit && (vrCabin || this.settings.values.cameraView === 'cockpit') && ['playing', 'paused'].includes(this.session.phase)) {
         this.cockpit.update(this.gameState, this.spaceship, this.exploration, this.enemyManager.enemies,
           this.levelManager.interaction?.closedConnections ?? new Set(), this.session.timeMs, this.settings.values.headlights);
-        this.cockpit.render(this.renderer, this.camera.aspect, this.settings.values.showHUD);
+        this.cockpit.render(this.renderer, this.camera.aspect, vrCabin ? true : this.settings.values.showHUD, vrCabin);
       }
+      this.vr?.afterRender();
       this.diagnostics.recordFrame(this.gameState, this.diagnostics.enabled ? performance.now() - frameStart : 0);
     } catch (error) {
+      this.vr?.afterRender();
       this.diagnostics.reportError(error, 'Simulation/render');
       console.error('Game update failed:', error);
       this.endSession();
