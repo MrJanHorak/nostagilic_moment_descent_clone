@@ -2,6 +2,19 @@
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
 
+## December 20 Phase 0: CI and browser-suite gaps
+
+On branch `vr-prototype` (with the VR prototype; see [VR.md](../VR.md)).
+- **CI was red on every push since December 10.** `npm audit` failed on a critical `cross-spawn` and a low `minimatch` advisory, both dev-only under ESLint, so the browser jobs were skipped. `npm audit fix` moved them to patched versions (lockfile only).
+- **Browser tests start their own game server.** Playwright starts an in-memory server on `127.0.0.1:8787` (`VERIFY_RUNS=0`, no data dir). `scripts/browser-build.mjs` builds the fixture without the official server a local `.env` names, and the smoke server ignores it too. Before this, pages logged refused or cross-origin requests and the console-clean check failed. CI and `npm run test:browser` both use it.
+- **Stale browser expectations fixed:**
+  - Signal Breach now has 4 robots. The test fights both maintenance scouts and clears the extraction scout from the relay; the ship reaches the relay with 5% shield.
+  - With storage blocked, the editor save line correctly says NOT SAVED.
+- **Two small bugs fixed:**
+  - The editor's top bar wrapped to two rows at 1366 px after the mission dialogs were added. Their buttons now read Story…, Escape…, Relays… and Generators…, with the full names as tooltips and accessible names.
+  - The cockpit instrument text lagged the HUD shield by up to 100 ms after a hit, and rounded differently. It now updates at once on a shield change and rounds down like the HUD.
+- **Tests:** 798 unit tests pass. Full browser suite: 69 of 72 before these fixes; the three failures above now pass.
+
 ## December 10 review follow-ups
 
 From an outside review of the game and code (first-session polish, trust, a reason to return). Details in the commit messages on branch `review-followups`.

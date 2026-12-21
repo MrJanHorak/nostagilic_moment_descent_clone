@@ -31,7 +31,7 @@ host.innerHTML = `
     <div class="brand"><span>DESCENDED</span><h1>Level designer</h1><a href="/" class="back-link">Back to game</a><button id="open-tutorial" class="link-button">Tutorial</button></div>
     <nav aria-label="Document controls">
       <div class="nav-group" role="group" aria-label="Open"><button id="new">New mine</button><button id="sample">Open example</button><button id="deepworks">Open Deepworks</button><button id="import">Import JSON</button></div>
-      <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings">Story &amp; radio…</button><button id="escape-settings">Reactor escape…</button><button id="relay-rules">Team &amp; choice relays…</button><button id="generator-settings">Robot generators…</button></div>
+      <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings" aria-label="Story &amp; radio…" title="Story &amp; radio: messages, data logs and miners">Story…</button><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
       <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
     </nav>
     <input id="file" type="file" accept=".json,application/json" hidden />
