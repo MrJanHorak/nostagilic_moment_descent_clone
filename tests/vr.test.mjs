@@ -4,11 +4,14 @@ import * as THREE from 'three';
 import SimulationStepper from '../src/js/core/SimulationStepper.js';
 import PoseSmoother from '../src/js/xr/PoseSmoother.js';
 import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../src/js/xr/XrControllers.js';
-import VrMenu, { nextComfort, vrMenuContent } from '../src/js/xr/VrMenu.js';
+import VrMenu, { menuWindow, nextComfort, vrComfortContent, vrMenuContent } from '../src/js/xr/VrMenu.js';
 import VrAutoLevel, { bankAngle } from '../src/js/xr/VrAutoLevel.js';
+import { wrapText } from '../src/js/xr/wrapText.js';
+import VrPages from '../src/js/xr/VrPages.js';
+import Hangar from '../src/js/core/Hangar.js';
 import VrComfort, { discomfortRate, vignetteTarget } from '../src/js/xr/VrComfort.js';
 import UserSettings from '../src/js/core/UserSettings.js';
-import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions, wrapText } from '../src/js/xr/VrMode.js';
+import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions } from '../src/js/xr/VrMode.js';
 import mergeStaticMeshes from '../src/js/utils/mergeStaticMeshes.js';
 import { updateVrPilotMarker } from '../src/js/xr/VrPilotMarker.js';
 import { cleanHead, parseClientMessage } from '../src/js/net/Protocol.js';
@@ -158,13 +161,15 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'roll', 'level', 'world', 'leave']);
-  assert.match(paused?.items[2].label ?? '', /Strong/);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'page:comfort', 'leave']);
+  const comfort = vrComfortContent({ vrComfort: 'strong', vrAutoLevel: false });
+  assert.deepEqual(comfort.items.map(item => item.action), ['comfort', 'roll', 'level', 'world', 'back']);
+  assert.deepEqual(comfort.items.map(item => item.value), ['Strong', 'Slow', 'Off', 'Large', undefined]);
   const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
   assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
   assert.deepEqual(done?.lines.slice(0, 2), ['Time 2:05', 'Robots destroyed 6']);
-  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'leave']);
-  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'leave'], 'no next mission after the last one');
+  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'page:missions', 'page:hangar', 'leave']);
+  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'page:missions', 'page:hangar', 'leave'], 'no next mission after the last one');
   assert.deepEqual(vrMenuContent({ phase: 'dead', failure: 'Fighters did the most damage' })?.lines, ['Fighters did the most damage']);
   assert.equal(vrMenuContent({ phase: 'playing' }), null, 'no menu in flight');
   assert.deepEqual(['off', 'gentle', 'strong'].map(level => nextComfort(/** @type {any} */ (level))), ['gentle', 'strong', 'off']);
@@ -176,7 +181,7 @@ test('menu focus moves one step per stick push and wraps', () => {
   assert.equal(menu.selected(), 'resume');
   const push = (/** @type {number} */ y) => menu.move(stick.move(hands(pad(), pad({ stick: [0, y] }))));
   push(1); push(1); assert.equal(menu.selected(), 'restart', 'holding the stick down moves once');
-  push(0); push(1); assert.equal(menu.selected(), 'comfort');
+  push(0); push(1); assert.equal(menu.selected(), 'page:missions');
   push(0); push(-1); push(0); push(-1); push(0); push(-1); assert.equal(menu.selected(), 'leave', 'up from the top wraps to the bottom');
   menu.show(vrMenuContent({ phase: 'dead' }));
   assert.equal(menu.selected(), 'restart', 'a new menu starts at its first choice');
@@ -287,7 +292,7 @@ test('the client sends its head pose a few times a second and draws other VR pil
 
 test('online, the VR menu offers no restart or next mission: the server runs the match', () => {
   const paused = vrMenuContent({ phase: 'paused', online: 'ABCD', objective: 'Hold the relay' });
-  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'roll', 'level', 'world', 'leave']);
+  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'page:comfort', 'leave']);
   assert.match(paused.lines[0], /Room ABCD/);
   assert.deepEqual(vrMenuContent({ phase: 'completed', online: 'ABCD', hasNext: true }).items.map(item => item.action), ['leave']);
   assert.deepEqual(vrMenuContent({ phase: 'dead', online: 'ABCD' }).items.map(item => item.action), ['leave']);
@@ -401,4 +406,87 @@ test('auto-level waits for idle hands, rolls upright without moving the aim, and
   run(5, idle); assert.ok(Math.abs(Math.abs(bankAngle(ship)) - 0.8) < 1e-6, 'off means off');
   assert.equal(bankAngle(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.5))), 0, 'no upright with the nose straight up');
   assert.equal(new VrAutoLevel().update(1, { quaternion: ship, busy: false, enabled: true }), 0);
+});
+
+/** A paused mission with a headset on. */
+function pausedInVr(t) {
+  const game = headlessGame(t);
+  const saved = new Map(), storage = { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  game.settings = new UserSettings(() => storage); game.hangar = new Hangar(() => storage);
+  game.startSession({ endless: false, levelIndex: game.levelManager.levels.findIndex(level => level.campaignOrder === 1) });
+  game.shipView = new ShipView(game.spaceship, game.camera); game.xrRig = new THREE.Group();
+  const vr = new VrMode(game); game.vr = vr; vr.presenting = true;
+  vr.session = { inputSources: hands(pad(), pad()) }; vr.pollControllers();
+  game.pauseGame(); vr.updateMenu();
+  return { game, vr, pick: action => { vr.menu.focusOn(action); assert.equal(vr.menu.selected(), action); vr.choose(action); vr.updateMenu(); } };
+}
+
+test('missions are chosen in the headset: every playable one is listed, and picking one starts it', t => {
+  const { game, vr, pick } = pausedInVr(t);
+  pick('page:missions');
+  const content = vr.menu.content, levels = game.levelManager.levels;
+  assert.equal(content.title, 'SELECT MISSION');
+  const listed = content.items.filter(item => item.action.startsWith('mission:')).map(item => Number(item.action.slice(8)));
+  assert.deepEqual([...listed].sort((a, b) => a - b), levels.flatMap((level, index) => level.mode === 'anarchy' ? [] : [index]));
+  assert.equal(vr.menu.selected(), `mission:${levels.findIndex(level => level.campaignOrder === 1)}`, 'opens at the next mission to fly');
+  pick('difficulty'); assert.equal(game.settings.values.difficulty, 'veteran'); assert.equal(vr.menu.selected(), 'difficulty', 'focus stays put');
+  pick(`mission:${levels.findIndex(level => level.campaignOrder === 2)}`);
+  assert.equal(game.session.phase, 'playing'); assert.equal(levels[game.currentLevelIndex].campaignOrder, 2); assert.equal(game.gameState.difficulty.id, 'veteran');
+  assert.equal(vr.menu.content, null); assert.equal(vr.presenting, true);
+  game.pauseGame(); vr.updateMenu(); assert.equal(vr.menu.content.title, 'PAUSED', 'a new attempt starts at the first screen');
+});
+
+test('the hangar works in the headset: buying takes two presses and the ship is flown next', t => {
+  const { game, vr, pick } = pausedInVr(t), { hangar } = game;
+  let synced = 0; game.account = { syncNow: () => { synced++; } };
+  pick('page:hangar'); pick('page:ships'); pick('hull:wasp');
+  assert.match(vr.menu.content.lines[1], /Not enough credits/); assert.equal(hangar.ownsHull('wasp'), false);
+  hangar.earn(2000);
+  pick('hull:wasp'); assert.equal(hangar.ownsHull('wasp'), false, 'one press only asks'); assert.match(vr.menu.content.items[vr.menu.focus].value, /Press again/);
+  const tilt = y => { vr.session = { inputSources: hands(pad(), pad({ stick: [0, y] })) }; vr.pollControllers(); };
+  tilt(1); tilt(0); vr.updateMenu();
+  pick('hull:wasp'); assert.equal(hangar.ownsHull('wasp'), false, 'moving away forgets the first press');
+  pick('hull:wasp'); assert.equal(hangar.activeHull, 'wasp'); assert.equal(hangar.credits, 1100);
+  vr.pages.back(); vr.updateMenu(); assert.equal(vr.menu.content.title, 'HANGAR');
+  pick('page:workshop'); pick('bay:utility:1'); pick('part:armour-plate'); pick('part:armour-plate'); pick('part:armour-plate');
+  assert.deepEqual(hangar.ship('wasp').fit.utility, [null, 'armour-plate']);
+  pick('part:'); assert.deepEqual(hangar.ship('wasp').fit.utility, [null, null]);
+  pick('back'); pick('back'); pick('page:upgrades'); pick('upgrade:racks'); pick('upgrade:racks'); assert.equal(hangar.level('racks'), 1);
+  assert.equal(synced, 0); vr.pages.back(); vr.pages.back(); assert.equal(synced, 1, 'saved to the account once, on the way out');
+  vr.updateMenu(); pick('restart'); assert.equal(game.gameState.localPilot.loadout.hullId, 'wasp');
+});
+
+test('a fit over the power budget is refused with the reason', t => {
+  const { game } = pausedInVr(t), pages = new VrPages(game);
+  game.hangar.earn(5000); for (const id of ['plasma-mount', 'shield-regen']) game.hangar.buyPart(id);
+  pages.choose('bay:primary:0'); pages.choose('part:plasma-mount'); pages.choose('bay:shield:0'); pages.choose('part:shield-regen');
+  assert.match(pages.content().lines[1], /Needs 7 power/); assert.equal(game.hangar.ship('kestrel').fit.shield[0], 'shield-standard');
+});
+
+test('B goes back a page, right stick click shows the map, and long lists scroll', t => {
+  const { game, vr, pick } = pausedInVr(t);
+  const press = (...buttons) => { vr.session = { inputSources: hands(pad(), pad({ press: buttons })) }; vr.pollControllers(); vr.session = { inputSources: hands(pad(), pad()) }; vr.pollControllers(); };
+  pick('page:hangar'); pick('page:ships'); press(5); assert.equal(vr.pages.page, 'hangar'); press(5); assert.equal(vr.menu.content.title, 'PAUSED');
+  game.resumeGame(); const weapon = game.gameState.currentWeapon;
+  press(3); vr.map.update(game, true, 0); assert.equal(vr.map.mesh.visible, true); assert.equal(game.gameState.currentWeapon, weapon);
+  press(3); vr.map.update(game, true, 0); assert.equal(vr.map.mesh.visible, false);
+  assert.deepEqual(menuWindow(5, 4, 500), { visible: 5, pitch: 78, first: 0 });
+  for (let focus = 0; focus < 22; focus++) { const { first, visible } = menuWindow(22, focus, 480); assert.ok(focus >= first && focus < first + visible && first + visible <= 22); }
+  const stick = new XrMenuStick(), down = hands(pad({ stick: [0, 1] }));
+  assert.deepEqual([0, 100, 499, 500, 600, 640].map(now => stick.move(down, now)), [1, 0, 0, 1, 0, 1], 'holding the stick steps on');
+});
+
+test('Enter VR from the main menu waits in the next campaign mission behind the mission list', async t => {
+  const { game, vr } = pausedInVr(t);
+  vr.presenting = false; vr.session = null; game.endSession();
+  assert.equal(game.session.phase, 'menu');
+  game.campaignProgress ??= { nextMission: campaign => campaign[0], get: () => null };
+  game.renderer = { xr: { setReferenceSpaceType() {}, setSession: async () => {}, setFramebufferScaleFactor() {} } };
+  const session = { inputSources: [], addEventListener() {} };
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { xr: { requestSession: async () => session } } });
+  t.after(() => Object.defineProperty(globalThis, 'navigator', original));
+  assert.equal(await vr.enter(), true);
+  assert.equal(game.session.phase, 'paused'); assert.equal(game.levelManager.levels[game.currentLevelIndex].campaignOrder, 1);
+  assert.equal(vr.menu.content.title, 'SELECT MISSION');
 });

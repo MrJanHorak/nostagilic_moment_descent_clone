@@ -1,15 +1,15 @@
 # VR prototype
 
-Status: **prototype**, updated December 21, 2026. First flown on a Meta Quest around December 20: it worked at 75–80 frames a second, but felt queasy and had no cabin beyond the front dash. A second flight on December 21, with the full cabin, slower roll and fewer draw calls, felt much better. Auto-level and the pilot's body have **not been tried in a headset yet**.
+Status: **prototype**, updated December 21, 2026. First flown on a Meta Quest around December 20: it worked at 75–80 frames a second, but felt queasy and had no cabin beyond the front dash. A second flight on December 21, with the full cabin, slower roll and fewer draw calls, felt much better. Auto-level, the pilot's body, and mission select, hangar and map in VR have **not been tried in a headset yet**.
 
 Fly a mission seated in a VR headset through WebXR, alone or in an online room with desktop pilots. The world, simulation, missions and controls are the same game; only presentation and input change.
 
 ## How to try it
 
 1. Serve the game over **HTTPS** or from `localhost` (WebXR needs a secure origin). `npm run dev` on the PC works for PC VR. For a standalone headset, open the deployed site in the headset's browser.
-2. Start a mission and choose **Enter VR** (bottom right). A running mission pauses by itself. The button only appears when the browser reports `immersive-vr` support and a mission is running or paused.
+2. Choose **Enter VR** (bottom right), on the main menu or during a mission. From the main menu, your next campaign mission waits, paused, behind the mission list. A running mission pauses by itself. The button only appears when the browser reports `immersive-vr` support.
 3. Put on the headset. The mission is still paused: press **Y** to fly.
-4. From then on you can stay in the headset: pausing, restarting, finishing a mission and moving to the next one all happen in the VR menu. **Leave VR** in that menu, or the headset's system button, pauses the mission and brings back the desktop screens.
+4. From then on you can stay in the headset: pausing, restarting, choosing missions, the hangar and moving to the next mission all happen in the VR menu. **Leave VR** in that menu, or the headset's system button, pauses the mission and brings back the desktop screens.
 
 **PC VR:** Chrome or Edge with SteamVR, Oculus/Meta Link, or Windows Mixed Reality running. **Standalone (Quest):** the built-in Meta Browser.
 
@@ -25,7 +25,8 @@ Fly a mission seated in a VR headset through WebXR, alone or in an online room w
 | Right trigger | Fire |
 | A · B | Activate relay · next weapon |
 | X · Y | Headlights · pause / resume |
-| In the VR menu | Either stick ↑ ↓ to choose · trigger or A to select · Y resumes from pause |
+| Right stick click | Map on / off, to the left of the line of sight |
+| In the VR menu | Either stick ↑ ↓ to choose (hold to run through a list) · trigger or A to select · B back a page · Y resumes from pause |
 
 The ship aims where its nose points; looking around with your head does not turn the ship.
 
@@ -35,21 +36,24 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 
 | When | Choices |
 | --- | --- |
-| Paused | Resume · Restart mission · Comfort vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) · Leave VR |
-| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Leave VR |
-| Ship lost | What did the most damage (or the meltdown); then Try again · Leave VR |
+| Paused | Resume · Restart mission · Select mission · Hangar · Comfort · Leave VR |
+| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Leave VR |
+| Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Leave VR |
+| Comfort page | Vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) |
+| Select mission page | Every campaign, team (flown solo) and practice mission with its briefing, medal and best time, and the difficulty |
+| Hangar pages | Ships (buy, choose), Workshop (buy and fit parts on the ship you fly), Upgrades. Buying takes two presses. Changes count from the next mission or restart |
 
-The full desktop debrief, hangar credits and leaderboard result are still on the desktop screen after you leave VR.
+The full desktop debrief and leaderboard result are still on the desktop screen after you leave VR. So are paint, ship names and selling in the hangar, user-made levels, the daily challenge and the mission log.
 
 ## World size
 
-The pause menu changes how big the mine feels; the cabin, the ship's speed and collisions stay the same. *Large* (default) makes rooms feel twice their desktop size, *Medium* about 1.4 times, *Small* the desktop size. It is saved as `vrWorldSize`. If the ship feels too small for the rooms, try Medium. In the smaller sizes, leaning far can put your eyes through a nearby wall.
+The Comfort page changes how big the mine feels; the cabin, the ship's speed and collisions stay the same. *Large* (default) makes rooms feel twice their desktop size, *Medium* about 1.4 times, *Small* the desktop size. It is saved as `vrWorldSize`. If the ship feels too small for the rooms, try Medium. In the smaller sizes, leaning far can put your eyes through a nearby wall.
 
 ## Comfort
 
-- **Vignette:** while the ship turns faster than about 0.5 rad/s, a soft dark ring closes in from the edge of view, and it opens again when the turn stops. *Gentle* by default; change it in the VR pause menu (saved with the other settings as `vrComfort`).
-- **Roll:** rolling was what felt worst on the first flight. It now runs at 35% speed in VR unless changed in the pause menu (saved as `vrRoll`), and it counts 2.5 times as much toward the vignette. *Off* makes the right grip do nothing; the ship can still end up tilted from combined turning and pitching. The desktop is unchanged.
-- **Auto-level:** after 1.5 seconds without touching any stick, trigger, grip or button, the ship rolls slowly upright (at most 20° a second). It rolls about the nose, so the aim doesn't move, and any touch stops it. *Upright* means the world's up, also in tilted rooms; with the nose within about 24° of straight up or down it does nothing. Turn it off in the pause menu (saved as `vrAutoLevel`).
+- **Vignette:** while the ship turns faster than about 0.5 rad/s, a soft dark ring closes in from the edge of view, and it opens again when the turn stops. *Gentle* by default; change it on the VR menu's Comfort page (saved with the other settings as `vrComfort`).
+- **Roll:** rolling was what felt worst on the first flight. It now runs at 35% speed in VR unless changed on the Comfort page (saved as `vrRoll`), and it counts 2.5 times as much toward the vignette. *Off* makes the right grip do nothing; the ship can still end up tilted from combined turning and pitching. The desktop is unchanged.
+- **Auto-level:** after 1.5 seconds without touching any stick, trigger, grip or button, the ship rolls slowly upright (at most 20° a second). It rolls about the nose, so the aim doesn't move, and any touch stops it. *Upright* means the world's up, also in tilted rooms; with the nose within about 24° of straight up or down it does nothing. Turn it off on the Comfort page (saved as `vrAutoLevel`).
 - **Hit cue:** the same ring pulses red when the ship is hit. It's dimmer and doesn't flash with *Visual hit cues* off in Settings.
 - **No shake:** hit and bump shake are off in VR, and the headset pose overrides the reactor's camera tremor.
 - **No judder:** the ship, robots, shots and offline wingmates are drawn between simulation steps.
@@ -61,7 +65,7 @@ VR and desktop pilots share the same rooms; nobody needs to choose a mode.
 - **Fair by construction:** a VR pilot sends the same flight input as a gamepad, and the ship still aims where its nose points (not where the head looks). The server runs both kinds of pilot the same way.
 - **What others see:** a VR pilot's ship has a helmet above the canopy that turns where they look, and a **VR** badge above their name tag.
 - **On the wire:** VR inputs carry `vr: true` and, on every third input (20 times a second), the head's turn relative to the ship. The server cleans it (normalised, rounded, at most about 150° from straight ahead) and echoes it in snapshots as `vr`/`h`. Both fields are optional and cosmetic, so the protocol version is unchanged and older clients ignore them.
-- **VR menu online:** Resume, comfort, roll, auto-level, world size and Leave VR only. There's no restart or next mission because the server runs the match, which keeps going while you're paused (as on the desktop). If the connection drops, VR ends and the desktop shows the usual message.
+- **VR menu online:** Resume, Comfort and Leave VR only. There's no restart, mission select or hangar because the server runs the match, which keeps going while you're paused (as on the desktop). If the connection drops, VR ends and the desktop shows the usual message.
 
 ## Performance on standalone headsets
 
@@ -93,6 +97,8 @@ Page address options, for headset testing:
 | Session, button, input, panel, reticle | `src/js/xr/VrMode.js` | Reference space `local` (seated, origin at the starting head position). Recentre with the headset's own recentre gesture |
 | Controller mapping | `src/js/xr/XrControllers.js` | `xr-standard` gamepads, mapped to the same analog flight values as a standard gamepad; merged in `InputManager.updateMovement` |
 | Menu | `src/js/xr/VrMenu.js` | `vrMenuContent` decides the choices from the session phase; `VrMenu` draws and navigates them |
+| Menu pages | `src/js/xr/VrPages.js` | Mission select and hangar, on the same `Hangar`, progress and settings objects as the desktop screens |
+| Map | `src/js/xr/VrMap.js` | `drawExploration` on a panel, 4 times a second |
 | Vignette and hit cue | `src/js/xr/VrComfort.js` | Head-locked ring, a child of the cockpit camera, drawn over everything |
 | Auto-level | `src/js/xr/VrAutoLevel.js` | Asks for roll through the ordinary flight input, so the server and run recordings need nothing new |
 | Smooth motion | `src/js/xr/PoseSmoother.js`, `SimulationStepper.alpha` | The simulation stays at 60 Hz. The ship, robots, shots and offline wingmates are drawn between their last two steps (one step of visual delay) so 72–120 Hz headsets do not judder, then the exact poses are restored before anything reads them. Online, other ships already move smoothly from snapshots |
@@ -113,7 +119,7 @@ In flight, a small panel under the line of sight shows the objective line and th
 
 - **Next headset check:** open the game with `?vrstats` on the Quest and note the frame rate and script time, in Signal Breach and in a bigger mine. The pilot named rolling as the worst part of the first flight; compare short flights with roll on *Slow* and *Off*, and the *Strong* vignette. Stop as soon as it feels bad. Then check world size, reticle depth and text readability.
 - **Vignette strength and turn thresholds are untuned.** Check them in a headset alongside world scale.
-- Mission select, hangar, map (M), mission log and the full debrief are desktop only. Starting VR still needs a mission.
+- The mission log, daily challenge, user-made levels, paint shop and online lobby are desktop only.
 - Online play in VR is covered by automated tests only. First headset check online: one VR and one desktop pilot in a room, confirming that the helmet follows the head and nobody feels lag that the desktop pilot doesn't.
 - No snap turn yet.
 - If the low-power profile isn't enough on a Quest: with high script time, look at the 60 Hz simulation and hidden HUD work; otherwise lower `?vrscale`, then bake the mine lights into the vertex colours.

@@ -6,7 +6,10 @@ import PoseSmoother from './PoseSmoother.js';
 import VrAutoLevel from './VrAutoLevel.js';
 import VrComfort from './VrComfort.js';
 import VrLowPower from './VrLowPower.js';
-import VrMenu, { nextComfort, nextRoll, nextWorldSize, vrMenuContent } from './VrMenu.js';
+import VrMap from './VrMap.js';
+import VrPages from './VrPages.js';
+import { wrapText } from './wrapText.js';
+import VrMenu, { nextComfort, nextRoll, nextWorldSize, vrComfortContent, vrMenuContent } from './VrMenu.js';
 import { XrButtonTracker, XrMenuStick, handsBusy, readXrFlight } from './XrControllers.js';
 
 /** VR prototype: fly a mission seated in a headset through WebXR.
@@ -57,22 +60,6 @@ export function vrOptions(search, userAgent) {
 
 /** @typedef {import('./XrControllers.js').XrHand} XrHand */
 
-/** Word-wrap `text` into at most `lines` lines that fit `width`.
- * @param {CanvasRenderingContext2D} ctx @param {string} text @param {number} width @param {number} lines */
-export function wrapText(ctx, text, width, lines) {
-  /** @type {string[]} */ const out = [];
-  let line = '';
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width <= width || !line) { line = next; continue; }
-    out.push(line); line = word;
-    if (out.length === lines) break;
-  }
-  if (line && out.length < lines) out.push(line);
-  else if (line && out.length === lines) out[lines - 1] = `${out[lines - 1].replace(/\s*\S*$/, '')} …`;
-  return out;
-}
-
 /** What the in-flight cockpit panel says: the objective line, then the current radio
  * message or newest notice. Pause and mission end use the VR menu instead.
  * @param {{ objective?: string, comms?: { label: string, text: string, tone?: string } | null, message?: { text: string, color: string } | null }} state */
@@ -96,7 +83,8 @@ export default class VrMode {
     /** @type {any} */ this.session = null;
     this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
     this.smoother = new PoseSmoother(() => this.movingObjects());
-    this.menu = new VrMenu(); this.comfort = new VrComfort();
+    this.menu = new VrMenu(); this.pages = new VrPages(game); this.map = new VrMap(); this.pageKey = '';
+    this.comfort = new VrComfort();
     /** Last head pose relative to the rig, for room culling before the next frame. */
     this.headPosition = new THREE.Vector3(); this.headQuaternion = new THREE.Quaternion(); this.hasHead = false;
     /** A wide stand-in for both eyes: culling must keep everything either eye can see. */
@@ -106,7 +94,7 @@ export default class VrMode {
     this.panel = this.createPanel(); this.reticle = this.createReticle();
     if (game.cockpit) {
       // The vignette follows the head: it hangs off the cockpit camera, which the headset poses.
-      game.cockpit.scene.add(this.panel.mesh, this.reticle, this.menu.mesh, game.cockpit.camera);
+      game.cockpit.scene.add(this.panel.mesh, this.reticle, this.menu.mesh, this.map.mesh, game.cockpit.camera);
       game.cockpit.camera.add(this.comfort.mesh);
     }
   }
@@ -147,17 +135,24 @@ export default class VrMode {
     const button = document.createElement('button');
     button.id = 'enter-vr'; button.type = 'button'; button.className = 'dk-btn dk-primary';
     button.textContent = 'Enter VR'; button.hidden = true;
-    button.title = 'Fly this mission in a VR headset. The mission stays paused until you press Y.';
-    Object.assign(button.style, { position: 'fixed', right: '20px', bottom: '20px', zIndex: '10000' });
+    button.title = 'Fly in a VR headset. The mission stays paused until you choose Resume or press Y.';
+    // The theme positions its own buttons, so the corner belongs to a holder.
+    const corner = document.createElement('div'); corner.append(button);
+    Object.assign(corner.style, { position: 'fixed', right: '20px', bottom: '20px', zIndex: '10000' });
     button.addEventListener('click', event => { event.stopPropagation(); void this.enter(); });
-    document.body.append(button); this.button = button;
+    document.body.append(corner); this.button = button;
   }
 
-  /** The button is for a mission in progress; menus have nothing to fly yet. */
+  /** The button is for a mission in progress, or the main menu, where VR opens the mission list. */
   updateButton() {
     if (!this.button) return;
-    const hidden = this.presenting || !['playing', 'paused'].includes(this.game.session.phase);
+    const hidden = this.presenting || !(['playing', 'paused'].includes(this.game.session.phase) || this.atMainMenu());
     if (this.button.hidden !== hidden) this.button.hidden = hidden;
+  }
+
+  atMainMenu() {
+    const screen = this.game.uiManager?.startScreen;
+    return this.game.session.phase === 'menu' && !this.game.online && !!screen?.isConnected && screen.style.display !== 'none';
   }
 
   async enter() {
@@ -171,7 +166,11 @@ export default class VrMode {
       renderer.xr.setReferenceSpaceType('local');
       if (this.options.framebufferScale !== null) renderer.xr.setFramebufferScaleFactor(this.options.framebufferScale);
       await renderer.xr.setSession(session);
+      // From the main menu: the next campaign mission waits, paused, behind the mission list.
+      const choosing = this.game.session.phase === 'menu';
+      if (choosing) { this.game.continueCampaign(); this.game.pauseGame(); }
       this.start(session);
+      if (choosing) this.openPage('missions');
       return true;
     } catch (error) {
       console.warn('VR session failed to start:', error);
@@ -199,6 +198,7 @@ export default class VrMode {
     if (!this.presenting) return;
     this.presenting = false; this.session = null;
     if (this.game.inputManager) this.game.inputManager.xrAnalog = neutralFlight();
+    this.pages.close(); this.map.reset();
     this.applyLayout(this.previewing); this.syncLowPower();
     // Back at the desk: the HTML pause menu takes over.
     this.game.pauseGame();
@@ -248,15 +248,30 @@ export default class VrMode {
     this.comfort.update(this.lastFrameAt === undefined ? 0 : (now - this.lastFrameAt) / 1000, {
       quaternion: this.game.spaceship.group.quaternion, health: this.game.gameState.playerHealth,
       level: this.game.settings.values.vrComfort ?? 'gentle', flying, flashes: this.game.settings.values.hitCues !== false });
+    this.map.update(this.game, ['playing', 'paused'].includes(this.game.session.phase) && !this.pages.page, now);
     this.lastFrameAt = now;
+  }
+
+  /** @param {import('./VrPages.js').VrPage} page */
+  openPage(page) {
+    this.updateMenu(); // Settle on the current attempt first: a new one closes open pages.
+    this.pages.open(page); this.updateMenu();
+    if (page === 'missions') this.menu.focusOn(this.pages.nextMissionAction());
   }
 
   /** The pause / mission end menu, refreshed from the session each frame. */
   updateMenu() {
     const { game } = this, phase = game.session.phase;
+    // A new attempt or a change of phase starts at the first screen again.
+    const key = `${game.session.id}|${phase}`;
+    if (key !== this.pageKey) { this.pageKey = key; this.pages.close(); }
+    if (this.pages.page) {
+      this.menu.show(this.pages.page === 'comfort' ? vrComfortContent(game.settings.values) : this.pages.content());
+      return;
+    }
     const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
     this.menu.show(vrMenuContent({
-      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', worldSize: game.settings.values.vrWorldSize ?? 'large', roll: game.settings.values.vrRoll ?? 'slow', autoLevel: game.settings.values.vrAutoLevel !== false, online: game.online?.room ?? null,
+      phase, hasNext: hasNext && !game.online, online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
       rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
@@ -266,9 +281,12 @@ export default class VrMode {
   /** @param {import('./VrMenu.js').VrMenuAction | null} action */
   choose(action) {
     const { game } = this;
-    if (action === 'resume') game.resumeGame();
-    else if (action === 'restart' && !game.online) { game.restartLevel(); this.smoother.reset(); }
-    else if (action === 'next' && !game.online) { game.nextMission(); this.smoother.reset(); }
+    if (!action) return;
+    if (action === 'page:missions') this.openPage('missions');
+    else if (action.startsWith('mission:')) { if (!game.online) { this.pages.close(); game.selectLevel(Number(action.slice(8))); this.smoother.reset(); } }
+    else if (action === 'resume') game.resumeGame();
+    else if (action === 'restart' && !game.online) { this.pages.close(); game.restartLevel(); this.smoother.reset(); }
+    else if (action === 'next' && !game.online) { this.pages.close(); game.nextMission(); this.smoother.reset(); }
     else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
     else if (action === 'roll') game.settings.update({ vrRoll: nextRoll(game.settings.values.vrRoll ?? 'slow') });
     else if (action === 'level') game.settings.update({ vrAutoLevel: game.settings.values.vrAutoLevel === false });
@@ -276,6 +294,7 @@ export default class VrMode {
       game.settings.update({ vrWorldSize: nextWorldSize(game.settings.values.vrWorldSize ?? 'large') });
       if (this.presenting) game.xrRig?.scale.setScalar(this.worldScale);
     } else if (action === 'leave') this.exit();
+    else this.pages.choose(action);
   }
 
   /** The camera that decides which rooms are drawn this frame. */
@@ -324,14 +343,16 @@ export default class VrMode {
     const step = this.menuStick.move(hands);
     for (const action of this.buttons.presses(hands)) {
       if (game.session.phase === 'playing') {
-        if (action === 'pause') game.togglePause(); else input?.performAction(action);
+        if (action === 'pause') game.togglePause(); else if (action === 'map') this.map.toggle(); else input?.performAction(action);
         continue;
       }
-      // In a menu: trigger or A picks the focused item; Y resumes from pause.
+      // In a menu: trigger or A picks the focused item; B goes back a page; Y resumes from pause.
+      if (action === 'weaponNext') { this.pages.back(); continue; }
+      if (action === 'map') { this.map.toggle(); continue; }
       if (action === 'pause' && game.session.phase === 'paused') { game.resumeGame(); continue; }
       if (action === 'fire' || action === 'interact') { this.updateMenu(); this.choose(this.menu.selected()); return; }
     }
-    if (game.session.phase !== 'playing') { this.updateMenu(); this.menu.move(step); }
+    if (game.session.phase !== 'playing') { this.updateMenu(); if (step) this.pages.disarm(); this.menu.move(step); }
   }
 
   /** Hands off the controls for a moment: roll slowly upright. @param {XrHand[]} hands */
