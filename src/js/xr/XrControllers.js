@@ -7,13 +7,13 @@ import { applyDeadzone, neutralFlight } from '../core/GamepadInput.js';
 /** @typedef {import('../core/GamepadInput.js').AnalogFlight} AnalogFlight */
 /** @typedef {{ axes: readonly number[], buttons: readonly ({ pressed: boolean, value: number } | undefined)[] }} XrPad */
 /** @typedef {{ handedness: string, gamepad?: XrPad | null }} XrHand */
-/** @typedef {'fire' | 'interact' | 'weaponNext' | 'headlights' | 'pause'} XrAction */
+/** @typedef {'fire' | 'interact' | 'weaponNext' | 'headlights' | 'pause' | 'map'} XrAction */
 
 export const XR_BUTTONS = Object.freeze({ trigger: 0, grip: 1, stick: 3, lower: 4, upper: 5 });
 /** One-shot actions by hand and button. Flight (sticks, triggers, grips) is analog. */
 /** @type {Readonly<Record<'left' | 'right', Readonly<Record<number, XrAction>>>>} */
 export const XR_ACTIONS = Object.freeze({
-  right: Object.freeze({ [XR_BUTTONS.trigger]: 'fire', [XR_BUTTONS.lower]: 'interact', [XR_BUTTONS.upper]: 'weaponNext' }),
+  right: Object.freeze({ [XR_BUTTONS.trigger]: 'fire', [XR_BUTTONS.lower]: 'interact', [XR_BUTTONS.upper]: 'weaponNext', [XR_BUTTONS.stick]: 'map' }),
   left: Object.freeze({ [XR_BUTTONS.lower]: 'headlights', [XR_BUTTONS.upper]: 'pause' }),
 });
 
@@ -24,10 +24,11 @@ export const XR_LAYOUT = Object.freeze([
   ['Left stick click (hold)', 'Fusion boost'],
   ['Right stick', 'Turn and pitch'],
   ['Right grip + right stick ← →', 'Roll'],
+  ['Right stick click', 'Map on / off'],
   ['Right trigger', 'Fire'],
   ['A · B', 'Activate relay · next weapon'],
   ['X · Y', 'Headlights · pause / resume'],
-  ['In VR menus', 'Either stick ↑ ↓ to choose · trigger or A to select · Y to resume'],
+  ['In VR menus', 'Either stick ↑ ↓ to choose · trigger or A to select · B back · Y to resume'],
 ]);
 
 const TRIGGER_THRESHOLD = 0.5;
@@ -100,20 +101,26 @@ export function handsBusy(hands) {
   });
 }
 
+const REPEAT_AFTER = 500, REPEAT_EVERY = 140; // ms
+
 /** Menu focus from either stick: one step per push, with hysteresis so a stick
- * resting near the threshold does not repeat. */
+ * resting near the threshold does not repeat. Held over, it steps on through long lists. */
 export class XrMenuStick {
-  constructor() { this.direction = 0; }
+  constructor() { this.direction = 0; this.repeatAt = 0; }
 
   reset() { this.direction = 0; }
 
-  /** @param {readonly XrHand[]} hands @returns {-1 | 0 | 1} -1 moves focus up, 1 down */
-  move(hands) {
+  /** @param {readonly XrHand[]} hands @param {number} [now] real ms @returns {-1 | 0 | 1} -1 moves focus up, 1 down */
+  move(hands, now = globalThis.performance?.now?.() ?? Date.now()) {
     const { left, right } = handPads(hands);
     const y = [stick(left).y, stick(right).y].reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
-    if (this.direction !== 0) { if (Math.abs(y) < 0.3) this.direction = 0; return 0; }
+    if (this.direction !== 0) {
+      if (Math.abs(y) < 0.3) this.direction = 0;
+      else if (now >= this.repeatAt) { this.repeatAt = now + REPEAT_EVERY; return /** @type {-1 | 1} */ (this.direction); }
+      return 0;
+    }
     if (Math.abs(y) < 0.6) return 0;
-    this.direction = y < 0 ? -1 : 1;
+    this.direction = y < 0 ? -1 : 1; this.repeatAt = now + REPEAT_AFTER;
     return /** @type {-1 | 1} */ (this.direction);
   }
 }

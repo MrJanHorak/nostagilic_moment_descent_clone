@@ -1,12 +1,15 @@
 import * as THREE from 'three';
+import { wrapText } from './wrapText.js';
 import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserSettings.js';
 
 /** The in-headset menu for pause, mission end and failure. HTML menus cannot be seen
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave'} VrMenuAction */
-/** @typedef {{ label: string, action: VrMenuAction }} VrMenuItem */
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty'
+ *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}`} VrMenuAction */
+/** `value` is drawn at the right; `detail` explains the item while it is in focus.
+ * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */
 
 const COMFORT_LABEL = /** @type {const} */ ({ off: 'Off', gentle: 'Gentle', strong: 'Strong' });
@@ -36,40 +39,57 @@ function clock(ms) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** What the menu shows for a session phase, or null while flying.
- * Online, the server runs the match: there is no restart or next mission, and the
- * match keeps going while this pilot is paused.
- * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', worldSize?: 'large' | 'medium' | 'small', roll?: 'slow' | 'normal' | 'off', autoLevel?: boolean, hasNext?: boolean, online?: string | null,
+/** The comfort page: each choice steps through its settings.
+ * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
+ * @returns {VrMenuContent} */
+export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrAutoLevel = true, vrWorldSize = 'large' }) {
+  return { title: 'COMFORT', color: '#46d8ee', lines: [], items: [
+    { label: 'Vignette', value: COMFORT_LABEL[vrComfort], action: 'comfort', detail: 'Darkens the edge of view while the ship turns or rolls.' },
+    { label: 'Roll', value: ROLL_LABEL[vrRoll], action: 'roll', detail: 'How fast the ship rolls. Off: the right grip does nothing.' },
+    { label: 'Auto-level', value: vrAutoLevel ? 'On' : 'Off', action: 'level', detail: 'Rolls the ship slowly upright when you let go of the controls.' },
+    { label: 'World size', value: WORLD_LABEL[vrWorldSize], action: 'world', detail: 'How big the mine feels around you.' },
+    { label: 'Back', action: 'back' }] };
+}
+
+/** The first screen for a session phase, or null while flying.
+ * Online, the server runs the match: there is no restart, next mission, mission select
+ * or hangar, and the match keeps going while this pilot is paused.
+ * @param {{ phase: string, objective?: string, hasNext?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', comfort = 'gentle', worldSize = 'large', roll = 'slow', autoLevel = true, hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
-  const comfortItem = { label: `Comfort vignette: ${COMFORT_LABEL[comfort]}`, action: /** @type {const} */ ('comfort') };
-  const worldItem = { label: `World size: ${WORLD_LABEL[worldSize]}`, action: /** @type {const} */ ('world') };
-  const rollItem = { label: `Roll: ${ROLL_LABEL[roll]}`, action: /** @type {const} */ ('roll') };
-  const levelItem = { label: `Auto-level: ${autoLevel ? 'On' : 'Off'}`, action: /** @type {const} */ ('level') };
-  const leave = { label: 'Leave VR', action: /** @type {const} */ ('leave') };
+export function vrMenuContent({ phase, objective = '', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
+  /** @type {VrMenuItem} */ const comfort = { label: 'Comfort', action: 'page:comfort' };
+  /** @type {VrMenuItem} */ const leave = { label: 'Leave VR', action: 'leave' };
+  /** @type {VrMenuItem[]} */ const base = [{ label: 'Select mission', action: 'page:missions' }, { label: 'Hangar', action: 'page:hangar' }];
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
-      items: [{ label: 'Resume', action: 'resume' }, comfortItem, rollItem, levelItem, worldItem, leave] };
+      items: [{ label: 'Resume', action: 'resume' }, comfort, leave] };
     if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
       lines: [room, 'The next round starts automatically'], items: [leave] };
   }
   if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: objective ? [objective] : [],
-    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, rollItem, levelItem, worldItem, leave] };
+    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, ...base, comfort, leave] };
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
     const time = typeof rating?.timeMs === 'number' ? [`Time ${clock(rating.timeMs)}`] : [];
     return { title: `MISSION COMPLETE${medal}`, color: '#45ff96', lines: [...time, ...(debrief ?? []).slice(0, 4)],
-      items: [...(hasNext ? [{ label: 'Next mission', action: /** @type {const} */ ('next') }] : []), { label: 'Fly it again', action: 'restart' }, leave] };
+      items: [...(hasNext ? [{ label: 'Next mission', action: /** @type {const} */ ('next') }] : []), { label: 'Fly it again', action: 'restart' }, ...base, leave] };
   }
   if (phase === 'dead') return { title: 'SHIP LOST', color: '#ff5d55', lines: failure ? [failure] : [],
-    items: [{ label: 'Try again', action: 'restart' }, leave] };
+    items: [{ label: 'Try again', action: 'restart' }, ...base, leave] };
   if (phase === 'error') return { title: 'SOMETHING WENT WRONG', color: '#ff5d55', lines: ['The desktop screen has the details.'], items: [leave] };
   return null;
 }
 
 const WIDTH = 1024, HEIGHT = 720;
+
+/** Which items fit in `height` pixels, keeping the focused one in view.
+ * @param {number} count @param {number} focus @param {number} height */
+export function menuWindow(count, focus, height) {
+  const visible = Math.max(1, Math.min(count, Math.floor(height / 60))), pitch = Math.min(78, height / visible);
+  return { visible, pitch, first: Math.max(0, Math.min(count - visible, focus - Math.floor(visible / 2))) };
+}
 
 export default class VrMenu {
   constructor() {
@@ -105,6 +125,12 @@ export default class VrMenu {
     this.draw();
   }
 
+  /** Put an item in focus by its action, if it is on this page. @param {string} action */
+  focusOn(action) {
+    const index = this.content?.items.findIndex(item => item.action === action) ?? -1;
+    if (index >= 0) { this.focus = index; this.draw(); }
+  }
+
   /** @returns {VrMenuAction | null} */
   selected() { return this.content?.items[this.focus]?.action ?? null; }
 
@@ -119,22 +145,35 @@ export default class VrMenu {
     ctx.fillStyle = 'rgba(4, 12, 18, 0.93)'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.strokeStyle = content.color; ctx.lineWidth = 6; ctx.strokeRect(3, 3, WIDTH - 6, HEIGHT - 6);
     ctx.textBaseline = 'top';
-    ctx.font = 'bold 54px system-ui, sans-serif'; ctx.fillStyle = content.color; ctx.fillText(content.title, 40, 34);
+    ctx.font = 'bold 54px system-ui, sans-serif'; ctx.fillStyle = content.color; ctx.fillText(content.title, 40, 34, WIDTH - 260);
     ctx.font = '32px system-ui, sans-serif'; ctx.fillStyle = '#c9e6ee';
     const lines = content.lines.slice(0, 5);
-    lines.forEach((line, i) => ctx.fillText(line.length > 58 ? `${line.slice(0, 57)}…` : line, 40, 110 + i * 42));
-    const top = 130 + Math.max(lines.length, 1) * 42;
-    // Long menus sit closer together, clear of the hint at the bottom.
-    const pitch = Math.min(78, (HEIGHT - 62 - top) / content.items.length), row = pitch - 12;
-    content.items.forEach((item, i) => {
-      const y = top + i * pitch, focused = i === this.focus;
+    lines.forEach((line, i) => ctx.fillText(line, 40, 110 + i * 42, WIDTH - 80));
+    // The focused item's explanation keeps a fixed place above the hint; long lists scroll.
+    const count = content.items.length, top = 118 + lines.length * 42, detail = content.items.some(item => item.detail) ? 92 : 0;
+    const { first, visible, pitch } = menuWindow(count, this.focus, HEIGHT - 62 - detail - top), row = pitch - 12;
+    content.items.slice(first, first + visible).forEach((item, i) => {
+      const y = top + i * pitch, focused = first + i === this.focus, text = y + (row - 40) / 2;
       ctx.fillStyle = focused ? '#153443' : '#0b1d26'; ctx.fillRect(40, y, WIDTH - 80, row);
       ctx.fillStyle = focused ? '#ffb547' : '#46d8ee'; ctx.fillRect(40, y, 10, row);
-      ctx.font = `${focused ? 'bold ' : ''}38px system-ui, sans-serif`; ctx.fillStyle = focused ? '#ffffff' : '#c9e6ee';
-      ctx.fillText(item.label, 72, y + (row - 40) / 2);
+      let room = WIDTH - 150;
+      if (item.value) {
+        ctx.font = '32px system-ui, sans-serif'; ctx.fillStyle = focused ? '#ffd08a' : '#8fb6c3'; ctx.textAlign = 'right';
+        ctx.fillText(item.value, WIDTH - 60, text + 4); ctx.textAlign = 'left'; room -= ctx.measureText(item.value).width + 24;
+      }
+      ctx.font = `${focused ? 'bold ' : ''}36px system-ui, sans-serif`; ctx.fillStyle = focused ? '#ffffff' : '#c9e6ee';
+      ctx.fillText(item.label, 72, text, room);
     });
+    if (detail) {
+      ctx.font = '29px system-ui, sans-serif'; ctx.fillStyle = '#c9e6ee';
+      wrapText(ctx, content.items[this.focus]?.detail ?? '', WIDTH - 80, 2).forEach((line, i) => ctx.fillText(line, 40, HEIGHT - 62 - detail + 6 + i * 38));
+    }
+    if (count > visible) {
+      ctx.font = '30px system-ui, sans-serif'; ctx.fillStyle = '#8fb6c3'; ctx.textAlign = 'right';
+      ctx.fillText(`${first > 0 ? '▲ ' : ''}${this.focus + 1} / ${count}${first + visible < count ? ' ▼' : ''}`, WIDTH - 40, 48); ctx.textAlign = 'left';
+    }
     ctx.font = '26px system-ui, sans-serif'; ctx.fillStyle = '#8fb6c3';
-    ctx.fillText('Stick ↑ ↓ choose · Trigger or A select', 40, HEIGHT - 48);
+    ctx.fillText('Stick ↑ ↓ choose · Trigger or A select · B back', 40, HEIGHT - 48);
     texture.needsUpdate = true;
   }
 }
