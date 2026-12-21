@@ -5,7 +5,7 @@ export const SETTINGS_KEY = 'descended.settings.v1';
 export const DEFAULT_SETTINGS = Object.freeze({
   mouseSensitivity: 1, invertY: false, musicVolume: 0.4, effectsVolume: 0.6, muted: false,
   cameraView: 'cockpit', headlights: true, showHUD: true, difficulty: DEFAULT_DIFFICULTY,
-  hitCues: true, ghost: true, vrComfort: 'gentle', vrWorldSize: 'large', vrRoll: 'slow',
+  hitCues: true, ghost: true, vrComfort: 'gentle', vrWorldSize: 'large', vrRoll: 'slow', vrAutoLevel: true,
 });
 /** VR comfort vignette levels, weakest first. */
 export const VR_COMFORT_LEVELS = /** @type {const} */ (['off', 'gentle', 'strong']);
@@ -42,6 +42,7 @@ function normalize(source, fallback = DEFAULT_SETTINGS) {
     vrComfort: 'vrComfort' in record && VR_COMFORT_LEVELS.includes(/** @type {any} */ (record.vrComfort)) ? /** @type {any} */ (record.vrComfort) : fallback.vrComfort,
     vrWorldSize: 'vrWorldSize' in record && VR_WORLD_SIZES.includes(/** @type {any} */ (record.vrWorldSize)) ? /** @type {any} */ (record.vrWorldSize) : fallback.vrWorldSize,
     vrRoll: 'vrRoll' in record && VR_ROLL_SPEEDS.includes(/** @type {any} */ (record.vrRoll)) ? /** @type {any} */ (record.vrRoll) : fallback.vrRoll,
+    vrAutoLevel: 'vrAutoLevel' in record && typeof record.vrAutoLevel === 'boolean' ? record.vrAutoLevel : fallback.vrAutoLevel,
   });
 }
 

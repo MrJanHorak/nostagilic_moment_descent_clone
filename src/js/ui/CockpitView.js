@@ -174,7 +174,7 @@ export default class CockpitView {
    * @param {THREE.WebGLRenderer} renderer @param {number} aspect @param {boolean} instruments
    * @param {{ scale: number, lift: number, near: number, far: number, fov?: number } | null} [xr] */
   render(renderer, aspect, instruments, xr = null) {
-    this.camera.aspect = aspect; this.interior.surround.visible = !!xr;
+    this.camera.aspect = aspect; this.interior.showSurround(!!xr);
     if (xr) {
       this.mount.scale.setScalar(xr.scale); this.mount.position.set(0, xr.lift, 0); this.cabin.scale.x = 1;
       this.camera.near = xr.near; this.camera.far = xr.far; this.camera.fov = xr.fov ?? 75;

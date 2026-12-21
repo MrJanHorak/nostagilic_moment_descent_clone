@@ -5,6 +5,7 @@ import SimulationStepper from '../src/js/core/SimulationStepper.js';
 import PoseSmoother from '../src/js/xr/PoseSmoother.js';
 import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../src/js/xr/XrControllers.js';
 import VrMenu, { nextComfort, vrMenuContent } from '../src/js/xr/VrMenu.js';
+import VrAutoLevel, { bankAngle } from '../src/js/xr/VrAutoLevel.js';
 import VrComfort, { discomfortRate, vignetteTarget } from '../src/js/xr/VrComfort.js';
 import UserSettings from '../src/js/core/UserSettings.js';
 import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions, wrapText } from '../src/js/xr/VrMode.js';
@@ -157,7 +158,7 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'roll', 'world', 'leave']);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'roll', 'level', 'world', 'leave']);
   assert.match(paused?.items[2].label ?? '', /Strong/);
   const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
   assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
@@ -286,7 +287,7 @@ test('the client sends its head pose a few times a second and draws other VR pil
 
 test('online, the VR menu offers no restart or next mission: the server runs the match', () => {
   const paused = vrMenuContent({ phase: 'paused', online: 'ABCD', objective: 'Hold the relay' });
-  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'roll', 'world', 'leave']);
+  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'roll', 'level', 'world', 'leave']);
   assert.match(paused.lines[0], /Room ABCD/);
   assert.deepEqual(vrMenuContent({ phase: 'completed', online: 'ABCD', hasNext: true }).items.map(item => item.action), ['leave']);
   assert.deepEqual(vrMenuContent({ phase: 'dead', online: 'ABCD' }).items.map(item => item.action), ['leave']);
@@ -352,8 +353,8 @@ test('low power merges the mine, skips unseen robots for the frame only, follows
 test('the rest of the cabin shows only in VR, and world size changes the scale of the mine', t => {
   canvasDocument(t);
   const cockpit = new CockpitView(), renderer = /** @type {any} */ ({ clearDepth() {}, render() {} });
-  cockpit.render(renderer, 1.5, true); assert.equal(cockpit.interior.surround.visible, false);
-  cockpit.render(renderer, 1.5, true, { scale: 0.36, lift: 0, near: 0.02, far: 1000 }); assert.equal(cockpit.interior.surround.visible, true);
+  cockpit.render(renderer, 1.5, true); assert.equal(cockpit.interior.surround.visible, false); assert.ok(cockpit.interior.hands.every(hand => !hand.visible));
+  cockpit.render(renderer, 1.5, true, { scale: 0.36, lift: 0, near: 0.02, far: 1000 }); assert.equal(cockpit.interior.surround.visible, true); assert.ok(cockpit.interior.hands.every(hand => hand.visible));
   const materials = () => { const found = []; cockpit.cabin.traverse(object => { if (object.isMesh) found.push(object.material); }); return found; };
   const full = materials(); assert.ok(full.length < 45, `${full.length} cabin draw calls`);
   cockpit.setLowPower(true); assert.ok(materials().filter(material => material.isMeshStandardMaterial).length <= 4, 'only the status lamps keep the full material');
@@ -378,4 +379,26 @@ test('rolling is slower in VR by default, can be turned off, and darkens the edg
   const vr = new VrMode(game); vr.presenting = true; vr.session = { inputSources: held };
   vr.pollControllers(); assert.ok(Math.abs(game.inputManager.xrAnalog.rollRight - slow.rollRight) < 1e-9, 'slow until changed');
   vr.choose('roll'); assert.equal(game.settings.values.vrRoll, 'normal'); vr.choose('roll'); assert.equal(game.settings.values.vrRoll, 'off');
+});
+
+test('auto-level waits for idle hands, rolls upright without moving the aim, and stops at a touch', t => {
+  const game = headlessGame(t);
+  game.startSession({ endless: false, levelIndex: 1 }); game.shipView = new ShipView(game.spaceship, game.camera); game.settings = new UserSettings(() => undefined);
+  const vr = new VrMode(game); vr.presenting = true;
+  let now = 1000; t.mock.method(performance, 'now', () => now);
+  const ship = game.spaceship.group.quaternion, idle = hands(pad(), pad()), nose = () => new THREE.Vector3(0, 0, -1).applyQuaternion(ship);
+  const run = (seconds, held) => { for (let i = 0; i < seconds * 60; i++) { now += 1000 / 60; vr.session = { inputSources: held }; vr.pollControllers(); game.inputManager.updateMovement(1 / 60); } };
+  for (const tilt of [0.8, -0.8]) {
+    ship.setFromEuler(new THREE.Euler(0.4, 1, tilt, 'YXZ')); vr.autoLevel.reset();
+    const aim = nose();
+    run(1.4, idle); assert.ok(Math.abs(Math.abs(bankAngle(ship)) - 0.8) < 1e-6, 'nothing happens during the wait');
+    run(1.5, idle); const part = Math.abs(bankAngle(ship)); assert.ok(part < 0.7 && part > 0.1, `under way: ${part}`);
+    run(0.5, hands(pad({ stick: [0, -1] }), pad())); assert.ok(Math.abs(Math.abs(bankAngle(ship)) - part) < 1e-6, 'flying stops it');
+    run(1.4, idle); assert.ok(Math.abs(Math.abs(bankAngle(ship)) - part) < 1e-6, 'and the wait starts again');
+    run(9, idle); assert.ok(Math.abs(bankAngle(ship)) < 0.03); assert.ok(nose().distanceTo(aim) < 1e-6, 'the aim never moved');
+  }
+  ship.setFromEuler(new THREE.Euler(0, 0, 0.8)); vr.choose('level'); assert.equal(game.settings.values.vrAutoLevel, false);
+  run(5, idle); assert.ok(Math.abs(Math.abs(bankAngle(ship)) - 0.8) < 1e-6, 'off means off');
+  assert.equal(bankAngle(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.5))), 0, 'no upright with the nose straight up');
+  assert.equal(new VrAutoLevel().update(1, { quaternion: ship, busy: false, enabled: true }), 0);
 });

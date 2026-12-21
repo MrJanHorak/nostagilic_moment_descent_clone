@@ -90,6 +90,16 @@ export function readXrFlight(hands, options = {}) {
   return flight;
 }
 
+/** Whether the pilot is touching any control: a stick off centre, or any trigger, grip or button.
+ * @param {readonly XrHand[]} hands */
+export function handsBusy(hands) {
+  const { left, right } = handPads(hands);
+  return [left, right].some(pad => {
+    const { x, y } = stick(pad);
+    return x !== 0 || y !== 0 || !!pad?.buttons.some((_, index) => value(pad, index) > 0.1);
+  });
+}
+
 /** Menu focus from either stick: one step per push, with hysteresis so a stick
  * resting near the threshold does not repeat. */
 export class XrMenuStick {

@@ -5,7 +5,7 @@ import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserS
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'leave'} VrMenuAction */
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave'} VrMenuAction */
 /** @typedef {{ label: string, action: VrMenuAction }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */
 
@@ -39,23 +39,24 @@ function clock(ms) {
 /** What the menu shows for a session phase, or null while flying.
  * Online, the server runs the match: there is no restart or next mission, and the
  * match keeps going while this pilot is paused.
- * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', worldSize?: 'large' | 'medium' | 'small', roll?: 'slow' | 'normal' | 'off', hasNext?: boolean, online?: string | null,
+ * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', worldSize?: 'large' | 'medium' | 'small', roll?: 'slow' | 'normal' | 'off', autoLevel?: boolean, hasNext?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', comfort = 'gentle', worldSize = 'large', roll = 'slow', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
+export function vrMenuContent({ phase, objective = '', comfort = 'gentle', worldSize = 'large', roll = 'slow', autoLevel = true, hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
   const comfortItem = { label: `Comfort vignette: ${COMFORT_LABEL[comfort]}`, action: /** @type {const} */ ('comfort') };
   const worldItem = { label: `World size: ${WORLD_LABEL[worldSize]}`, action: /** @type {const} */ ('world') };
   const rollItem = { label: `Roll: ${ROLL_LABEL[roll]}`, action: /** @type {const} */ ('roll') };
+  const levelItem = { label: `Auto-level: ${autoLevel ? 'On' : 'Off'}`, action: /** @type {const} */ ('level') };
   const leave = { label: 'Leave VR', action: /** @type {const} */ ('leave') };
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
-      items: [{ label: 'Resume', action: 'resume' }, comfortItem, rollItem, worldItem, leave] };
+      items: [{ label: 'Resume', action: 'resume' }, comfortItem, rollItem, levelItem, worldItem, leave] };
     if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
       lines: [room, 'The next round starts automatically'], items: [leave] };
   }
   if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: objective ? [objective] : [],
-    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, rollItem, worldItem, leave] };
+    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, rollItem, levelItem, worldItem, leave] };
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
     const time = typeof rating?.timeMs === 'number' ? [`Time ${clock(rating.timeMs)}`] : [];
@@ -123,12 +124,14 @@ export default class VrMenu {
     const lines = content.lines.slice(0, 5);
     lines.forEach((line, i) => ctx.fillText(line.length > 58 ? `${line.slice(0, 57)}…` : line, 40, 110 + i * 42));
     const top = 130 + Math.max(lines.length, 1) * 42;
+    // Long menus sit closer together, clear of the hint at the bottom.
+    const pitch = Math.min(78, (HEIGHT - 62 - top) / content.items.length), row = pitch - 12;
     content.items.forEach((item, i) => {
-      const y = top + i * 78, focused = i === this.focus;
-      ctx.fillStyle = focused ? '#153443' : '#0b1d26'; ctx.fillRect(40, y, WIDTH - 80, 64);
-      ctx.fillStyle = focused ? '#ffb547' : '#46d8ee'; ctx.fillRect(40, y, 10, 64);
+      const y = top + i * pitch, focused = i === this.focus;
+      ctx.fillStyle = focused ? '#153443' : '#0b1d26'; ctx.fillRect(40, y, WIDTH - 80, row);
+      ctx.fillStyle = focused ? '#ffb547' : '#46d8ee'; ctx.fillRect(40, y, 10, row);
       ctx.font = `${focused ? 'bold ' : ''}38px system-ui, sans-serif`; ctx.fillStyle = focused ? '#ffffff' : '#c9e6ee';
-      ctx.fillText(item.label, 72, y + 12);
+      ctx.fillText(item.label, 72, y + (row - 40) / 2);
     });
     ctx.font = '26px system-ui, sans-serif'; ctx.fillStyle = '#8fb6c3';
     ctx.fillText('Stick ↑ ↓ choose · Trigger or A select', 40, HEIGHT - 48);
