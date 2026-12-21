@@ -22,7 +22,7 @@ export default class NavigationDisplay {
     this.summary.setAttribute('aria-label', 'Cockpit instruments');
     Object.assign(this.summary.style, { position: 'absolute', top: '0', left: '0', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' });
     document.body.appendChild(this.summary);
-    this.lastUpdate = -Infinity;
+    this.lastUpdate = -Infinity; /** @type {number | null} */ this.lastHealth = null;
   }
   toggle() {
     this.expanded = !this.expanded; this.lastUpdate = -Infinity;
@@ -38,14 +38,16 @@ export default class NavigationDisplay {
   update(state, ship, map, closed, playing, cockpit, instruments) {
     this.element.hidden = !playing || !this.expanded;
     this.summary.hidden = !playing || !cockpit || !instruments;
-    // DOM/canvas work is bounded to 10 Hz, independent of the simulation rate.
-    if (state.session.timeMs >= this.lastUpdate && state.session.timeMs - this.lastUpdate < 100) return;
-    this.lastUpdate = state.session.timeMs;
+    // DOM/canvas work is bounded to 10 Hz, independent of the simulation rate, but a
+    // shield change shows at once so the instruments never disagree with the HUD after a hit.
+    const shieldChanged = state.playerHealth !== this.lastHealth;
+    if (!shieldChanged && state.session.timeMs >= this.lastUpdate && state.session.timeMs - this.lastUpdate < 100) return;
+    this.lastUpdate = state.session.timeMs; this.lastHealth = state.playerHealth;
     const room = map?.current?.replaceAll('-', ' ') ?? 'Uncharted space';
     this.title.textContent = `EXPLORED VOLUME · ${map?.visited.size ?? 0} / ${map?.document.rooms.length ?? 0} rooms · ${room}`;
     const inventory = Object.entries(state.weaponInventory).map(([type, weapon], index) =>
       `${index + 1} ${type}: ${weapon.unlocked ? weapon.ammo === Infinity ? 'unlimited' : weapon.ammo : 'locked'}`).join(' · ');
-    this.summary.textContent = `Shield ${Math.round(state.playerHealth / state.maxPlayerHealth * 100)}% · Selected ${state.currentWeapon} · ${inventory} · Speed ${ship.velocity.length().toFixed(1)} m/s · ${this.title.textContent}`;
+    this.summary.textContent = `Shield ${Math.floor(state.playerHealth / state.maxPlayerHealth * 100)}% · Selected ${state.currentWeapon} · ${inventory} · Speed ${ship.velocity.length().toFixed(1)} m/s · ${this.title.textContent}`;
     this.summary.dataset.visited = String(map?.visited.size ?? 0);
     this.summary.dataset.room = map?.current ?? '';
     if (this.element.hidden) return;
