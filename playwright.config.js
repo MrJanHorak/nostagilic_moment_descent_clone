@@ -25,9 +25,15 @@ export default defineConfig({
     // Keep DOM/action traces and explicit checkpoint/failure screenshots.
     trace: { mode: 'retain-on-failure', screenshots: false, snapshots: true, sources: true }, screenshot: 'only-on-failure',
   },
+  // The production fixture is built by scripts/browser-build.mjs (npm run test:browser).
+  // Pages talk to a throwaway in-memory game server on this machine, never the official
+  // one a local .env names, so featured missions, scores and accounts answer without
+  // cross-origin or refused-connection errors in the console.
   webServer: [
     { command: 'node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 5184 --strictPort',
       url: 'http://127.0.0.1:5184', reuseExistingServer: false },
-    { command: 'node scripts/smoke-server.mjs', url: 'http://127.0.0.1:5183', reuseExistingServer: false },
+    { command: 'node scripts/smoke-server.mjs', url: 'http://127.0.0.1:5183', reuseExistingServer: false, env: { VITE_GAME_SERVER: '' } },
+    { command: 'node server/index.mjs', url: 'http://127.0.0.1:8787/featured', reuseExistingServer: false,
+      env: { HOST: '127.0.0.1', PORT: '8787', DATA_DIR: '', VERIFY_RUNS: '0' } },
   ],
 });

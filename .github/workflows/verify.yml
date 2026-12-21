@@ -70,7 +70,7 @@ jobs:
       - name: Clean install from lockfile
         run: npm ci --no-audit
       - name: Build production browser fixture
-        run: npm run build
+        run: node scripts/browser-build.mjs
       - name: Install Chromium and platform dependencies
         run: npx playwright install --with-deps chromium
       # Stop Playwright gracefully (30 min) before the job limit (35 min) so reports can finish
