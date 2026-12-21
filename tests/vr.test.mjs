@@ -5,9 +5,10 @@ import SimulationStepper from '../src/js/core/SimulationStepper.js';
 import PoseSmoother from '../src/js/xr/PoseSmoother.js';
 import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../src/js/xr/XrControllers.js';
 import VrMenu, { nextComfort, vrMenuContent } from '../src/js/xr/VrMenu.js';
-import VrComfort, { vignetteTarget } from '../src/js/xr/VrComfort.js';
+import VrComfort, { discomfortRate, vignetteTarget } from '../src/js/xr/VrComfort.js';
 import UserSettings from '../src/js/core/UserSettings.js';
 import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions, wrapText } from '../src/js/xr/VrMode.js';
+import mergeStaticMeshes from '../src/js/utils/mergeStaticMeshes.js';
 import { updateVrPilotMarker } from '../src/js/xr/VrPilotMarker.js';
 import { cleanHead, parseClientMessage } from '../src/js/net/Protocol.js';
 import MatchRoom from '../src/js/net/MatchRoom.js';
@@ -113,7 +114,7 @@ test('the VR cabin is sized in metres around the head and the desktop cabin is u
 
 test('VR controllers fly the ship through the ordinary input path, and VR never shakes the view', (t) => {
   const game = headlessGame(t);
-  game.startSession({ levelIndex: game.levelManager.levels.findIndex((/** @type {any} */ level) => level.campaignOrder === 1) });
+  game.startSession({ endless: false, levelIndex: game.levelManager.levels.findIndex((/** @type {any} */ level) => level.campaignOrder === 1) });
   game.shipView = new ShipView(game.spaceship, game.camera);
   const vr = new VrMode(game);
   game.vr = vr;
@@ -156,7 +157,7 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'leave']);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'comfort', 'roll', 'world', 'leave']);
   assert.match(paused?.items[2].label ?? '', /Strong/);
   const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
   assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
@@ -201,7 +202,7 @@ test('the comfort vignette closes while turning fast, follows the setting, and f
 
 test('the VR menu restarts the mission, cycles comfort and resumes, without leaving the headset', (t) => {
   const game = headlessGame(t);
-  game.startSession({ levelIndex: game.levelManager.levels.findIndex((/** @type {any} */ level) => level.campaignOrder === 1) });
+  game.startSession({ endless: false, levelIndex: game.levelManager.levels.findIndex((/** @type {any} */ level) => level.campaignOrder === 1) });
   game.shipView = new ShipView(game.spaceship, game.camera);
   game.settings = new UserSettings(() => undefined);
   const vr = new VrMode(game);
@@ -285,7 +286,7 @@ test('the client sends its head pose a few times a second and draws other VR pil
 
 test('online, the VR menu offers no restart or next mission: the server runs the match', () => {
   const paused = vrMenuContent({ phase: 'paused', online: 'ABCD', objective: 'Hold the relay' });
-  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'leave']);
+  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'comfort', 'roll', 'world', 'leave']);
   assert.match(paused.lines[0], /Room ABCD/);
   assert.deepEqual(vrMenuContent({ phase: 'completed', online: 'ABCD', hasNext: true }).items.map(item => item.action), ['leave']);
   assert.deepEqual(vrMenuContent({ phase: 'dead', online: 'ABCD' }).items.map(item => item.action), ['leave']);
@@ -303,4 +304,78 @@ test('standalone headsets get the low-power profile; the address can force it an
   assert.equal(vrOptions('?vrscale=0.8&vrstats', desktop).stats, true);
   assert.equal(vrOptions('?vrscale=4', desktop).framebufferScale, null);
   assert.equal(vrOptions('?vrscale=abc', desktop).framebufferScale, null);
+});
+
+test('merging static parts keeps every triangle in place and leaves moving parts alone', () => {
+  const root = new THREE.Group(), lever = new THREE.Group(), frame = new THREE.Group(); root.position.set(5, 0, 0);
+  const steel = new THREE.MeshStandardMaterial(), glass = new THREE.MeshBasicMaterial({ transparent: true }), geometry = new THREE.BoxGeometry();
+  const add = (parent, material, x) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.x = x; parent.add(mesh); return mesh; };
+  frame.position.y = 2; add(root, steel, -3); add(frame, steel, 3); const pane = add(root, glass, 0), handle = add(lever, steel, 9);
+  const bolts = new THREE.InstancedMesh(geometry, steel, 2); bolts.setMatrixAt(0, new THREE.Matrix4()); bolts.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 7, 0));
+  root.add(frame, lever, bolts);
+  mergeStaticMeshes(root, [lever]);
+  const merged = root.children.filter(child => child.name === 'merged');
+  assert.equal(merged.length, 1); assert.equal(merged[0].geometry.getAttribute('position').count, 4 * 36);
+  assert.equal(pane.parent, root); assert.equal(handle.parent, lever);
+  merged[0].geometry.computeBoundingBox();
+  assert.deepEqual(merged[0].geometry.boundingBox.min.toArray(), [-3.5, -0.5, -0.5]);
+  assert.deepEqual(merged[0].geometry.boundingBox.max.toArray(), [3.5, 7.5, 0.5]);
+});
+
+test('low power merges the mine, skips unseen robots for the frame only, follows restarts, and puts everything back', t => {
+  const game = headlessGame(t);
+  game.startSession({ endless: false, levelIndex: game.levelManager.levels.findIndex(level => level.campaignOrder === 1) });
+  game.updateSimulation(1 / 60); // robots arrive on the first step
+  game.shipView = new ShipView(game.spaceship, game.camera);
+  const vr = new VrMode(game); game.vr = vr; vr.options = { ...vr.options, lowPower: true };
+  const lamps = game.shipView.lights.children.filter(child => child.isSpotLight);
+  const before = game.levelManager.visibility, bindings = before.bindings, colliders = game.levelManager.solidColliders.length;
+  vr.previewing = true; vr.syncLowPower();
+  assert.ok(before.bindings.length < bindings.length / 2, `${bindings.length} pieces became ${before.bindings.length}`);
+  assert.deepEqual(lamps.map(lamp => [lamp.visible, lamp.intensity]), [[true, 6], [false, 3]]);
+  assert.equal(game.levelManager.solidColliders.length, colliders);
+  const covered = new Set(before.bindings.flatMap(binding => binding.rooms));
+  for (const { rooms } of bindings) for (const room of rooms) assert.ok(covered.has(room), `${room} is still drawn`);
+  const [robot] = game.enemyManager.enemies, room = before.navigation.roomAt(robot.mesh.position);
+  before.visibleRooms = new Set(); vr.lowPower.skipUnseen(); assert.equal(robot.mesh.visible, false);
+  vr.afterRender(); assert.equal(robot.mesh.visible, true, 'the game never sees the skipped flag');
+  before.visibleRooms = new Set([room]); vr.lowPower.skipUnseen(); assert.equal(robot.mesh.visible, true); vr.afterRender();
+  game.restartLevel(); vr.syncLowPower();
+  assert.equal(vr.lowPower.visibility, game.levelManager.visibility); assert.ok(vr.lowPower.merged.length > 0, 'the rebuilt mine is merged too');
+  const merged = vr.lowPower.merged[0], hidden = vr.lowPower.hidden[0];
+  vr.previewing = false; vr.syncLowPower();
+  assert.equal(merged.parent, null); assert.equal(hidden.visible, true);
+  assert.deepEqual(lamps.map(lamp => [lamp.visible, lamp.intensity, lamp.position.x]), [[true, 3, -0.28], [true, 3, 0.28]]);
+  assert.ok(!game.levelManager.visibility.bindings.some(({ mesh }) => mesh.name.startsWith('@merged/')));
+});
+
+test('the rest of the cabin shows only in VR, and world size changes the scale of the mine', t => {
+  canvasDocument(t);
+  const cockpit = new CockpitView(), renderer = /** @type {any} */ ({ clearDepth() {}, render() {} });
+  cockpit.render(renderer, 1.5, true); assert.equal(cockpit.interior.surround.visible, false);
+  cockpit.render(renderer, 1.5, true, { scale: 0.36, lift: 0, near: 0.02, far: 1000 }); assert.equal(cockpit.interior.surround.visible, true);
+  const materials = () => { const found = []; cockpit.cabin.traverse(object => { if (object.isMesh) found.push(object.material); }); return found; };
+  const full = materials(); assert.ok(full.length < 45, `${full.length} cabin draw calls`);
+  cockpit.setLowPower(true); assert.ok(materials().filter(material => material.isMeshStandardMaterial).length <= 4, 'only the status lamps keep the full material');
+  cockpit.setLowPower(false); assert.deepEqual(materials(), full);
+  const game = headlessGame(t);
+  game.startSession({ endless: false, levelIndex: 1 }); game.shipView = new ShipView(game.spaceship, game.camera); game.settings = new UserSettings(() => undefined); game.xrRig = new THREE.Group();
+  const vr = new VrMode(game); vr.presenting = true; vr.applyLayout(true); assert.equal(game.xrRig.scale.x, 0.5);
+  vr.choose('world'); assert.equal(game.xrRig.scale.x, 0.7); vr.choose('world'); assert.equal(game.xrRig.scale.x, 1); vr.choose('world'); assert.equal(game.xrRig.scale.x, 0.5);
+});
+
+test('rolling is slower in VR by default, can be turned off, and darkens the edges sooner than turning', t => {
+  const held = hands(pad(), pad({ stick: [1, 0], grip: 1 }));
+  const normal = readXrFlight(held), slow = readXrFlight(held, { roll: 'slow' }), off = readXrFlight(held, { roll: 'off' });
+  assert.ok(Math.abs(slow.rollRight / normal.rollRight - 0.35) < 1e-9);
+  assert.equal(off.rollRight, 0); assert.equal(off.yawRight, normal.rollRight, 'the stick turns the ship instead');
+  const still = new THREE.Quaternion(), turned = (x, y, z) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), 0.01);
+  assert.ok(Math.abs(discomfortRate(still, turned(0, 1, 0), 0.01) - 1) < 1e-6);
+  assert.ok(Math.abs(discomfortRate(still, turned(0, 0, 1), 0.01) - 2.5) < 1e-6);
+  assert.equal(discomfortRate(still, still, 0.01), 0); assert.equal(discomfortRate(still, turned(0, 0, 1), 0), 0);
+  const game = headlessGame(t);
+  game.startSession({ endless: false, levelIndex: 1 }); game.shipView = new ShipView(game.spaceship, game.camera); game.settings = new UserSettings(() => undefined);
+  const vr = new VrMode(game); vr.presenting = true; vr.session = { inputSources: held };
+  vr.pollControllers(); assert.ok(Math.abs(game.inputManager.xrAnalog.rollRight - slow.rollRight) < 1e-9, 'slow until changed');
+  vr.choose('roll'); assert.equal(game.settings.values.vrRoll, 'normal'); vr.choose('roll'); assert.equal(game.settings.values.vrRoll, 'off');
 });

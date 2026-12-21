@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import mergeStaticMeshes from '../utils/mergeStaticMeshes.js';
 
 /** Small deterministic surface maps; repeating parts share their material/texture.
  * @param {number} color @param {boolean} [metal] */
@@ -145,5 +146,64 @@ export default class CockpitInterior {
     box([0.27, 0.05, 0.38], [0, -0.1, 0], rubber, this.throttle);
     box([0.035, 0.22, 0.045], [0, 0, 0], edge, this.throttle);
     box([0.22, 0.075, 0.12], [0, 0.13, 0], rubber, this.throttle);
+
+    // The rest of the cabin: behind the desktop camera, so only VR shows it, where the
+    // pilot can look round. Same units as above; the eyes are at the origin.
+    this.surround = new THREE.Group(); this.surround.name = 'cabinSurround'; this.surround.visible = false; this.group.add(this.surround);
+    // Lighter panels than the dash: the key light comes from behind and misses these faces.
+    const liner = new THREE.MeshStandardMaterial({ color: 0x87908f, roughness: 0.9 }), glow = new THREE.MeshBasicMaterial({ color: 0x86b3b0 });
+    const part = (/** @type {number[]} */ size, /** @type {number[]} */ position, /** @type {THREE.Material} */ material = liner) => box(size, position, material, this.surround);
+    const rail = (/** @type {number[]} */ a, /** @type {number[]} */ b, width = 0.08, material = shell) => { const mesh = beam(a, b, width, material); this.surround.add(mesh); return mesh; };
+    part([4.1, 0.08, 4.1], [0, -3.2, -0.45], rubber); // floor
+    for (let i = 0; i < 6; i++) part([1.5, 0.025, 0.05], [0, -3.15, -1.9 + i * 0.35], edge); // tread strips
+    part([4.1, 1.95, 0.08], [0, -2.25, -2.42]); // footwell bulkhead under the dash
+    for (const side of [-1, 1]) {
+      part([0.1, 2.75, 4.05], [side * 2.02, -1.84, -0.42]); // hull side, floor to sill
+      part([0.2, 0.1, 3.5], [side * 1.96, -0.47, -0.15], edge); // canopy sill
+      part([0.05, 0.05, 3.3], [side * 1.86, -0.62, -0.15], amber);
+      part([0.03, 0.03, 2.6], [side * 1.94, -0.75, 0.05], glow);
+      // Console carrying on from the forward one, with a switch deck.
+      part([0.52, 1.7, 2.2], [side * 1.72, -2.05, 0.3]);
+      part([0.42, 0.03, 2.05], [side * 1.7, -1.185, 0.3], rubber);
+      for (let i = 0; i < 5; i++) { part([0.07, 0.05, 0.07], [side * 1.62, -1.15, -0.5 + i * 0.16], edge); part([0.07, 0.03, 0.07], [side * 1.78, -1.155, -0.5 + i * 0.16], i % 2 ? amber : recess); }
+      for (let i = 0; i < 4; i++) part([0.02, 0.9, 0.06], [side * 1.955, -1.15, -0.7 + i * 0.62], edge); // hull ribs
+      // Canopy frame: a roof rail and two hoops, open between them so the mine stays in view.
+      rail([side * 0.68, 1.45, -1.9], [side * 0.72, 1.62, 1.45], 0.085);
+      for (const z of [-0.35, 1.45]) { rail([side * 1.96, -0.45, z], [side * 1.55, 0.95, z], 0.09); rail([side * 1.55, 0.95, z], [side * 0.72, 1.6, z], 0.09); }
+      // Stub wing with a gun barrel, seen over the sill.
+      part([1.25, 0.07, 1.0], [side * 2.65, -0.95, 0.15]); part([1.25, 0.03, 0.09], [side * 2.65, -0.9, -0.36], edge);
+      part([0.16, 0.16, 1.9], [side * 3.25, -0.92, -0.45], edge); part([0.09, 0.09, 0.5], [side * 3.25, -0.92, -1.6], recess);
+      part([0.3, 0.09, 0.42], [side * 0.42, -2.95, -2.05], edge).rotation.x = 0.6; // pedals
+    }
+    for (const z of [-0.35, 1.45]) rail([-0.72, 1.6, z], [0.72, 1.6, z], 0.09);
+    // Rear bulkhead, tapering with the canopy, with an access hatch.
+    const rear = casework([[-2.05, -3.2], [-2.05, -0.45], [-1.6, 0.95], [-0.74, 1.62], [0.74, 1.62], [1.6, 0.95], [2.05, -0.45], [2.05, -3.2]], 0.1, liner, this.surround); rear.position.z = 1.55;
+    part([1.7, 1.15, 0.05], [0, 0.55, 1.52], rubber); part([1.5, 0.95, 0.05], [0, 0.55, 1.49]); part([0.5, 0.06, 0.06], [0, 0.2, 1.45], amber);
+    for (const side of [-1, 1]) { part([0.32, 1.5, 0.22], [side * 1.45, -0.9, 1.42], recess); part([0.24, 0.05, 0.05], [side * 1.45, -0.35, 1.3], edge); }
+    part([0.9, 0.04, 0.03], [0, 1.3, 1.48], glow);
+    // Seat and headrest, behind and below the pilot's head.
+    part([0.78, 0.5, 0.2], [0, -0.12, 0.98], rubber); part([1.35, 1.85, 0.26], [0, -1.35, 1.02], rubber).rotation.x = 0.08;
+    part([1.35, 0.26, 1.5], [0, -2.32, 0.2], rubber); part([1.1, 0.75, 1.1], [0, -2.82, 0.3], recess);
+    for (const side of [-1, 1]) { part([0.16, 1.7, 0.36], [side * 0.72, -1.4, 0.95]); part([0.16, 0.2, 1.45], [side * 0.74, -2.16, 0.2]); part([0.1, 1.3, 0.02], [side * 0.3, -1.1, 0.86], amber); }
+
+    // One mesh per material and moving part: the same picture in far fewer draw calls.
+    const mounts = [this.stick, this.throttle, this.surround];
+    mergeStaticMeshes(this.group, mounts);
+    for (const mount of mounts) mergeStaticMeshes(mount);
+    /** @type {Map<THREE.Material, THREE.Material>} */ this.simple = new Map();
+  }
+
+  /** Simple diffuse materials for standalone headsets; the originals come back after.
+   * @param {boolean} on */
+  setLowPower(on) {
+    this.group.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const original = object.userData.fullMaterial ?? object.material;
+      if (!on) { object.material = original; return; }
+      if (!(original instanceof THREE.MeshStandardMaterial) || this.lampMaterials.includes(original)) return;
+      let simple = this.simple.get(original);
+      if (!simple) { simple = new THREE.MeshLambertMaterial({ color: original.color.clone().multiplyScalar(1 - original.metalness * 0.6), map: original.map }); this.simple.set(original, simple); }
+      object.userData.fullMaterial = original; object.material = simple;
+    });
   }
 }

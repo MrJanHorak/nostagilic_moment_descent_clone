@@ -27,10 +27,17 @@ export default class CockpitView {
     this.screens = [screen(this.interior.mounts[0], 1.02, 0.68), screen(this.interior.gauge, 0.64, 0.64, true), screen(this.interior.mounts[1], 1.02, 0.68)];
     this.lastUpdate = -Infinity; this.lastHealth = 100; this.lastAmmo = Infinity; this.lastWeapon = 'pulse';
     this.damageAt = -Infinity; this.shotAt = -Infinity; this.commsAt = -Infinity; this.attitude = new THREE.Quaternion();
+    /** How often the instruments are redrawn (simulation ms). */ this.refreshMs = 100; this.lowPower = false;
+  }
+
+  /** Cheaper cabin materials and slower instruments, for standalone headsets. @param {boolean} on */
+  setLowPower(on) {
+    if (on === this.lowPower) return;
+    this.lowPower = on; this.refreshMs = on ? 250 : 100; this.interior.setLowPower(on);
   }
 
   /** A transmission arrived at simulation time `time`: blink the comms lamp. @param {number} time */
-  signalComms(time) { this.commsAt = time; if (this.lastUpdate !== -Infinity) this.lastUpdate = Math.min(this.lastUpdate, time - 100); }
+  signalComms(time) { this.commsAt = time; if (this.lastUpdate !== -Infinity) this.lastUpdate = Math.min(this.lastUpdate, time - (this.refreshMs ?? 100)); }
 
   /** @param {import('../core/GameState.js').default} state
    * @param {import('../entities/Spaceship.js').default} ship
@@ -38,10 +45,10 @@ export default class CockpitView {
    * @param {readonly import('../combatContracts.js').EnemyInstance[]} enemies @param {ReadonlySet<string>} closed
    * @param {number} time @param {boolean} [headlights] */
   update(state, ship, map, enemies, closed, time, headlights = true) {
-    // Instruments refresh at 10 Hz, but a shield change shows at once so the cockpit
+    // Instruments refresh at 10 Hz (4 Hz in low power), but a shield change shows at once so the cockpit
     // never lags the HUD after a hit or repair.
     const shieldChanged = state.playerHealth !== this.lastHealth || ship.boosting !== this.lastBoosting;
-    if (!shieldChanged && time >= this.lastUpdate && time - this.lastUpdate < 100) return;
+    if (!shieldChanged && time >= this.lastUpdate && time - this.lastUpdate < this.refreshMs) return;
     this.lastBoosting = ship.boosting;
     if (time < this.lastUpdate || this.lastUpdate === -Infinity) {
       this.damageAt = this.shotAt = -Infinity; this.lastHealth = state.playerHealth;
@@ -167,7 +174,7 @@ export default class CockpitView {
    * @param {THREE.WebGLRenderer} renderer @param {number} aspect @param {boolean} instruments
    * @param {{ scale: number, lift: number, near: number, far: number, fov?: number } | null} [xr] */
   render(renderer, aspect, instruments, xr = null) {
-    this.camera.aspect = aspect;
+    this.camera.aspect = aspect; this.interior.surround.visible = !!xr;
     if (xr) {
       this.mount.scale.setScalar(xr.scale); this.mount.position.set(0, xr.lift, 0); this.cabin.scale.x = 1;
       this.camera.near = xr.near; this.camera.far = xr.far; this.camera.fov = xr.fov ?? 75;
