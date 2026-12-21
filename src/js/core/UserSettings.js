@@ -5,10 +5,14 @@ export const SETTINGS_KEY = 'descended.settings.v1';
 export const DEFAULT_SETTINGS = Object.freeze({
   mouseSensitivity: 1, invertY: false, musicVolume: 0.4, effectsVolume: 0.6, muted: false,
   cameraView: 'cockpit', headlights: true, showHUD: true, difficulty: DEFAULT_DIFFICULTY,
-  hitCues: true, ghost: true, vrComfort: 'gentle',
+  hitCues: true, ghost: true, vrComfort: 'gentle', vrWorldSize: 'large', vrRoll: 'slow',
 });
 /** VR comfort vignette levels, weakest first. */
 export const VR_COMFORT_LEVELS = /** @type {const} */ (['off', 'gentle', 'strong']);
+/** How fast the ship rolls in VR. Rolling is the turn most likely to cause sickness. */
+export const VR_ROLL_SPEEDS = /** @type {const} */ (['slow', 'normal', 'off']);
+/** How big the mine feels in VR, biggest first. */
+export const VR_WORLD_SIZES = /** @type {const} */ (['large', 'medium', 'small']);
 
 /** @param {unknown} source @param {number} fallback */
 function volume(source, fallback) {
@@ -36,6 +40,8 @@ function normalize(source, fallback = DEFAULT_SETTINGS) {
     hitCues: 'hitCues' in record && typeof record.hitCues === 'boolean' ? record.hitCues : fallback.hitCues,
     ghost: 'ghost' in record && typeof record.ghost === 'boolean' ? record.ghost : fallback.ghost,
     vrComfort: 'vrComfort' in record && VR_COMFORT_LEVELS.includes(/** @type {any} */ (record.vrComfort)) ? /** @type {any} */ (record.vrComfort) : fallback.vrComfort,
+    vrWorldSize: 'vrWorldSize' in record && VR_WORLD_SIZES.includes(/** @type {any} */ (record.vrWorldSize)) ? /** @type {any} */ (record.vrWorldSize) : fallback.vrWorldSize,
+    vrRoll: 'vrRoll' in record && VR_ROLL_SPEEDS.includes(/** @type {any} */ (record.vrRoll)) ? /** @type {any} */ (record.vrRoll) : fallback.vrRoll,
   });
 }
 

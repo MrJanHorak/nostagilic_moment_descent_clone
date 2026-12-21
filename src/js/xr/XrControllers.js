@@ -33,6 +33,8 @@ export const XR_LAYOUT = Object.freeze([
 const TRIGGER_THRESHOLD = 0.5;
 /** Full stick deflection turns this much faster than a held key, as on a gamepad. */
 export const XR_TURN_SCALE = 1.5;
+/** Share of the full roll rate for each VR roll setting. */
+export const XR_ROLL_SCALE = Object.freeze({ slow: 0.35, normal: 1, off: 0 });
 
 /** @param {XrPad | null | undefined} pad @param {number} index */
 function value(pad, index) {
@@ -66,7 +68,7 @@ export function handPads(hands) {
 }
 
 /** Both hands to flight values (0..1 per direction, turns up to XR_TURN_SCALE × sensitivity).
- * @param {readonly XrHand[]} hands @param {{ invertY?: boolean, sensitivity?: number }} [options] @returns {AnalogFlight} */
+ * @param {readonly XrHand[]} hands @param {{ invertY?: boolean, sensitivity?: number, roll?: 'slow' | 'normal' | 'off' }} [options] @returns {AnalogFlight} */
 export function readXrFlight(hands, options = {}) {
   const { left, right } = handPads(hands);
   const flight = neutralFlight();
@@ -79,8 +81,9 @@ export function readXrFlight(hands, options = {}) {
   // Gentle response curve: fine aim near the centre, full rate at the edge.
   const curve = (/** @type {number} */ amount) => Math.pow(amount, 1.5) * scale;
   // Right grip turns the stick's sideways axis into roll, so yaw and roll never mix.
-  const rolling = pressed(right, XR_BUTTONS.grip);
-  if (rolling) { flight.rollLeft = curve(Math.max(0, -look.x)); flight.rollRight = curve(Math.max(0, look.x)); }
+  // With roll off, the grip does nothing and the stick keeps turning the ship.
+  const roll = XR_ROLL_SCALE[options.roll ?? 'normal'];
+  if (roll && pressed(right, XR_BUTTONS.grip)) { flight.rollLeft = curve(Math.max(0, -look.x)) * roll; flight.rollRight = curve(Math.max(0, look.x)) * roll; }
   else { flight.yawLeft = curve(Math.max(0, -look.x)); flight.yawRight = curve(Math.max(0, look.x)); }
   const pitch = options.invertY ? look.y : -look.y;
   flight.pitchUp = curve(Math.max(0, pitch)); flight.pitchDown = curve(Math.max(0, -pitch));

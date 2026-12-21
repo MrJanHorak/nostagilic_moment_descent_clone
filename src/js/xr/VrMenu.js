@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { VR_COMFORT_LEVELS } from '../core/UserSettings.js';
+import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserSettings.js';
 
 /** The in-headset menu for pause, mission end and failure. HTML menus cannot be seen
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'leave'} VrMenuAction */
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'leave'} VrMenuAction */
 /** @typedef {{ label: string, action: VrMenuAction }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */
 
@@ -14,6 +14,20 @@ const COMFORT_LABEL = /** @type {const} */ ({ off: 'Off', gentle: 'Gentle', stro
 /** Next comfort level, wrapping round. @param {'off' | 'gentle' | 'strong'} level */
 export function nextComfort(level) {
   return VR_COMFORT_LEVELS[(VR_COMFORT_LEVELS.indexOf(level) + 1) % VR_COMFORT_LEVELS.length];
+}
+
+const WORLD_LABEL = /** @type {const} */ ({ large: 'Large', medium: 'Medium', small: 'Small' });
+
+/** Next world size, wrapping round. @param {'large' | 'medium' | 'small'} size */
+export function nextWorldSize(size) {
+  return VR_WORLD_SIZES[(VR_WORLD_SIZES.indexOf(size) + 1) % VR_WORLD_SIZES.length];
+}
+
+const ROLL_LABEL = /** @type {const} */ ({ slow: 'Slow', normal: 'Normal', off: 'Off' });
+
+/** Next roll speed, wrapping round. @param {'slow' | 'normal' | 'off'} speed */
+export function nextRoll(speed) {
+  return VR_ROLL_SPEEDS[(VR_ROLL_SPEEDS.indexOf(speed) + 1) % VR_ROLL_SPEEDS.length];
 }
 
 /** @param {number} ms */
@@ -25,21 +39,23 @@ function clock(ms) {
 /** What the menu shows for a session phase, or null while flying.
  * Online, the server runs the match: there is no restart or next mission, and the
  * match keeps going while this pilot is paused.
- * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', hasNext?: boolean, online?: string | null,
+ * @param {{ phase: string, objective?: string, comfort?: 'off' | 'gentle' | 'strong', worldSize?: 'large' | 'medium' | 'small', roll?: 'slow' | 'normal' | 'off', hasNext?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', comfort = 'gentle', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
+export function vrMenuContent({ phase, objective = '', comfort = 'gentle', worldSize = 'large', roll = 'slow', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
   const comfortItem = { label: `Comfort vignette: ${COMFORT_LABEL[comfort]}`, action: /** @type {const} */ ('comfort') };
+  const worldItem = { label: `World size: ${WORLD_LABEL[worldSize]}`, action: /** @type {const} */ ('world') };
+  const rollItem = { label: `Roll: ${ROLL_LABEL[roll]}`, action: /** @type {const} */ ('roll') };
   const leave = { label: 'Leave VR', action: /** @type {const} */ ('leave') };
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
-      items: [{ label: 'Resume', action: 'resume' }, comfortItem, leave] };
+      items: [{ label: 'Resume', action: 'resume' }, comfortItem, rollItem, worldItem, leave] };
     if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
       lines: [room, 'The next round starts automatically'], items: [leave] };
   }
   if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: objective ? [objective] : [],
-    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, leave] };
+    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, comfortItem, rollItem, worldItem, leave] };
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
     const time = typeof rating?.timeMs === 'number' ? [`Time ${clock(rating.timeMs)}`] : [];

@@ -22,6 +22,8 @@ export interface UserPreferences {
   readonly ghost: boolean;
   /** VR comfort vignette: darkens the edge of view while the ship turns fast. */
   readonly vrComfort: 'off' | 'gentle' | 'strong';
+  readonly vrWorldSize: 'large' | 'medium' | 'small';
+  readonly vrRoll: 'slow' | 'normal' | 'off';
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';

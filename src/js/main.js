@@ -1295,6 +1295,7 @@ export default class Game {
   animate() {
     try {
       const frameStart = this.diagnostics.enabled ? performance.now() : 0;
+      this.vr?.beginFrame();
       this.inputManager?.pollGamepad?.();
       const delta = this.clock.getDelta();
       this.advanceFrame(delta);
@@ -1311,6 +1312,7 @@ export default class Game {
       this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
         remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });
       this.levelManager.visibility?.update(this.vr?.cullingCamera() ?? this.camera);
+      this.vr?.lowPower.skipUnseen();
       this.renderer?.info?.reset();
       if (this.session.phase !== 'error') this.renderer?.render(this.scene, this.camera);
       this.vr?.afterWorldRender();

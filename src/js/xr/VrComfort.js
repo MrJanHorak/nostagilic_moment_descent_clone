@@ -13,6 +13,8 @@ import * as THREE from 'three';
 export const COMFORT_STRENGTH = Object.freeze({ off: 0, gentle: 0.55, strong: 0.9 });
 /** Turning slower than this (radians/second) never darkens the view; full effect by TURN_FULL. */
 const TURN_START = 0.5, TURN_FULL = 2.2;
+/** Rolling is harder on the stomach than turning, so it counts this many times over. */
+const ROLL_WEIGHT = 2.5;
 /** Closing is quick, opening slower, so the ring does not flicker on stick corrections. */
 const CLOSE_RATE = 6, OPEN_RATE = 2.5;
 const HIT_FADE_S = 0.45;
@@ -22,6 +24,17 @@ const HIT_FADE_S = 0.45;
 export function vignetteTarget(turnRate, level) {
   const amount = THREE.MathUtils.clamp((turnRate - TURN_START) / (TURN_FULL - TURN_START), 0, 1);
   return amount * COMFORT_STRENGTH[level];
+}
+
+const turn = new THREE.Quaternion(), axis = new THREE.Vector3();
+/** How fast the view turned between two poses (radians/second), with roll weighted up.
+ * @param {THREE.Quaternion} from @param {THREE.Quaternion} to @param {number} dt seconds */
+export function discomfortRate(from, to, dt) {
+  if (!(dt > 0)) return 0;
+  turn.copy(from).invert().multiply(to);
+  axis.set(turn.x, turn.y, turn.z * ROLL_WEIGHT);
+  const sine = Math.hypot(turn.x, turn.y, turn.z);
+  return sine < 1e-6 ? 0 : 2 * Math.atan2(sine, Math.abs(turn.w)) * axis.length() / sine / dt;
 }
 
 /** A radial gradient: clear centre, black rim. Its size sets how far the ring closes. */
@@ -58,8 +71,7 @@ export default class VrComfort {
    * @param {{ quaternion: THREE.Quaternion, health: number, level: 'off' | 'gentle' | 'strong', flying: boolean, flashes: boolean }} state */
   update(delta, { quaternion, health, level, flying, flashes }) {
     const dt = Math.min(Math.max(delta, 0), 0.1);
-    let rate = 0;
-    if (this.hasLast && dt > 0) rate = this.lastQuaternion.angleTo(quaternion) / dt;
+    const rate = this.hasLast ? discomfortRate(this.lastQuaternion, quaternion, dt) : 0;
     this.lastQuaternion.copy(quaternion); this.hasLast = true;
     const target = flying ? vignetteTarget(rate, level) : 0;
     const speed = target > this.amount ? CLOSE_RATE : OPEN_RATE;

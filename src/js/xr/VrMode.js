@@ -4,7 +4,8 @@ import { neutralFlight } from '../core/GamepadInput.js';
 import { failureCause } from '../core/MissionDebrief.js';
 import PoseSmoother from './PoseSmoother.js';
 import VrComfort from './VrComfort.js';
-import VrMenu, { nextComfort, vrMenuContent } from './VrMenu.js';
+import VrLowPower from './VrLowPower.js';
+import VrMenu, { nextComfort, nextRoll, nextWorldSize, vrMenuContent } from './VrMenu.js';
 import { XrButtonTracker, XrMenuStick, readXrFlight } from './XrControllers.js';
 
 /** VR prototype: fly a mission seated in a headset through WebXR.
@@ -12,7 +13,7 @@ import { XrButtonTracker, XrMenuStick, readXrFlight } from './XrControllers.js';
  * - The headset view hangs off the ship (`game.xrRig`); your head moves inside the
  *   cockpit, the ship still flies from the sticks. World scale: one metre of head
  *   movement is VR_WORLD_SCALE world units, so rooms feel twice their desktop size
- *   and the cabin fits inside the ship's collision sphere.
+ *   and the cabin fits inside the ship's collision sphere. The menu offers smaller worlds.
  * - The cabin keeps its own lit scene and is drawn in a second stereo pass on top of
  *   the world, so it never clips into walls.
  * - Moving things are drawn between simulation steps (PoseSmoother) so they do not
@@ -27,6 +28,8 @@ import { XrButtonTracker, XrMenuStick, readXrFlight } from './XrControllers.js';
 
 /** World units per metre of head movement. */
 export const VR_WORLD_SCALE = 0.5;
+/** The same for each world size: the more units per metre, the smaller the mine feels. */
+export const VR_WORLD_SCALES = Object.freeze({ large: VR_WORLD_SCALE, medium: 0.7, small: 1 });
 /** Cabin size and height in metres around the seated head (the desktop cabin is built
  * for a 75° screen camera: about 3.7 units wide with the cowl 2.25 units ahead). */
 export const VR_CABIN = Object.freeze({ scale: 0.36, lift: -0.06 });
@@ -85,7 +88,10 @@ export default class VrMode {
     this.supported = false; this.presenting = false; this.previewing = false;
     this.options = vrOptions(globalThis.location?.search ?? '', globalThis.navigator?.userAgent ?? '');
     /** Average real frame time (ms), for `?vrstats`. */ this.frameMs = 0;
-    /** @type {THREE.Light[]} lights hidden by the low-power profile, shown again on leaving VR */ this.trimmedLights = [];
+    /** Average script time per frame (ms): if this is high the processor is the limit, not the graphics. */ this.scriptMs = 0;
+    /** @type {number | undefined} */ this.lastFrameAt = undefined;
+    /** @type {number | undefined} */ this.frameStartedAt = undefined;
+    this.lowPower = new VrLowPower(game);
     /** @type {any} */ this.session = null;
     this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
     this.smoother = new PoseSmoother(() => this.movingObjects());
@@ -119,17 +125,13 @@ export default class VrMode {
   get active() { return this.presenting || this.previewing; }
 
   /** The low-power profile is in effect (standalone headset, while presenting). */
-  get lowPowerActive() { return this.presenting && this.options.lowPower; }
+  get lowPowerActive() { return this.active && this.options.lowPower; }
 
-  /** Low power: hide robot accent lights already in the mine (new robots spawn without
-   * them). One shader rebuild here, while the mission is paused, instead of a slow headset. */
-  trimLights() {
-    for (const enemy of this.game.enemyManager?.enemies ?? []) enemy.mesh?.traverse((/** @type {THREE.Object3D} */ child) => {
-      if (child instanceof THREE.Light && child.visible) { child.visible = false; this.trimmedLights.push(child); }
-    });
-  }
+  /** World units per metre for the chosen world size. */
+  get worldScale() { return VR_WORLD_SCALES[/** @type {keyof typeof VR_WORLD_SCALES} */ (this.game.settings?.values.vrWorldSize)] ?? VR_WORLD_SCALE; }
 
-  restoreLights() { for (const light of this.trimmedLights) light.visible = true; this.trimmedLights = []; }
+  /** Follow the low-power profile: cheaper mine, cabin and lights. */
+  syncLowPower() { this.lowPower.sync(this.lowPowerActive); this.game.cockpit?.setLowPower?.(this.lowPowerActive); }
 
   /** Show the Enter VR button only where an immersive session can start.
    * @param {any} [nav] */
@@ -188,7 +190,7 @@ export default class VrMode {
     this.game.releasePointerLock();
     this.buttons.reset(); this.menuStick.reset(); this.smoother.reset(); this.comfort.reset(); this.hasHead = false; this.panelKey = '';
     this.applyLayout(true);
-    if (this.options.lowPower) this.trimLights();
+    this.syncLowPower(); this.frameMs = this.scriptMs = 0; this.lastFrameAt = undefined;
     this.updateButton();
   }
 
@@ -196,8 +198,7 @@ export default class VrMode {
     if (!this.presenting) return;
     this.presenting = false; this.session = null;
     if (this.game.inputManager) this.game.inputManager.xrAnalog = neutralFlight();
-    this.restoreLights();
-    this.applyLayout(this.previewing);
+    this.applyLayout(this.previewing); this.syncLowPower();
     // Back at the desk: the HTML pause menu takes over.
     this.game.pauseGame();
     this.updateButton();
@@ -206,7 +207,7 @@ export default class VrMode {
   /** @param {boolean} on */
   applyLayout(on) {
     const { game } = this;
-    game.xrRig?.scale.setScalar(on && this.presenting ? VR_WORLD_SCALE : 1);
+    game.xrRig?.scale.setScalar(on && this.presenting ? this.worldScale : 1);
     game.camera.near = on ? VR_NEAR : 0.1;
     game.camera.fov = this.previewing && on ? 90 : 75;
     game.camera.updateProjectionMatrix();
@@ -232,6 +233,7 @@ export default class VrMode {
     if (!this.active) return;
     // A settings change re-applies the saved camera view; a headset always flies from the cockpit.
     this.game.shipView.mode = 'cockpit';
+    this.syncLowPower();
     if (this.presenting) this.pollControllers();
     this.smoother.apply(this.game.stepper.alpha);
     this.updateMenu();
@@ -253,7 +255,7 @@ export default class VrMode {
     const { game } = this, phase = game.session.phase;
     const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
     this.menu.show(vrMenuContent({
-      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', online: game.online?.room ?? null,
+      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', worldSize: game.settings.values.vrWorldSize ?? 'large', roll: game.settings.values.vrRoll ?? 'slow', online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
       rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
@@ -267,7 +269,11 @@ export default class VrMode {
     else if (action === 'restart' && !game.online) { game.restartLevel(); this.smoother.reset(); }
     else if (action === 'next' && !game.online) { game.nextMission(); this.smoother.reset(); }
     else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
-    else if (action === 'leave') this.exit();
+    else if (action === 'roll') game.settings.update({ vrRoll: nextRoll(game.settings.values.vrRoll ?? 'slow') });
+    else if (action === 'world') {
+      game.settings.update({ vrWorldSize: nextWorldSize(game.settings.values.vrWorldSize ?? 'large') });
+      if (this.presenting) game.xrRig?.scale.setScalar(this.worldScale);
+    } else if (action === 'leave') this.exit();
   }
 
   /** The camera that decides which rooms are drawn this frame. */
@@ -289,7 +295,15 @@ export default class VrMode {
   }
 
   /** End of frame: the simulation gets its exact pose back. */
-  afterRender() { this.smoother.restore(); }
+  afterRender() {
+    this.smoother.restore(); this.lowPower.showSkipped();
+    if (this.frameStartedAt === undefined) return;
+    this.scriptMs += ((globalThis.performance?.now?.() ?? Date.now()) - this.frameStartedAt - this.scriptMs) * 0.05;
+    this.frameStartedAt = undefined;
+  }
+
+  /** Start of the frame, before the simulation steps. */
+  beginFrame() { if (this.active) this.frameStartedAt = globalThis.performance?.now?.() ?? Date.now(); }
 
   /** @returns {XrHand[]} */
   hands() {
@@ -302,7 +316,7 @@ export default class VrMode {
     const { game } = this, input = game.inputManager;
     const hands = this.hands(), phase = game.session.phase;
     if (input) input.xrAnalog = phase === 'playing'
-      ? readXrFlight(hands, { invertY: game.controls?.values.invertStickY, sensitivity: game.controls?.values.stickSensitivity })
+      ? readXrFlight(hands, { invertY: game.controls?.values.invertStickY, sensitivity: game.controls?.values.stickSensitivity, roll: game.settings?.values.vrRoll ?? 'slow' })
       : neutralFlight();
     const step = this.menuStick.move(hands);
     for (const action of this.buttons.presses(hands)) {
@@ -329,8 +343,8 @@ export default class VrMode {
     const start = spaceship.group.position;
     const end = new THREE.Vector3(0, 0, -100).applyQuaternion(spaceship.group.quaternion).add(start);
     const point = traceShot(start, end, { colliders: levelManager?.solidColliders ?? [] })?.point ?? end;
-    // Cockpit space is metres; world distance d is d / VR_WORLD_SCALE metres away.
-    const metres = THREE.MathUtils.clamp(start.distanceTo(point) / VR_WORLD_SCALE, 1.2, 200);
+    // Cockpit space is metres; world distance d is d / worldScale metres away.
+    const metres = THREE.MathUtils.clamp(start.distanceTo(point) / this.worldScale, 1.2, 200);
     this.reticle.position.set(0, 0, -metres);
     this.reticle.scale.setScalar(metres * 0.011);
   }
@@ -359,9 +373,9 @@ export default class VrMode {
       message: ui?.messages?.visible?.().at(-1) ?? null,
     });
     const info = this.game.renderer?.info?.render;
-    // `?vrstats`: frame rate, frame time and draw calls, for headset performance checks.
+    // `?vrstats`: frame rate, frame and script time, and draw calls, for headset performance checks.
     const stats = this.options.stats && this.frameMs > 0
-      ? `${Math.round(1000 / this.frameMs)} fps · ${this.frameMs.toFixed(1)} ms · ${info?.calls ?? 0} calls${this.lowPowerActive ? ' · low power' : ''}` : '';
+      ? `${Math.round(1000 / this.frameMs)} fps · ${this.frameMs.toFixed(1)} ms · script ${this.scriptMs.toFixed(1)} · ${info?.calls ?? 0} calls${this.lowPowerActive ? ' · low power' : ''}` : '';
     const key = JSON.stringify([content, stats]);
     if (key === this.panelKey) return;
     this.panelKey = key;
