@@ -1,6 +1,6 @@
 # VR prototype
 
-Status: **prototype**, updated December 21, 2026. First flown on a Meta Quest around December 20: it worked at 75–80 frames a second, but felt queasy and had no cabin beyond the front dash. The changes since then (a full cabin, a choice of world size, fewer draw calls on standalone headsets) have **not been tried in a headset yet**.
+Status: **prototype**, updated December 21, 2026. First flown on a Meta Quest around December 20: it worked at 75–80 frames a second, but felt queasy and had no cabin beyond the front dash. A second flight on December 21, with the full cabin, slower roll and fewer draw calls, felt much better. Auto-level and the pilot's body have **not been tried in a headset yet**.
 
 Fly a mission seated in a VR headset through WebXR, alone or in an online room with desktop pilots. The world, simulation, missions and controls are the same game; only presentation and input change.
 
@@ -35,7 +35,7 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 
 | When | Choices |
 | --- | --- |
-| Paused | Resume · Restart mission · Comfort vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · World size (Large / Medium / Small) · Leave VR |
+| Paused | Resume · Restart mission · Comfort vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) · Leave VR |
 | Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Leave VR |
 | Ship lost | What did the most damage (or the meltdown); then Try again · Leave VR |
 
@@ -49,6 +49,7 @@ The pause menu changes how big the mine feels; the cabin, the ship's speed and c
 
 - **Vignette:** while the ship turns faster than about 0.5 rad/s, a soft dark ring closes in from the edge of view, and it opens again when the turn stops. *Gentle* by default; change it in the VR pause menu (saved with the other settings as `vrComfort`).
 - **Roll:** rolling was what felt worst on the first flight. It now runs at 35% speed in VR unless changed in the pause menu (saved as `vrRoll`), and it counts 2.5 times as much toward the vignette. *Off* makes the right grip do nothing; the ship can still end up tilted from combined turning and pitching. The desktop is unchanged.
+- **Auto-level:** after 1.5 seconds without touching any stick, trigger, grip or button, the ship rolls slowly upright (at most 20° a second). It rolls about the nose, so the aim doesn't move, and any touch stops it. *Upright* means the world's up, also in tilted rooms; with the nose within about 24° of straight up or down it does nothing. Turn it off in the pause menu (saved as `vrAutoLevel`).
 - **Hit cue:** the same ring pulses red when the ship is hit. It's dimmer and doesn't flash with *Visual hit cues* off in Settings.
 - **No shake:** hit and bump shake are off in VR, and the headset pose overrides the reactor's camera tremor.
 - **No judder:** the ship, robots, shots and offline wingmates are drawn between simulation steps.
@@ -60,7 +61,7 @@ VR and desktop pilots share the same rooms; nobody needs to choose a mode.
 - **Fair by construction:** a VR pilot sends the same flight input as a gamepad, and the ship still aims where its nose points (not where the head looks). The server runs both kinds of pilot the same way.
 - **What others see:** a VR pilot's ship has a helmet above the canopy that turns where they look, and a **VR** badge above their name tag.
 - **On the wire:** VR inputs carry `vr: true` and, on every third input (20 times a second), the head's turn relative to the ship. The server cleans it (normalised, rounded, at most about 150° from straight ahead) and echoes it in snapshots as `vr`/`h`. Both fields are optional and cosmetic, so the protocol version is unchanged and older clients ignore them.
-- **VR menu online:** Resume, comfort, roll, world size and Leave VR only. There's no restart or next mission because the server runs the match, which keeps going while you're paused (as on the desktop). If the connection drops, VR ends and the desktop shows the usual message.
+- **VR menu online:** Resume, comfort, roll, auto-level, world size and Leave VR only. There's no restart or next mission because the server runs the match, which keeps going while you're paused (as on the desktop). If the connection drops, VR ends and the desktop shows the usual message.
 
 ## Performance on standalone headsets
 
@@ -93,10 +94,11 @@ Page address options, for headset testing:
 | Controller mapping | `src/js/xr/XrControllers.js` | `xr-standard` gamepads, mapped to the same analog flight values as a standard gamepad; merged in `InputManager.updateMovement` |
 | Menu | `src/js/xr/VrMenu.js` | `vrMenuContent` decides the choices from the session phase; `VrMenu` draws and navigates them |
 | Vignette and hit cue | `src/js/xr/VrComfort.js` | Head-locked ring, a child of the cockpit camera, drawn over everything |
+| Auto-level | `src/js/xr/VrAutoLevel.js` | Asks for roll through the ordinary flight input, so the server and run recordings need nothing new |
 | Smooth motion | `src/js/xr/PoseSmoother.js`, `SimulationStepper.alpha` | The simulation stays at 60 Hz. The ship, robots, shots and offline wingmates are drawn between their last two steps (one step of visual delay) so 72–120 Hz headsets do not judder, then the exact poses are restored before anything reads them. Online, other ships already move smoothly from snapshots |
 | Frame loop | `Game.startLoop` | `renderer.setAnimationLoop`, which the headset drives while presenting |
 | World scale | `VR_WORLD_SCALES` in `VrMode.js` | At the default, one metre of head movement is half a world unit: rooms feel twice their desktop size and the cabin fits inside the ship's 0.5-unit collision radius |
-| Cabin | `CockpitView.render(..., xr)` | Same lit cabin scene, drawn in a second stereo pass on top of the world, so it never clips into walls. Sized in metres (`VR_CABIN`). The sides, floor, canopy frame, seat and rear bulkhead (`cabinSurround` in `CockpitInterior.js`) show only in VR |
+| Cabin | `CockpitView.render(..., xr)` | Same lit cabin scene, drawn in a second stereo pass on top of the world, so it never clips into walls. Sized in metres (`VR_CABIN`). The sides, floor, canopy frame, seat, rear bulkhead and the seated pilot (`cabinSurround` in `CockpitInterior.js`) show only in VR |
 | Online VR | `Protocol.cleanHead`, `MatchRoom.snapshot`, `OnlineMatch.vrFields` | The VR flag and head pose travel with inputs and come back in snapshots |
 | VR pilots seen by others | `src/js/xr/VrPilotMarker.js` | Helmet and badge on remote ships, turned toward the head pose |
 | Low-power profile | `src/js/xr/VrLowPower.js`, `utils/mergeStaticMeshes.js`, `vrOptions` | Picked from the browser, or forced from the address |

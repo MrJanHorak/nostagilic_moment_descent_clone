@@ -24,6 +24,7 @@ export interface UserPreferences {
   readonly vrComfort: 'off' | 'gentle' | 'strong';
   readonly vrWorldSize: 'large' | 'medium' | 'small';
   readonly vrRoll: 'slow' | 'normal' | 'off';
+  readonly vrAutoLevel: boolean;
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';

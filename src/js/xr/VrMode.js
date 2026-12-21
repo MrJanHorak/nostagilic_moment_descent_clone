@@ -3,10 +3,11 @@ import { traceShot } from '../utils/combatTrace.js';
 import { neutralFlight } from '../core/GamepadInput.js';
 import { failureCause } from '../core/MissionDebrief.js';
 import PoseSmoother from './PoseSmoother.js';
+import VrAutoLevel from './VrAutoLevel.js';
 import VrComfort from './VrComfort.js';
 import VrLowPower from './VrLowPower.js';
 import VrMenu, { nextComfort, nextRoll, nextWorldSize, vrMenuContent } from './VrMenu.js';
-import { XrButtonTracker, XrMenuStick, readXrFlight } from './XrControllers.js';
+import { XrButtonTracker, XrMenuStick, handsBusy, readXrFlight } from './XrControllers.js';
 
 /** VR prototype: fly a mission seated in a headset through WebXR.
  *
@@ -91,7 +92,7 @@ export default class VrMode {
     /** Average script time per frame (ms): if this is high the processor is the limit, not the graphics. */ this.scriptMs = 0;
     /** @type {number | undefined} */ this.lastFrameAt = undefined;
     /** @type {number | undefined} */ this.frameStartedAt = undefined;
-    this.lowPower = new VrLowPower(game);
+    this.lowPower = new VrLowPower(game); this.autoLevel = new VrAutoLevel(); this.levelAt = 0;
     /** @type {any} */ this.session = null;
     this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
     this.smoother = new PoseSmoother(() => this.movingObjects());
@@ -255,7 +256,7 @@ export default class VrMode {
     const { game } = this, phase = game.session.phase;
     const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
     this.menu.show(vrMenuContent({
-      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', worldSize: game.settings.values.vrWorldSize ?? 'large', roll: game.settings.values.vrRoll ?? 'slow', online: game.online?.room ?? null,
+      phase, hasNext: hasNext && !game.online, comfort: game.settings.values.vrComfort ?? 'gentle', worldSize: game.settings.values.vrWorldSize ?? 'large', roll: game.settings.values.vrRoll ?? 'slow', autoLevel: game.settings.values.vrAutoLevel !== false, online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
       rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
@@ -270,6 +271,7 @@ export default class VrMode {
     else if (action === 'next' && !game.online) { game.nextMission(); this.smoother.reset(); }
     else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
     else if (action === 'roll') game.settings.update({ vrRoll: nextRoll(game.settings.values.vrRoll ?? 'slow') });
+    else if (action === 'level') game.settings.update({ vrAutoLevel: game.settings.values.vrAutoLevel === false });
     else if (action === 'world') {
       game.settings.update({ vrWorldSize: nextWorldSize(game.settings.values.vrWorldSize ?? 'large') });
       if (this.presenting) game.xrRig?.scale.setScalar(this.worldScale);
@@ -318,6 +320,7 @@ export default class VrMode {
     if (input) input.xrAnalog = phase === 'playing'
       ? readXrFlight(hands, { invertY: game.controls?.values.invertStickY, sensitivity: game.controls?.values.stickSensitivity, roll: game.settings?.values.vrRoll ?? 'slow' })
       : neutralFlight();
+    this.levelShip(hands);
     const step = this.menuStick.move(hands);
     for (const action of this.buttons.presses(hands)) {
       if (game.session.phase === 'playing') {
@@ -329,6 +332,16 @@ export default class VrMode {
       if (action === 'fire' || action === 'interact') { this.updateMenu(); this.choose(this.menu.selected()); return; }
     }
     if (game.session.phase !== 'playing') { this.updateMenu(); this.menu.move(step); }
+  }
+
+  /** Hands off the controls for a moment: roll slowly upright. @param {XrHand[]} hands */
+  levelShip(hands) {
+    const { game } = this, input = game.inputManager, now = globalThis.performance?.now?.() ?? Date.now();
+    const delta = (now - this.levelAt) / 1000; this.levelAt = now;
+    if (!input || game.session.phase !== 'playing') { this.autoLevel.reset(); return; }
+    const ship = game.spaceship;
+    const rate = this.autoLevel.update(delta, { quaternion: ship.group.quaternion, busy: handsBusy(hands), enabled: game.settings?.values.vrAutoLevel !== false });
+    if (rate) input.xrAnalog[rate > 0 ? 'rollLeft' : 'rollRight'] = Math.abs(rate) / (ship.rotationSpeed * ship.hangarTurn);
   }
 
   createReticle() {

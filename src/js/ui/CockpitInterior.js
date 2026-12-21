@@ -39,7 +39,7 @@ export default class CockpitInterior {
     const box = (/** @type {number[]} */ size, /** @type {number[]} */ position, /** @type {THREE.Material} */ material = shell, parent = this.group) => {
       const mesh = new THREE.Mesh(boxGeometry, material); mesh.scale.fromArray(size); mesh.position.fromArray(position); parent.add(mesh); return mesh;
     };
-    const beam = (/** @type {number[]} */ a, /** @type {number[]} */ b, width = 0.08, material = shell) => {
+    const beam = (/** @type {number[]} */ a, /** @type {number[]} */ b, width = 0.08, /** @type {THREE.Material} */ material = shell) => {
       const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
       const mesh = box([width, start.distanceTo(end), width * 1.4], start.clone().add(end).multiplyScalar(0.5).toArray(), material);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.sub(start).normalize()); return mesh;
@@ -153,7 +153,7 @@ export default class CockpitInterior {
     // Lighter panels than the dash: the key light comes from behind and misses these faces.
     const liner = new THREE.MeshStandardMaterial({ color: 0x87908f, roughness: 0.9 }), glow = new THREE.MeshBasicMaterial({ color: 0x86b3b0 });
     const part = (/** @type {number[]} */ size, /** @type {number[]} */ position, /** @type {THREE.Material} */ material = liner) => box(size, position, material, this.surround);
-    const rail = (/** @type {number[]} */ a, /** @type {number[]} */ b, width = 0.08, material = shell) => { const mesh = beam(a, b, width, material); this.surround.add(mesh); return mesh; };
+    const rail = (/** @type {number[]} */ a, /** @type {number[]} */ b, width = 0.08, /** @type {THREE.Material} */ material = shell) => { const mesh = beam(a, b, width, material); this.surround.add(mesh); return mesh; };
     part([4.1, 0.08, 4.1], [0, -3.2, -0.45], rubber); // floor
     for (let i = 0; i < 6; i++) part([1.5, 0.025, 0.05], [0, -3.15, -1.9 + i * 0.35], edge); // tread strips
     part([4.1, 1.95, 0.08], [0, -2.25, -2.42]); // footwell bulkhead under the dash
@@ -186,12 +186,60 @@ export default class CockpitInterior {
     part([1.35, 0.26, 1.5], [0, -2.32, 0.2], rubber); part([1.1, 0.75, 1.1], [0, -2.82, 0.3], recess);
     for (const side of [-1, 1]) { part([0.16, 1.7, 0.36], [side * 0.72, -1.4, 0.95]); part([0.16, 0.2, 1.45], [side * 0.74, -2.16, 0.2]); part([0.1, 1.3, 0.02], [side * 0.3, -1.1, 0.86], amber); }
 
+    // The pilot, seen when looking down. A seated body in the same units (1 = 0.36 m): the
+    // eyes are at the origin, shoulders below and behind them, hands on the controls.
+    const suit = new THREE.MeshStandardMaterial({ color: 0x77805c, roughness: 0.95 }), glove = new THREE.MeshStandardMaterial({ color: 0x343c40, roughness: 0.9 });
+    const limb = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ from, /** @type {number} */ to, material = suit, parent = this.surround) => {
+      const start = new THREE.Vector3(...a), end = new THREE.Vector3(...b);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(to, from, start.distanceTo(end), 16, 1), material);
+      mesh.position.copy(start).add(end).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.sub(start).normalize()); parent.add(mesh);
+    };
+    const joint = (/** @type {number[]} */ at, /** @type {number[]} */ size, material = suit, parent = this.surround) => {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), material); mesh.position.fromArray(at); mesh.scale.fromArray(size); parent.add(mesh);
+    };
+    joint([0, -1.12, 0.52], [0.56, 0.62, 0.33]); joint([0, -1.75, 0.5], [0.46, 0.5, 0.31]); // chest, belly
+    joint([0, -0.62, 0.6], [0.24, 0.1, 0.22], glove); // collar
+    part([0.86, 0.09, 0.05], [0, -1.86, 0.18], rubber); part([0.17, 0.15, 0.07], [0, -1.86, 0.15], edge); // lap belt
+    for (const side of [-1, 1]) {
+      const strap = rail([side * 0.27, -0.72, 0.3], [side * 0.1, -1.82, 0.17], 0.075, amber); strap.scale.z = 0.03;
+      const shoulder = [side * 0.6, -0.86, 0.52], elbow = [side * 1.2, -1.32, -0.35], wrist = [side * 1.6, side > 0 ? -0.72 : -0.76, -1.3];
+      joint(shoulder, [0.22, 0.22, 0.22]); limb(shoulder, elbow, 0.2, 0.155); joint(elbow, [0.16, 0.16, 0.16]); limb(elbow, wrist, 0.155, 0.105);
+      const hip = [side * 0.27, -1.98, 0.45], knee = [side * 0.38, -1.84, -0.78], ankle = [side * 0.42, -2.82, -1.62];
+      joint(hip, [0.28, 0.26, 0.28]); limb(hip, knee, 0.27, 0.2); joint(knee, [0.21, 0.21, 0.21]); limb(knee, ankle, 0.2, 0.14);
+      // Straps, cuffs and a sleeve stripe, so it reads as a flight suit.
+      const band = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ at, /** @type {number} */ width, /** @type {number} */ radius, /** @type {THREE.Material} */ material) => {
+        const along = (/** @type {number} */ t) => a.map((value, i) => value + (b[i] - value) * t); limb(along(at), along(at + width), radius, radius, /** @type {any} */ (material));
+      };
+      band(shoulder, elbow, 0.45, 0.08, 0.19, amber); band(elbow, wrist, 0.3, 0.05, 0.15, rubber); band(elbow, wrist, 0.86, 0.12, 0.125, glove);
+      band(hip, knee, 0.5, 0.07, 0.25, rubber); band(hip, knee, 0.72, 0.05, 0.235, rubber);
+      part([0.24, 0.2, 0.05], [side * 0.38, -1.8, -0.98], rubber).rotation.x = -0.5; // knee pad
+      limb([side * 0.41, -2.55, -1.4], ankle, 0.18, 0.17, glove); part([0.24, 0.17, 0.52], [side * 0.42, -2.87, -1.83], glove).rotation.x = 0.35; // boot
+    }
+    // Gloves belong to the stick and throttle, so they move with them.
+    this.hands = [this.stick, this.throttle].map((control, right) => {
+      const hand = new THREE.Group(); hand.visible = false; control.add(hand);
+      const y = right ? 0.13 : 0.35, inward = right ? 1 : -1; // thumb side: toward the pilot's centre
+      limb([0, y - 0.05, 0.24], [0, y, 0.1], 0.115, 0.1, glove, hand); // cuff
+      joint([0, y, 0.07], [0.1, 0.09, 0.11], glove, hand); // palm
+      for (let i = 0; i < 4; i++) {
+        // Round the upright grip, or over the throttle bar.
+        const at = right ? [-0.075 + i * 0.05, y + 0.045, -0.04] : [0.02, y + 0.07 - i * 0.045, -0.06];
+        joint(at, right ? [0.026, 0.035, 0.09] : [0.085, 0.024, 0.045], glove, hand);
+      }
+      joint([inward * 0.09, y + 0.05, 0.0], [0.03, 0.035, 0.08], glove, hand);
+      return hand;
+    });
+
     // One mesh per material and moving part: the same picture in far fewer draw calls.
     const mounts = [this.stick, this.throttle, this.surround];
     mergeStaticMeshes(this.group, mounts);
-    for (const mount of mounts) mergeStaticMeshes(mount);
+    for (const mount of mounts) mergeStaticMeshes(mount, this.hands);
+    for (const hand of this.hands) mergeStaticMeshes(hand);
     /** @type {Map<THREE.Material, THREE.Material>} */ this.simple = new Map();
   }
+
+  /** Show what only a headset can see: the rest of the cabin and the pilot. @param {boolean} on */
+  showSurround(on) { this.surround.visible = on; for (const hand of this.hands) hand.visible = on; }
 
   /** Simple diffuse materials for standalone headsets; the originals come back after.
    * @param {boolean} on */
