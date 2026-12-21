@@ -1,7 +1,9 @@
 /** Online play: the message format shared by the game server and the browser client.
  * Every message is one JSON text frame with a `t` (type) field. */
 
-/** 2: flight input carries `boost`; snapshots carry each pilot's fusion fuel. */
+/** 2: flight input carries `boost`; snapshots carry each pilot's fusion fuel.
+ * Optional, cosmetic fields need no new version (both sides drop what they don't know):
+ * a VR pilot's input may carry `vr` and `head`, and snapshots echo them as `vr`/`h`. */
 export const PROTOCOL_VERSION = 2;
 /** Simulation steps per second on the server (the same fixed step as the client). */
 export const TICK_RATE = 60;
@@ -49,7 +51,7 @@ export function cleanName(value) {
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
 /** @typedef {{t: 'hello', protocol: number, name: string, room: string | null, mode: 'anarchy' | 'coop', map: string | null, lobby?: true}} HelloMessage */
-/** @typedef {{t: 'input', seq: number, input: import('../contracts.js').FlightInput, look: [number, number], fire: boolean, weapon: string | null, interact: boolean, rtt?: number}} InputMessage */
+/** @typedef {{t: 'input', seq: number, input: import('../contracts.js').FlightInput, look: [number, number], fire: boolean, weapon: string | null, interact: boolean, rtt?: number, vr?: true, head?: number[]}} InputMessage */
 /** @typedef {{t: 'ping', time: number}} PingMessage */
 /** @typedef {{t: 'signal', signal: import('../core/TeamSignals.js').TeamSignal}} SignalMessage */
 /** @typedef {HelloMessage | InputMessage | PingMessage | SignalMessage | {t: 'start', bots?: number, botDifficulty?: 'easy' | 'normal' | 'hard'}} ClientMessage */
@@ -85,7 +87,9 @@ export function parseClientMessage(text) {
     return { ok: true, message: { t: 'input', seq: raw.seq, input, look: [clampLook(look[0]), clampLook(look[1])], fire: raw.fire === true,
       weapon: WEAPONS.has(raw.weapon) ? raw.weapon : null, interact: raw.interact === true,
       // The client's measured round trip, for lag compensation (clamped again by the server).
-      ...(finite(raw.rtt) && raw.rtt >= 0 ? { rtt: Math.min(1000, Math.round(raw.rtt)) } : {}) } };
+      ...(finite(raw.rtt) && raw.rtt >= 0 ? { rtt: Math.min(1000, Math.round(raw.rtt)) } : {}),
+      // A pilot in a VR headset, and (sometimes) where they look inside the cockpit. Cosmetic only.
+      ...(raw.vr === true ? { vr: true } : {}), ...(raw.vr === true && cleanHead(raw.head) ? { head: /** @type {number[]} */ (cleanHead(raw.head)) } : {}) } };
   }
   if (raw.t === 'signal') {
     const signal = cleanSignal(raw);
@@ -93,6 +97,20 @@ export function parseClientMessage(text) {
   }
   if (raw.t === 'ping') return { ok: true, message: { t: 'ping', time: finite(raw.time) ? raw.time : 0 } };
   return { ok: false, error: 'unknown-type' };
+}
+
+/** A head orientation relative to the ship: four finite numbers, normalised and rounded,
+ * or null. Looking is limited to what a seated pilot can do (no turning fully round).
+ * @param {unknown} value @returns {number[] | null} */
+export function cleanHead(value) {
+  if (!Array.isArray(value) || value.length !== 4 || !value.every(finite)) return null;
+  const length = Math.hypot(...value);
+  if (length < 1e-6) return null;
+  const q = value.map(component => component / length);
+  // q and -q are the same turn; keep w positive, then cap the turn at about 150 degrees.
+  if (q[3] < 0) for (let i = 0; i < 4; i++) q[i] = -q[i];
+  if (2 * Math.acos(Math.min(1, q[3])) > 2.62) return null;
+  return q.map(component => Math.round(component * 1000) / 1000 || 0);
 }
 
 /** Rounds a vector for the wire (millimetres are plenty). @param {{x: number, y: number, z: number}} v */

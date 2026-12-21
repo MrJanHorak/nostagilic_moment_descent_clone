@@ -6,9 +6,10 @@
  * respawns, pickups, ammunition). This client only predicts its own flight and
  * draws its own shots straight away; their effect comes back in snapshots. */
 import * as THREE from 'three';
-import { MIN_FIRE_INTERVAL_MS, PROTOCOL_VERSION } from './Protocol.js';
+import { MIN_FIRE_INTERVAL_MS, PROTOCOL_VERSION, SNAPSHOT_EVERY, cleanHead } from './Protocol.js';
 import { InputHistory, ServerClock, SnapshotInterpolator, reconcileShip } from './ClientPrediction.js';
 import { fitEnemyCollider } from '../entities/EnemyFactory.js';
+import { updateVrPilotMarker } from '../xr/VrPilotMarker.js';
 
 /** The network panel looks back this far (snaps, snapshot gaps). */
 export const NET_REPORT_WINDOW_MS = 10000;
@@ -77,6 +78,17 @@ export default class OnlineMatch {
     /** @type {number | null} */ this.lastSnapshotAt = null;
     /** @type {{at: number, gap: number}[]} */ this.snapshotGaps = [];
     this.scratch = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
+    /** Other pilots flying in VR, and where they look (from snapshots). @type {Map<string, {vr: boolean, head: number[] | null}>} */
+    this.vrById = new Map();
+  }
+
+  /** This pilot's VR fields for an input: the flag, and the head pose a few times a second.
+   * @param {number} seq @returns {{vr?: true, head?: number[]}} */
+  vrFields(seq) {
+    const vr = this.game.vr;
+    if (!vr?.presenting) return {};
+    const head = seq % SNAPSHOT_EVERY === 0 && vr.hasHead ? cleanHead(vr.headQuaternion.toArray()) : null;
+    return { vr: true, ...(head ? { head } : {}) };
   }
 
   /** Connect and join; resolves with the welcome once the match is running here.
@@ -172,7 +184,7 @@ export default class OnlineMatch {
     for (const pilot of [...game.gameState.pilots]) {
       if (pilot.local || present.has(pilot.id)) continue;
       game.uiManager?.showMessage?.(`${this.nameOf(pilot.id)} left`, 1800, '#9ce5ed', 70);
-      game.removePilot(pilot.id); this.interpolator.forget(pilot.id); this.aliveById.delete(pilot.id);
+      game.removePilot(pilot.id); this.interpolator.forget(pilot.id); this.aliveById.delete(pilot.id); this.vrById.delete(pilot.id);
     }
     if (game.anarchy) game.anarchy.names = this.names;
   }
@@ -224,7 +236,7 @@ export default class OnlineMatch {
     const entry = this.history.push(grounded ? NO_INPUT : (input ?? NO_INPUT), grounded ? [0, 0] : this.look, grounded ? 0 : dt);
     this.look[0] = 0; this.look[1] = 0;
     this.send({ t: 'input', seq: entry.seq, input: entry.input, look: entry.look, fire: this.fireQueued, weapon: this.game.gameState.localPilot.currentWeapon, interact: this.interactQueued,
-      ...(this.rttMs !== null ? { rtt: Math.round(this.rttMs) } : {}) });
+      ...(this.rttMs !== null ? { rtt: Math.round(this.rttMs) } : {}), ...this.vrFields(entry.seq) });
     this.fireQueued = false; this.interactQueued = false;
   }
 
@@ -233,7 +245,7 @@ export default class OnlineMatch {
     if (!this.id) return;
     const entry = this.history.push(NO_INPUT, [0, 0], 0);
     this.history.acknowledge(entry.seq); // A zero-length step changes nothing to replay.
-    this.send({ t: 'input', seq: entry.seq, input: {}, look: [0, 0], fire: false, weapon: null });
+    this.send({ t: 'input', seq: entry.seq, input: {}, look: [0, 0], fire: false, weapon: null, ...(this.game.vr?.presenting ? { vr: true } : {}) });
   }
 
   /** @param {any} snapshot */
@@ -254,6 +266,8 @@ export default class OnlineMatch {
       this.aliveById.set(state.id, state.alive);
       if (state.id === this.id) { this.applyOwnState(state, snapshot, was); continue; }
       this.interpolator.push(state.id, snapshot.timeMs, state);
+      const head = state.vr ? cleanHead(state.h) : null;
+      this.vrById.set(state.id, { vr: state.vr === 1, head: head ?? this.vrById.get(state.id)?.head ?? null });
       const pilot = gameState.pilot(state.id);
       if (pilot) {
         pilot.health = state.hp; pilot.currentWeapon = state.weapon;
@@ -448,6 +462,7 @@ export default class OnlineMatch {
       pilot.alive = pose.alive;
       pilot.ship.group.visible = pose.alive;
       pilot.ship.group.position.copy(out.position); pilot.ship.group.quaternion.copy(out.quaternion);
+      updateVrPilotMarker(pilot.ship, this.vrById.get(pilot.id) ?? { vr: false });
     }
     if (this.mode !== 'coop') return;
     for (const enemy of this.game.enemyManager?.enemies ?? []) {

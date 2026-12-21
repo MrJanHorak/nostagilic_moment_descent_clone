@@ -8,11 +8,13 @@ export default class CockpitView {
   constructor() {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(75, 1, 0.05, 20);
-    this.interior = new CockpitInterior(); this.cabin = this.interior.group; this.scene.add(this.cabin);
-    this.ambient = new THREE.HemisphereLight(0xa4bdca, 0x24221e, 1.7); this.scene.add(this.ambient);
-    this.keyLight = new THREE.DirectionalLight(0xffe0b9, 2.6); this.keyLight.position.set(-1, 2, 3); this.scene.add(this.keyLight);
-    this.warningLight = new THREE.PointLight(0xff4f29, 0, 4, 2); this.warningLight.position.set(0, -0.15, -1.1); this.scene.add(this.warningLight);
-    this.weaponLight = new THREE.PointLight(0x8adeff, 0, 4, 2); this.weaponLight.position.set(-0.9, -0.3, -1.2); this.scene.add(this.weaponLight);
+    // The cabin and its lights share one mount, so VR can resize them together.
+    this.mount = new THREE.Group(); this.mount.name = 'cockpitMount'; this.scene.add(this.mount);
+    this.interior = new CockpitInterior(); this.cabin = this.interior.group; this.mount.add(this.cabin);
+    this.ambient = new THREE.HemisphereLight(0xa4bdca, 0x24221e, 1.7); this.mount.add(this.ambient);
+    this.keyLight = new THREE.DirectionalLight(0xffe0b9, 2.6); this.keyLight.position.set(-1, 2, 3); this.mount.add(this.keyLight);
+    this.warningLight = new THREE.PointLight(0xff4f29, 0, 4, 2); this.warningLight.position.set(0, -0.15, -1.1); this.mount.add(this.warningLight);
+    this.weaponLight = new THREE.PointLight(0x8adeff, 0, 4, 2); this.weaponLight.position.set(-0.9, -0.3, -1.2); this.mount.add(this.weaponLight);
     const screen = (/** @type {THREE.Group} */ mount, /** @type {number} */ width, /** @type {number} */ height, round = false) => {
       const canvas = document.createElement('canvas'); canvas.width = round ? 512 : 640; canvas.height = round ? 512 : 440;
       const ctx = canvas.getContext('2d'); if (!ctx) throw new Error('Cockpit display canvas unavailable');
@@ -158,9 +160,22 @@ export default class CockpitView {
     ctx.restore();
   }
 
-  /** @param {THREE.WebGLRenderer} renderer @param {number} aspect @param {boolean} instruments */
-  render(renderer, aspect, instruments) {
-    this.camera.aspect = aspect; this.camera.updateProjectionMatrix(); this.cabin.scale.x = Math.min(1, aspect / 1.5);
+  /** Draw the cabin over the world. In VR (`xr` given) the renderer's headset camera
+   * replaces this camera's pose and projection; the cabin is sized in metres around
+   * the seated head, and near/far match the world camera so the headset's depth range
+   * stays the same for both passes.
+   * @param {THREE.WebGLRenderer} renderer @param {number} aspect @param {boolean} instruments
+   * @param {{ scale: number, lift: number, near: number, far: number, fov?: number } | null} [xr] */
+  render(renderer, aspect, instruments, xr = null) {
+    this.camera.aspect = aspect;
+    if (xr) {
+      this.mount.scale.setScalar(xr.scale); this.mount.position.set(0, xr.lift, 0); this.cabin.scale.x = 1;
+      this.camera.near = xr.near; this.camera.far = xr.far; this.camera.fov = xr.fov ?? 75;
+    } else {
+      this.mount.scale.setScalar(1); this.mount.position.set(0, 0, 0); this.cabin.scale.x = Math.min(1, aspect / 1.5);
+      this.camera.near = 0.05; this.camera.far = 20; this.camera.fov = 75;
+    }
+    this.camera.updateProjectionMatrix();
     for (const screen of this.screens) screen.panel.visible = instruments;
     const autoClear = renderer.autoClear;
     try { renderer.autoClear = false; renderer.clearDepth(); renderer.render(this.scene, this.camera); }

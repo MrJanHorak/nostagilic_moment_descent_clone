@@ -162,6 +162,12 @@
     "src/js/core/ProgressBackup.js",
     "src/js/core/ProgressSync.js",
     "src/js/net/Account.js",
-    "src/js/ui/AccountPanel.js"
+    "src/js/ui/AccountPanel.js",
+    "src/js/xr/XrControllers.js",
+    "src/js/xr/PoseSmoother.js",
+    "src/js/xr/VrMode.js",
+    "src/js/xr/VrMenu.js",
+    "src/js/xr/VrComfort.js",
+    "src/js/xr/VrPilotMarker.js"
   ]
 }

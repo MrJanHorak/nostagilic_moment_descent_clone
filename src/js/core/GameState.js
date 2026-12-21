@@ -179,7 +179,8 @@ export default class GameState {
     if (this.uiManager?.hitFlash) this.uiManager.hitFlash({ from, color });
     else this.uiManager?.flash?.('rgba(255, 0, 0, 0.3)');
     if (this.playerHealth === 0) this.gameOver();
-    else if (this.camera) {
+    // No hit shake in VR: moving the view the player did not move makes people sick.
+    else if (this.camera && !this.game?.vr?.active) {
       const viewEffects = this.game?.spaceship?.viewEffects;
       this.activeAnimations.push(shakeCamera(viewEffects ?? this.camera,
         Math.min(1, amount / 20), viewEffects ? { x: 0, y: 0, z: 0 } : this.camera.position));

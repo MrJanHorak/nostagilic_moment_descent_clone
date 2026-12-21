@@ -5,8 +5,10 @@ export const SETTINGS_KEY = 'descended.settings.v1';
 export const DEFAULT_SETTINGS = Object.freeze({
   mouseSensitivity: 1, invertY: false, musicVolume: 0.4, effectsVolume: 0.6, muted: false,
   cameraView: 'cockpit', headlights: true, showHUD: true, difficulty: DEFAULT_DIFFICULTY,
-  hitCues: true, ghost: true,
+  hitCues: true, ghost: true, vrComfort: 'gentle',
 });
+/** VR comfort vignette levels, weakest first. */
+export const VR_COMFORT_LEVELS = /** @type {const} */ (['off', 'gentle', 'strong']);
 
 /** @param {unknown} source @param {number} fallback */
 function volume(source, fallback) {
@@ -33,6 +35,7 @@ function normalize(source, fallback = DEFAULT_SETTINGS) {
     difficulty: 'difficulty' in record && isDifficultyId(record.difficulty) ? record.difficulty : fallback.difficulty,
     hitCues: 'hitCues' in record && typeof record.hitCues === 'boolean' ? record.hitCues : fallback.hitCues,
     ghost: 'ghost' in record && typeof record.ghost === 'boolean' ? record.ghost : fallback.ghost,
+    vrComfort: 'vrComfort' in record && VR_COMFORT_LEVELS.includes(/** @type {any} */ (record.vrComfort)) ? /** @type {any} */ (record.vrComfort) : fallback.vrComfort,
   });
 }
 

@@ -2,6 +2,8 @@
 export default class SimulationStepper {
   constructor() { this.step = 1 / 60; this.maxFrame = 0.1; this.accumulator = 0; }
   reset() { this.accumulator = 0; }
+  /** How far the next step has progressed (0..1), for drawing between steps. */
+  get alpha() { return Math.min(1, this.accumulator / this.step); }
   /** @param {number} delta @param {(step: number) => boolean | void} update */
   advance(delta, update) {
     if (!Number.isFinite(delta) || delta < 0) return;

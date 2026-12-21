@@ -362,7 +362,9 @@ class EnemyManager {
       authored ? { ...enemyType, health: scaleEnemyHealth(mineHealth(enemyType), this.difficulty) } : enemyType,
       position,
       this.playerTransform,
-      { accentLights: this.levelManager?.currentLevel?.rendering?.enemyAccentLights ?? true, scale: authored ? AUTHORED_ROBOT_SCALE : 1 }
+      // A standalone VR headset's low-power profile drops robot accent lights too.
+      { accentLights: (this.levelManager?.currentLevel?.rendering?.enemyAccentLights ?? true) && !this.gameState?.game?.vr?.lowPowerActive,
+        scale: authored ? AUTHORED_ROBOT_SCALE : 1 }
     );
     if (!this.isCurrent(generation, sessionId)) {
       removeEnemyAt([enemy], 0);

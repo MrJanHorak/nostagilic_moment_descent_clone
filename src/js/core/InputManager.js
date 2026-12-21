@@ -30,6 +30,8 @@ class InputManager {
     this.controls = controls ?? new ControlBindings(() => undefined);
     this.gamepad = new GamepadTracker();
     this.analog = neutralFlight();
+    /** VR controllers, written each frame by VrMode while a headset is presenting. */
+    this.xrAnalog = neutralFlight();
     this.gamepadConnected = false;
     this.lastGamepadUse = -Infinity;
     /** @type {import('../contracts.js').InputGameActions | null} */
@@ -294,6 +296,7 @@ class InputManager {
 
   onPointerlockError() {
     if (this.game && this.game.session.phase !== 'playing') return;
+    if (this.game?.vr?.presenting) return; // Nothing to click inside a headset.
     // Controller players fly without mouse capture; do not nag them to click.
     if (performance.now() - this.lastGamepadUse < GAMEPAD_RECENT_MS) return;
     if (performance.now() - (this.lastLockMessage ?? -Infinity) < 500) return;
@@ -304,6 +307,7 @@ class InputManager {
   clearKeys() {
     this.keyStates = {};
     this.analog = neutralFlight();
+    this.xrAnalog = neutralFlight();
   }
 
   // Handle pointer lock change
@@ -322,11 +326,15 @@ class InputManager {
       this.clearKeys();
       console.log('Pointer Lock inactive');
       document.removeEventListener('mousemove', this.onMouseMove, false);
-      if (wasLocked) this.game?.pauseGame();
+      // Entering VR releases the mouse; that is not a reason to pause.
+      if (wasLocked && !this.game?.vr?.presenting) this.game?.pauseGame();
     }
   }
 
   onBlur() {
+    // Some browsers blur the page while a headset presents; the XR session reports
+    // real interruptions (system menu, headset off) and VrMode pauses for those.
+    if (this.game?.vr?.presenting) return;
     this.clearKeys();
     this.game?.pauseGame();
   }
@@ -345,7 +353,7 @@ class InputManager {
     const input = {};
     for (const action of FLIGHT_ACTIONS) {
       const key = this.controls.isHeld(action, this.keyStates);
-      const stick = this.analog[action];
+      const stick = Math.max(this.analog[action], this.xrAnalog[action]);
       input[action] = stick > 0 ? Math.max(key ? 1 : 0, stick) : key;
     }
 
@@ -357,8 +365,8 @@ class InputManager {
   } // Provide feedback when player collides with an obstacle
   activateCollisionFeedback() {
     if (this.gameState.session.phase !== 'playing') return;
-    // Small screen shake for collision
-    if (this.camera && this.game) {
+    // Small screen shake for collision; never in VR, where moving the view makes people sick.
+    if (this.camera && this.game && !this.game.vr?.active) {
       const shakeAnim = shakeCamera(this.game.spaceship.viewEffects, 0.3, { x: 0, y: 0, z: 0 });
       if (this.game && this.game.activeAnimations) {
         this.game.activeAnimations.push(shakeAnim);
