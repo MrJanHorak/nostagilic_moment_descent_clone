@@ -261,7 +261,7 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
   await page.setViewportSize({ width: 960, height: 540 });
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#start-game-btn').click(); await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/2');
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/4');
   /* cockpit is the default view */ await page.clock.fastForward(100);
   await page.keyboard.press('f');
   for (let tick = 0; tick < 15; tick++) await page.clock.fastForward(100);
@@ -299,17 +299,27 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
   await aimAt(page, state => state.fighters.find(enemy => enemy.id === 'hall-fighter')?.position);
   for (let shot = 0; shot < 4; shot++) await page.keyboard.press('f');
   for (let tick = 0; tick < 18; tick++) await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 1/2');
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 1/4');
   await expect(page.locator('#score-display')).toHaveText('100');
   await expect(page.locator('#cockpit-instruments')).toContainText('1 pulse: 75');
-  // Nearby allies now pursue a reported sighting. Defeat the responding scout
-  // before spending time touring the overhead route; it no longer stays idle.
-  // Enter the hall if it was outside the fighter's local report radius.
+  // Nearby allies now pursue a reported sighting. Defeat the responding
+  // maintenance scouts before spending time touring the overhead route; they no
+  // longer stay idle. Enter the hall if it was outside the fighter's local report
+  // radius. The extraction scout waits behind the signal door and stays put.
   await faceForward(page); await fly(page, 2, -28);
-  await advanceUntil(page, async () => (await readFlight(page)).scouts.some(enemy => enemy.phase === 'windup'), { ticks: 120 });
-  await aimAt(page, state => state.scouts[0]?.position); await page.keyboard.press('f'); await page.keyboard.press('f');
-  await advanceUntil(page, async () => !(await readFlight(page)).scouts.length, { ticks: 30 });
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 2/2');
+  let defeated = 1;
+  for (let round = 0; round < 2; round++) {
+    let target = null;
+    for (let tick = 0; tick < 120 && !target; tick++) {
+      target = (await readFlight(page)).scouts.find(enemy => enemy.id !== 'extraction-scout' && enemy.phase === 'windup')?.id ?? null;
+      if (!target) await page.clock.fastForward(100);
+    }
+    if (!target) { if (round === 0) throw new Error('A maintenance scout must respond to the fighter\'s report'); break; }
+    await aimAt(page, state => state.scouts.find(enemy => enemy.id === target)?.position); await page.keyboard.press('f'); await page.keyboard.press('f');
+    await advanceUntil(page, async () => !(await readFlight(page)).scouts.some(enemy => enemy.id === target), { ticks: 30 });
+    defeated++;
+    await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated}/4`);
+  }
   await faceForward(page);
   // Read flight diagnostics only; all movement, fire and interaction use normal keys.
   for (const [axis, target] of [[2, 0], [1, 21], [2, -16]]) await fly(page, axis, target);
@@ -320,10 +330,16 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
   for (const [axis, target] of [[2, -32], [1, 0], [2, -30]]) await fly(page, axis, target);
   await page.keyboard.press('r'); await page.clock.fastForward(100);
   await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · EXIT READY · ABOARD 0/2 · LOGS 0/2');
-  await fly(page, 2, -56);
+  // The extraction scout waits behind the signal door: clear it before the exit.
+  await advanceUntil(page, async () => (await readFlight(page)).scouts.find(enemy => enemy.id === 'extraction-scout')?.phase === 'windup',
+    { ticks: 150, message: 'The extraction scout must engage once the exit is ready' });
+  await aimAt(page, state => state.scouts.find(enemy => enemy.id === 'extraction-scout')?.position); await page.keyboard.press('f'); await page.keyboard.press('f');
+  await advanceUntil(page, async () => !(await readFlight(page)).scouts.some(enemy => enemy.id === 'extraction-scout'), { ticks: 30 });
+  await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated + 1}/4`);
+  await faceForward(page); await fly(page, 2, -56);
   await expect(page.getByRole('heading', { name: 'MISSION COMPLETE', exact: true })).toBeVisible();
   await button(page, 'REPLAY MISSION').press('Enter'); await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/2');
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/4');
   await expect(page.locator('#cockpit-instruments')).toContainText('Shield 100% · Selected pulse · 1 pulse: 80');
   await expect(page.locator('#cockpit-instruments')).toHaveAttribute('data-visited', '1');
   await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 0/1 · ABOARD 0/2 · LOGS 0/2');
