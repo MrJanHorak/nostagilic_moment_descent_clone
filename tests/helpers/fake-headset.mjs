@@ -10,6 +10,11 @@ export function fakeHeadset({ layers = true } = {}) {
   const pad = () => ({ mapping: 'xr-standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 6 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [] });
   const source = (handedness, x) => ({ handedness, targetRayMode: 'tracked-pointer', targetRaySpace: { at: [x, -0.3, -0.3] }, gripSpace: { at: [x, -0.3, -0.3] }, gamepad: pad(), profiles: ['oculus-touch-v3'], hand: null });
 
+  // In a session time runs by frames, 72 to the second: on a slow machine "hold the stick for
+  // five frames" must not become seconds of flight or a menu that repeats.
+  const realNow = performance.now.bind(performance); let clock = null;
+  performance.now = () => clock ?? realNow();
+
   class Session extends EventTarget {
     constructor() {
       super(); this.inputSources = [source('left', -0.2), source('right', 0.2)]; this.visibilityState = 'visible'; this.environmentBlendMode = 'opaque';
@@ -18,8 +23,9 @@ export function fakeHeadset({ layers = true } = {}) {
     updateRenderState(state) { Object.assign(this.renderState, state); }
     async requestReferenceSpace() { return { at: [0, 0, 0] }; }
     requestAnimationFrame(callback) {
-      return window.requestAnimationFrame(time => {
+      return window.requestAnimationFrame(() => {
         if (this.ended) return;
+        clock = (clock ?? realNow()) + 1000 / 72; const time = clock;
         if (!this.announced) { this.announced = true; const event = new Event('inputsourceschange'); event.added = this.inputSources; event.removed = []; this.dispatchEvent(event); }
         this.frames++;
         const { depthNear, depthFar } = this.renderState;

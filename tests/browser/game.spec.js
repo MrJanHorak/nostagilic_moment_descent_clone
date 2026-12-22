@@ -210,8 +210,10 @@ async function waitForSnapshot(page, predicate) {
 
 async function settledPausedSnapshot(page, session) {
   let previous = null, matches = 0, value;
+  const controlled = hasControlledClock(page);
   const keys = ['geometries', 'textures', 'programs', 'objects', 'materials', 'lights', 'sceneGeometries', 'geometryBudget'];
   await expect.poll(async () => {
+    if (controlled) await page.clock.fastForward(100);
     value = await snapshot(page);
     if (!value || value.session !== session || value.phase !== 'paused' || value.sessionFrames < 3) return false;
     if (previous?.frames === value.frames) return false;
@@ -417,14 +419,15 @@ test('development: pause freezes simulation and ten combat restarts return resou
   // Measure the arena itself, as in the original acceptance reports: start in the HUD view,
   // since the default cockpit's separate render pass compiles its own shader programs.
   await page.addInitScript(() => localStorage.setItem('descended.settings.v1', JSON.stringify({ version: 1, cameraView: 'hud' })));
-  await page.goto('http://127.0.0.1:5183/?smoke=1');
+  // The test moves the clock: on a slow machine a robot could otherwise fire before the pause.
+  await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await chooseMission(page);
   const samples = [];
   // Two rendered warm-ups plus ten measured cycles, including combat allocation.
   for (let cycle = 0; cycle < 12; cycle++) {
     const running = await waitForSnapshot(page, value => value.phase === 'playing' && value.enemies === 2);
     await page.keyboard.press('f');
-    await button(page, 'Neutralize drones (test)').press('Enter');
+    await button(page, 'Neutralize drones (test)').press('Enter'); await page.clock.fastForward(100);
     await expect(page.locator('#arena-guide')).toContainText('EXIT READY');
     await page.keyboard.press('Escape');
     await button(page, 'RESTART MISSION').click();
@@ -432,7 +435,7 @@ test('development: pause freezes simulation and ten combat restarts return resou
     await page.keyboard.press('Escape');
     const paused = await waitForSnapshot(page, value => value.phase === 'paused');
     // A second diagnostic refresh must leave simulation time and steps unchanged.
-    await expect.poll(async () => (await snapshot(page))?.frames).toBeGreaterThan(paused.frames);
+    await waitForSnapshot(page, value => value.frames > paused.frames);
     const stable = await settledPausedSnapshot(page, restarted.session);
     expect(stable.timeMs).toBe(paused.timeMs);
     expect(stable.steps).toBe(paused.steps);
@@ -467,6 +470,7 @@ test('development: pause freezes simulation and ten combat restarts return resou
 });
 
 test('production: settings persist, reset, remain isolated while paused, and fit a small viewport', async ({ page }, testInfo) => {
+  test.setTimeout(timeLimit(180000)); // Many full-page screens in real time.
   await page.goto('http://127.0.0.1:5184/');
   await button(page, 'SETTINGS').click();
   const dialog = page.getByRole('dialog', { name: 'GAME SETTINGS' });
