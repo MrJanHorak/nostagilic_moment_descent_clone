@@ -50,7 +50,7 @@ gcloud compute instances create descended-server \
   --boot-disk-size=30GB --boot-disk-type=pd-standard \
   --tags=descended \
   --metadata-from-file=startup-script=deploy/gcp/startup.sh \
-  --metadata=allow-origins=https://aishootergame.netlify.app
+  --metadata=allow-origins=https://kestrel-salvage.netlify.app
 
 # 4. Keep the external IP from changing on restarts by promoting the VM's
 #    current address to a static one. Google says the free tier does not charge
@@ -115,10 +115,10 @@ The host-controlled online waiting room needs both the updated website and the u
 
 - **Logs:** `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo journalctl -u descended -n 100 --no-pager'`
 - **Status:** `https://<ip-with-dashes>.sslip.io/health` shows the open rooms and connected players.
-- **Also allow local testing:** add more sites to `allow-origins`, separated by commas, for example `https://aishootergame.netlify.app,http://localhost:5173`. Then update the metadata and rerun the startup script:
+- **Also allow local testing:** add more sites to `allow-origins`, separated by commas, for example `https://kestrel-salvage.netlify.app,http://localhost:5173`. Then update the metadata and rerun the startup script:
   ```bash
   gcloud compute instances add-metadata descended-server --zone=us-east1-b \
-    --metadata=allow-origins=https://aishootergame.netlify.app,http://localhost:5173
+    --metadata=allow-origins=https://kestrel-salvage.netlify.app,http://localhost:5173
   ```
 - **Leaderboards and shared levels:** the server keeps them in `/var/lib/descended` (`scores.json`, `levels/` and accounts), which survives updates and restarts.
 - **Backups:** the startup script installs a daily backup (04:17 UTC) to `/var/backups/descended/descended-YYYY-MM-DD.tgz` and keeps 14 days. Check it with `sudo systemctl list-timers descended-backup` and `sudo ls -l /var/backups/descended`, or run one now with `sudo systemctl start descended-backup`. That copy lives on the same disk, so also pull one off the VM now and then: `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo tar czf - /var/lib/descended' > descended-data.tgz`.

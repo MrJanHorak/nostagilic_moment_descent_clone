@@ -14,7 +14,7 @@ set -euo pipefail
 meta() { curl -sf -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/$1" || true; }
 REPO=$(meta instance/attributes/repo); REPO=${REPO:-https://github.com/MrJanHorak/nostagilic_moment_descent_clone.git}
 BRANCH=$(meta instance/attributes/branch); BRANCH=${BRANCH:-main}
-ORIGINS=$(meta instance/attributes/allow-origins); ORIGINS=${ORIGINS:-https://aishootergame.netlify.app}
+ORIGINS=$(meta instance/attributes/allow-origins); ORIGINS=${ORIGINS:-https://kestrel-salvage.netlify.app}
 # Pilot accounts (email sign-in): the web API key from Identity Platform / Firebase.
 # The project defaults to this VM's own Google Cloud project.
 AUTH_KEY=$(meta instance/attributes/firebase-web-api-key)
