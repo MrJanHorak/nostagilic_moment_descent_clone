@@ -67,6 +67,9 @@ export default class VrComfort {
 
   reset() { this.amount = 0; this.hit = 0; this.lastHealth = Infinity; this.hasLast = false; this.apply(); }
 
+  /** The view was turned in one step, which is not motion: do not count it. */
+  jump() { this.hasLast = false; }
+
   /** @param {number} delta real seconds since the last frame
    * @param {{ quaternion: THREE.Quaternion, health: number, level: 'off' | 'gentle' | 'strong', flying: boolean, flashes: boolean }} state */
   update(delta, { quaternion, health, level, flying, flashes }) {

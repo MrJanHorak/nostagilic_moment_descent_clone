@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { aimAt, faceForward, readFlight } from '../helpers/browser-aim.mjs';
 
@@ -44,7 +44,7 @@ async function defeat(page, id) {
 }
 
 test('development: mobile fighter drill warns, damages, pauses, clears, flies the loop and replays with native input', async ({ page }, info) => {
-  test.setTimeout(180000);
+  test.setTimeout(timeLimit(180000));
   await page.setViewportSize({ width: 960, height: 540 }); await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await page.locator('.mission-library summary').click();
   await button(page, 'Fighter Proving Ground').press('Enter'); await page.clock.fastForward(100);

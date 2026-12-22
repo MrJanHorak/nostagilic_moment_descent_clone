@@ -6,6 +6,8 @@
  * between its last two step poses instead (one step of visual delay), then puts the
  * simulated poses back before anything else reads them.
  *
+ * Turns made between steps (mouse look, a VR snap turn) are drawn at once, on top of the blend.
+ *
  * Presentation only: `restore()` always returns the exact simulated transforms, so
  * recorded runs, collision and the server never see a blended pose. */
 export default class PoseSmoother {
@@ -16,11 +18,12 @@ export default class PoseSmoother {
     this.targets = typeof targets === 'function' ? targets : () => [targets];
     /** A jump longer than this between steps (respawn, restart, a reused shot) is drawn as a cut. */
     this.snapDistance = snapDistance;
-    /** @type {Map<Object3D, { position: Vector3, quaternion: Quaternion, seen: number }>} */
+    /** @type {Map<Object3D, { position: Vector3, quaternion: Quaternion, stepped: Quaternion, seen: number }>} */
     this.previous = new Map();
     /** @type {{ object: Object3D, position: Vector3, quaternion: Quaternion }[]} */
     this.applied = [];
     this.step = 0;
+    /** Whether `afterStep` is being called. */ this.stepsEnd = false;
   }
 
   /** Forget every earlier step (new session, entering VR). */
@@ -32,11 +35,17 @@ export default class PoseSmoother {
     for (const object of this.targets()) {
       if (!object) continue;
       const entry = this.previous.get(object);
-      if (entry) { entry.position.copy(object.position); entry.quaternion.copy(object.quaternion); entry.seen = this.step; }
-      else this.previous.set(object, { position: object.position.clone(), quaternion: object.quaternion.clone(), seen: this.step });
+      if (entry) { entry.position.copy(object.position); entry.quaternion.copy(object.quaternion); entry.stepped.copy(object.quaternion); entry.seen = this.step; }
+      else this.previous.set(object, { position: object.position.clone(), quaternion: object.quaternion.clone(), stepped: object.quaternion.clone(), seen: this.step });
     }
     // Objects that stopped moving (destroyed robots, finished shots) are dropped.
     for (const [object, entry] of this.previous) if (entry.seen < this.step - 1) this.previous.delete(object);
+  }
+
+  /** Call right after each simulation step: how it left things turned. */
+  afterStep() {
+    this.stepsEnd = true;
+    for (const object of this.targets()) if (object) this.previous.get(object)?.stepped.copy(object.quaternion);
   }
 
   /** Pose every tracked object `alpha` (0..1) of the way from its previous step to the latest.
@@ -54,7 +63,11 @@ export default class PoseSmoother {
       // Blend toward the saved copies: slerpQuaternions copies its first argument into
       // the target before reading the second, so the target must not be an argument.
       object.position.lerpVectors(from.position, simulated.position, t);
-      object.quaternion.slerpQuaternions(from.quaternion, simulated.quaternion, t);
+      if (!this.stepsEnd || from.stepped.equals(simulated.quaternion)) object.quaternion.slerpQuaternions(from.quaternion, simulated.quaternion, t);
+      else {
+        const turned = from.stepped.clone().invert().multiply(simulated.quaternion);
+        object.quaternion.slerpQuaternions(from.quaternion, from.stepped, t).multiply(turned);
+      }
     }
   }
 

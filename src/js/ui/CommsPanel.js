@@ -25,6 +25,9 @@ export default class CommsPanel {
     return root;
   }
 
+  /** Keep clear of whatever is above the panel. @param {number} top px from the top of the window */
+  place(top) { const value = `${Math.round(top)}px`; if (this.root && this.root.style.top !== value) this.root.style.top = value; }
+
   /** @param {string} label @param {string} text @param {'radio' | 'log'} [tone] */
   push(label, text, tone = 'radio') {
     this.queue.push({ label, text, tone });

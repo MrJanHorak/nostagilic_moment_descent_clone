@@ -36,14 +36,17 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 
 | When | Choices |
 | --- | --- |
-| Paused | Resume · Restart mission · Select mission · Hangar · Comfort · Leave VR |
-| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Leave VR |
-| Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Leave VR |
-| Comfort page | Vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) |
-| Select mission page | Every campaign, team (flown solo) and practice mission with its briefing, medal and best time, and the difficulty |
+| Paused | Resume · Restart mission · Select mission · Hangar · Level builder · Comfort · Leave VR |
+| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Level builder · Leave VR |
+| Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Level builder · Leave VR |
+| Comfort page | Vignette (Off / Gentle / Strong) · Turning (Smooth / Snap 30°) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) |
+| Select mission page | Every campaign, team (flown solo) and practice mission with its briefing, medal and best time; the daily challenge; My levels; and the difficulty |
+| My levels page (from Select mission) | Campaigns you made, each at its next mission, and every level saved in this browser |
 | Hangar pages | Ships (buy, choose), Workshop (buy and fit parts on the ship you fly), Upgrades. Buying takes two presses. Changes count from the next mission or restart |
 
-The full desktop debrief and leaderboard result are still on the desktop screen after you leave VR. So are paint, ship names and selling in the hangar, user-made levels, the daily challenge and the mission log.
+For 1.2 seconds after a mission ends the menu takes no choice, so a trigger still held from the fight can't start the next mission. **Level builder** asks for a second press, then leaves VR and opens the designer page: a browser ends the VR session when the page changes, so press **Build in VR** there.
+
+The full desktop debrief and leaderboard result are still on the desktop screen after you leave VR. So are paint, ship names and selling in the hangar, sharing levels online and the mission log.
 
 ## World size
 
@@ -52,15 +55,16 @@ The Comfort page changes how big the mine feels; the cabin, the ship's speed and
 ## Comfort
 
 - **Vignette:** while the ship turns faster than about 0.5 rad/s, a soft dark ring closes in from the edge of view, and it opens again when the turn stops. *Gentle* by default; change it on the VR menu's Comfort page (saved with the other settings as `vrComfort`).
+- **Turning:** *Smooth* by default. *Snap 30°* turns the ship at once for each sideways push of the right stick (held over, every 0.45 s), so nothing sweeps past; pitch stays smooth and the vignette stays open. Saved as `vrTurn`. For the game it is the same as mouse look, so recorded runs and online play work with it.
 - **Roll:** rolling was what felt worst on the first flight. It now runs at 35% speed in VR unless changed on the Comfort page (saved as `vrRoll`), and it counts 2.5 times as much toward the vignette. *Off* makes the right grip do nothing; the ship can still end up tilted from combined turning and pitching. The desktop is unchanged.
 - **Auto-level:** after 1.5 seconds without touching any stick, trigger, grip or button, the ship rolls slowly upright (at most 20° a second). It rolls about the nose, so the aim doesn't move, and any touch stops it. *Upright* means the world's up, also in tilted rooms; with the nose within about 24° of straight up or down it does nothing. Turn it off on the Comfort page (saved as `vrAutoLevel`).
 - **Hit cue:** the same ring pulses red when the ship is hit. It's dimmer and doesn't flash with *Visual hit cues* off in Settings.
 - **No shake:** hit and bump shake are off in VR, and the headset pose overrides the reactor's camera tremor.
-- **No judder:** the ship, robots, shots and offline wingmates are drawn between simulation steps.
+- **No judder:** the ship, robots, shots, offline wingmates, explosions, shield flashes and health bars are drawn between simulation steps. The desktop game now does the same, for monitors faster than 60 Hz; mouse look is still shown at once.
 
 ## Level building in VR
 
-Open a mine in the level designer (`/editor.html`) in the headset's browser, or on a PC with a headset connected, and press **Build in VR** (shown only where VR is available). You start at the player start, in the mine at full size, with real robot models.
+Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open the level designer (`/editor.html`), in the headset's browser or on a PC with a headset connected. Open a mine, then press the large **Build in VR** button under the 3D view. Both buttons are shown only where VR is available. You start at the player start, in the mine at full size, with real robot models.
 
 | Control | Action |
 | --- | --- |
@@ -71,7 +75,9 @@ Open a mine in the level designer (`/editor.html`) in the headset's browser, or 
 | Right stick ↑ ↓ while carrying | Push away, pull closer |
 | A | On an item: delete it, or change it. Elsewhere: add something where the ray ends |
 | B · X | Undo · redo (B while carrying: put it back) |
-| Y | Menu: undo, redo, save to My Levels, world size, leave VR |
+| Y | Menu: undo, redo, save to My Levels, save and fly it, world size, leave VR |
+
+**Save and fly it** saves the mine and opens the main menu, which ends the VR session; the VR button there then reads *Fly “your mine” in VR* and starts it. The mine must be free of problems first.
 
 Items can be carried into another room. They keep to the half-unit grid and stop at the walls; one that does not fit turns red and goes back when you let go. Robots, pickups, relays, reactors, data logs, miners, the player start and the exit can be moved. Rooms, walls, doors, robot generators and texts are still edited on the page.
 
@@ -81,7 +87,7 @@ Every change is an ordinary designer edit (`EditorDocument`), with the same rule
 
 ## Testing without a headset
 
-`tests/helpers/fake-headset.mjs` is a stand-in headset with two controllers, drawn through a projection layer as on the Quest. `tests/browser/vr-session.spec.js` uses it on the production build: main menu to a flown mission, and building in the designer. Test VR changes there too: the first version of the VR menus worked in development but went black in production, because the minifier broke one line. `npm run build` now also runs `scripts/check-bundle.mjs`, which fails on names that nothing defines.
+`tests/helpers/fake-headset.mjs` is a stand-in headset with two controllers, drawn through a projection layer as on the Quest. `tests/browser/vr-session.spec.js` uses it on the production build: main menu to a flown mission, the menus after a lost ship and a finished mission, and building in the designer. `window.headset.yaw` and `pitch` turn the head. Test VR changes there too: the first version of the VR menus worked in development but went black in production, because the minifier broke one line. `npm run build` now also runs `scripts/check-bundle.mjs`, which fails on names that nothing defines.
 
 ## Mixed online rooms
 
@@ -144,8 +150,7 @@ In flight, a small panel under the line of sight shows the objective line and th
 
 - **Next headset check:** open the game with `?vrstats` on the Quest and note the frame rate and script time, in Signal Breach and in a bigger mine. The pilot named rolling as the worst part of the first flight; compare short flights with roll on *Slow* and *Off*, and the *Strong* vignette. Stop as soon as it feels bad. Then check world size, reticle depth and text readability.
 - **Vignette strength and turn thresholds are untuned.** Check them in a headset alongside world scale.
-- The mission log, daily challenge, user-made levels, paint shop and online lobby are desktop only.
+- The mission log, paint shop and online lobby are desktop only.
 - Online play in VR is covered by automated tests only. First headset check online: one VR and one desktop pilot in a room, confirming that the helmet follows the head and nobody feels lag that the desktop pilot doesn't.
-- No snap turn yet.
 - If the low-power profile isn't enough on a Quest: with high script time, look at the 60 Hz simulation and hidden HUD work; otherwise lower `?vrscale`, then bake the mine lights into the vertex colours.
-- Explosions, pickups and effects still animate at 60 Hz (they move little, so judder is less visible).
+- Pickups, doors and robots' moving parts still animate at 60 Hz (they move little, so judder is less visible).

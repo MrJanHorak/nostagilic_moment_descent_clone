@@ -69,8 +69,9 @@ export function presentFighterAttack(enemy, now) {
     const part = enemy.mesh.getObjectByName(name);
     if (!(part instanceof Mesh)) continue;
     for (const material of Array.isArray(part.material) ? part.material : [part.material]) if (material instanceof MeshStandardMaterial) {
-      material.emissive.setHex(flash ? 0xfff2ca : charging ? 0xffb244 : recovering ? 0x286d89 : enemy.type.color);
-      material.emissiveIntensity = flash ? 2 : charging ? 0.9 + charge * 0.9 : recovering ? 0.35 : 0.8;
+      material.userData.baseEmissive ??= material.emissive.getHex(); material.userData.baseIntensity ??= material.emissiveIntensity;
+      material.emissive.setHex(flash ? 0xfff2ca : charging ? 0xffb244 : recovering ? 0x286d89 : material.userData.baseEmissive);
+      material.emissiveIntensity = flash ? 2 : charging ? 0.9 + charge * 0.9 : recovering ? 0.35 : material.userData.baseIntensity;
     }
   }
 }

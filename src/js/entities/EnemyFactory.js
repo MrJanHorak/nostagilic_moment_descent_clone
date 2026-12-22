@@ -4,6 +4,7 @@ import FighterMeshBuilder from './meshBuilders/FighterMeshBuilder.js';
 import BomberMeshBuilder from './meshBuilders/BomberMeshBuilder.js';
 import DestroyerMeshBuilder from './meshBuilders/DestroyerMeshBuilder.js';
 import BossMeshBuilder from './meshBuilders/BossMeshBuilder.js';
+import addRobotDetail from './meshBuilders/RobotDetail.js';
 import disposeObject from '../utils/disposeObject.js';
 
 /** Mine robots read better slightly smaller than the original tunnel models, next to miners and doorways. */
@@ -67,6 +68,8 @@ class EnemyFactory {
       // Use appropriate mesh builder
       const meshBuilder = this.meshBuilders[enemyType.name];
       meshBuilder.buildMesh(body, enemyType);
+      // Only where someone can see it: the game server and run checks draw nothing.
+      if (typeof document !== 'undefined') addRobotDetail(body, enemyType);
 
       // Emissive engine/eye meshes remain visible. Finite arenas add no actor
       // lights, so encountering/killing a robot cannot change shader variants.
@@ -114,14 +117,15 @@ class EnemyFactory {
       // Update the enemy collider
       fitEnemyCollider(enemy);
 
-      // Add emissive glow to make enemies more visible
+      // A low glow keeps robots readable in dark rooms without washing out their shape;
+      // parts with their own light (eyes, engines, guns) keep it.
       body.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           const materials = Array.isArray(child.material) ? child.material : [child.material];
           for (const material of materials) {
             if (material instanceof THREE.MeshStandardMaterial) {
-              material.emissive.set(enemyType.color);
-              material.emissiveIntensity = 0.8;
+              if (!material.emissive.getHex()) { material.emissive.set(enemyType.color); material.emissiveIntensity = material.transparent ? 0.8 : 0.12; }
+              else if (!material.transparent && !child.name.includes('eye')) material.emissiveIntensity = Math.min(material.emissiveIntensity, 0.35);
             }
           }
         }

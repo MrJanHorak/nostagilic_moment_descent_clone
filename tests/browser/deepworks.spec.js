@@ -2,7 +2,7 @@ import { test as base, expect } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import EditorDocument from '../../src/js/editor/EditorDocument.js';
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
@@ -39,7 +39,7 @@ test('production: Deepworks vault cockpit repaints after viewport changes', asyn
 });
 
 test('production: editor reactor integrity, destruction-triggered countdown, pause, restart and escape', async ({ page }, info) => {
-  test.setTimeout(180000); await page.setViewportSize({ width: 1280, height: 800 });
+  test.setTimeout(timeLimit(180000)); await page.setViewportSize({ width: 1280, height: 800 });
   const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
   const model = new EditorDocument(); model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', 'room-1', [4, 0, 0], false);
   await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
@@ -103,7 +103,7 @@ async function fly(page, axis, target) {
 }
 
 test('development: Deepworks portal visibility, loop route, native reactor destruction and timed return', async ({ page }, info) => {
-  test.setTimeout(600000); await page.setViewportSize({ width: 1280, height: 800 }); await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
+  test.setTimeout(timeLimit(600000)); await page.setViewportSize({ width: 1280, height: 800 }); await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await button(page, 'Asterion Deepworks').press('Enter'); await page.clock.fastForward(100);
   /* cockpit is the default view */ await page.clock.fastForward(100);
   const snapshot = () => page.locator('#runtime-diagnostics').getAttribute('data-snapshot').then(JSON.parse);

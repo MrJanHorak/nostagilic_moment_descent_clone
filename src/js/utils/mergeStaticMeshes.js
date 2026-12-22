@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** One geometry with only position, normal and uv, in the space of `toRoot`.
- * @param {THREE.BufferGeometry} source @param {THREE.Matrix4} matrix @param {THREE.Color | null} [color] */
-function bake(source, matrix, color = null) {
+ * @param {THREE.BufferGeometry} source @param {THREE.Matrix4} matrix @param {THREE.Color | null} [color] @param {boolean} [keepColor] the vertices carry their own colors */
+function bake(source, matrix, color = null, keepColor = false) {
   const geometry = source.index ? source.toNonIndexed() : source.clone();
-  for (const name of Object.keys(geometry.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geometry.deleteAttribute(name);
+  for (const name of Object.keys(geometry.attributes)) if (!['position', 'normal', 'uv', ...(keepColor ? ['color'] : [])].includes(name)) geometry.deleteAttribute(name);
   const count = geometry.getAttribute('position').count;
   if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
   if (!geometry.getAttribute('uv')) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
@@ -27,10 +27,10 @@ export function mergedGeometry(root, meshes, colorOf = null) {
   const inverse = root.matrixWorld.clone().invert(), instance = new THREE.Matrix4();
   /** @type {THREE.BufferGeometry[]} */ const parts = [];
   for (const mesh of meshes) {
-    const local = inverse.clone().multiply(mesh.matrixWorld), color = colorOf?.(mesh) ?? null;
+    const local = inverse.clone().multiply(mesh.matrixWorld), color = colorOf?.(mesh) ?? null, own = !color && !Array.isArray(mesh.material) && mesh.material.vertexColors;
     if (mesh instanceof THREE.InstancedMesh) for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, instance); parts.push(bake(mesh.geometry, local.clone().multiply(instance), color));
-    } else parts.push(bake(mesh.geometry, local, color));
+      mesh.getMatrixAt(i, instance); parts.push(bake(mesh.geometry, local.clone().multiply(instance), color, own));
+    } else parts.push(bake(mesh.geometry, local, color, own));
   }
   const merged = mergeGeometries(parts, false);
   for (const part of parts) part.dispose();

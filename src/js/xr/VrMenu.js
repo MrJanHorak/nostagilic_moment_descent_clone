@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { wrapText } from './wrapText.js';
-import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserSettings.js';
+import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_TURNS, VR_WORLD_SIZES } from '../core/UserSettings.js';
 
 /** The in-headset menu for pause, mission end and failure. HTML menus cannot be seen
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty'
- *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}`} VrMenuAction */
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder' | 'turn' | 'daily'
+ *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}` | `own:${string}`} VrMenuAction */
 /** `value` is drawn at the right; `detail` explains the item while it is in focus.
  * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */
@@ -33,6 +33,11 @@ export function nextRoll(speed) {
   return VR_ROLL_SPEEDS[(VR_ROLL_SPEEDS.indexOf(speed) + 1) % VR_ROLL_SPEEDS.length];
 }
 
+const TURN_LABEL = /** @type {const} */ ({ smooth: 'Smooth', snap: 'Snap 30°' });
+
+/** The other way of turning. @param {'smooth' | 'snap'} turn */
+export function nextTurn(turn) { return VR_TURNS[(VR_TURNS.indexOf(turn) + 1) % VR_TURNS.length]; }
+
 /** @param {number} ms */
 function clock(ms) {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -40,11 +45,12 @@ function clock(ms) {
 }
 
 /** The comfort page: each choice steps through its settings.
- * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
+ * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrTurn?: 'smooth' | 'snap', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
  * @returns {VrMenuContent} */
-export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrAutoLevel = true, vrWorldSize = 'large' }) {
+export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrTurn = 'smooth', vrAutoLevel = true, vrWorldSize = 'large' }) {
   return { title: 'COMFORT', color: '#46d8ee', lines: [], items: [
     { label: 'Vignette', value: COMFORT_LABEL[vrComfort], action: 'comfort', detail: 'Darkens the edge of view while the ship turns or rolls.' },
+    { label: 'Turning', value: TURN_LABEL[vrTurn], action: 'turn', detail: 'Snap turns left and right in quick steps, so the mine never sweeps past. Up and down stay smooth.' },
     { label: 'Roll', value: ROLL_LABEL[vrRoll], action: 'roll', detail: 'How fast the ship rolls. Off: the right grip does nothing.' },
     { label: 'Auto-level', value: vrAutoLevel ? 'On' : 'Off', action: 'level', detail: 'Rolls the ship slowly upright when you let go of the controls.' },
     { label: 'World size', value: WORLD_LABEL[vrWorldSize], action: 'world', detail: 'How big the mine feels around you.' },
@@ -54,13 +60,14 @@ export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrAuto
 /** The first screen for a session phase, or null while flying.
  * Online, the server runs the match: there is no restart, next mission, mission select
  * or hangar, and the match keeps going while this pilot is paused.
- * @param {{ phase: string, objective?: string, hasNext?: boolean, online?: string | null,
+ * @param {{ phase: string, objective?: string, hasNext?: boolean, leaving?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
+export function vrMenuContent({ phase, objective = '', hasNext = false, leaving = false, online = null, rating = null, debrief = null, failure = null }) {
   /** @type {VrMenuItem} */ const comfort = { label: 'Comfort', action: 'page:comfort' };
   /** @type {VrMenuItem} */ const leave = { label: 'Leave VR', action: 'leave' };
-  /** @type {VrMenuItem[]} */ const base = [{ label: 'Select mission', action: 'page:missions' }, { label: 'Hangar', action: 'page:hangar' }];
+  /** @type {VrMenuItem[]} */ const base = [{ label: 'Select mission', action: 'page:missions' }, { label: 'Hangar', action: 'page:hangar' },
+    { label: leaving ? 'Press again to leave' : 'Level builder', action: 'builder', detail: 'Leaves this mission and opens the level designer page. Press the big Build in VR button there.' }];
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],

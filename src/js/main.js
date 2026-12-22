@@ -615,14 +615,22 @@ export default class Game {
   /** Show a user campaign mission's briefing; launching starts it from My Levels.
    * @param {string} key @param {number} index */
   playUserCampaign(key, index) {
-    const { levels, campaigns } = this.uiManager.userLibraries();
-    levels.sync(); campaigns.sync();
-    const campaign = campaigns.get(key), mission = campaign?.missions[index], entry = mission ? levels.get(mission.levelKey) : null;
-    if (!campaign || !mission || !entry) { this.uiManager.showMessage?.('That campaign mission is no longer available.', 2500, '#ffce77'); return false; }
+    const found = this.userCampaignMission(key, index);
+    if (!found) { this.uiManager.showMessage?.('That campaign mission is no longer available.', 2500, '#ffce77'); return false; }
+    const { campaign, mission, entry } = found;
     this.uiManager.hideLevelSelect();
     this.uiManager.showCampaignBriefing({ campaignName: campaign.name, index, total: campaign.missions.length, levelName: entry.document.name, briefing: mission.briefing },
       () => this.startLevelDocument(entry.document, { key, missionId: mission.id }), () => this.showUserLevels());
     return true;
+  }
+
+  /** A user campaign's mission and its level as saved now, or null if either is gone.
+   * @param {string} key @param {number} index */
+  userCampaignMission(key, index) {
+    const { levels, campaigns } = this.uiManager.userLibraries();
+    levels.sync(); campaigns.sync();
+    const campaign = campaigns.get(key), mission = campaign?.missions[index], entry = mission ? levels.get(mission.levelKey) : null;
+    return campaign && mission && entry ? { campaign, mission, entry } : null;
   }
 
   /** Index of the mission after the current one in its campaign's present order. */
@@ -1287,6 +1295,7 @@ export default class Game {
     this.stepper.advance(delta, (step) => {
       this.vr?.smoother.beforeStep();
       this.updateSimulation(step);
+      this.vr?.smoother.afterStep();
       return this.session.phase === 'playing' && this.session.id === generation;
     });
   }
@@ -1317,8 +1326,10 @@ export default class Game {
       if (this.session.phase !== 'error') this.renderer?.render(this.scene, this.camera);
       this.vr?.afterWorldRender();
       const vrCabin = this.vr?.cockpitLayout() ?? null;
-      if (this.cockpit && (vrCabin || this.settings.values.cameraView === 'cockpit') && ['playing', 'paused'].includes(this.session.phase)) {
-        this.cockpit.update(this.gameState, this.spaceship, this.exploration, this.enemyManager.enemies,
+      const flying = ['playing', 'paused'].includes(this.session.phase);
+      // In a headset the cabin also carries the menus, so it stays through mission end and failure.
+      if (this.cockpit && (vrCabin || flying && this.settings.values.cameraView === 'cockpit')) {
+        if (flying) this.cockpit.update(this.gameState, this.spaceship, this.exploration, this.enemyManager.enemies,
           this.levelManager.interaction?.closedConnections ?? new Set(), this.session.timeMs, this.settings.values.headlights);
         this.cockpit.render(this.renderer, this.camera.aspect, vrCabin ? true : this.settings.values.showHUD, vrCabin);
       }

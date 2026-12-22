@@ -40,6 +40,73 @@ test.describe('VR session on a standalone headset', () => {
     expect(errors).toEqual([]);
   });
 
+  test('production: finishing a mission or losing the ship shows its menu in the headset', async ({ page }) => {
+    const errors = watch(page);
+    // The built game has no handle to itself: catch it when it stores its level manager.
+    await page.addInitScript(() => Object.defineProperty(Object.prototype, 'levelManager', { configurable: true, set(value) {
+      Object.defineProperty(this, 'levelManager', { value, writable: true, configurable: true, enumerable: true });
+      (window.owners ??= []).push(this);
+    } }));
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/');
+    await expect(page.locator('#build-in-vr')).toHaveAttribute('href', '/editor.html');
+    await expect(page.locator('#build-in-vr')).toBeVisible();
+    await page.locator('#enter-vr').click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    await page.evaluate(() => { window.game = window.owners.find(owner => owner.vr); });
+    await expect(page.locator('#build-in-vr')).toBeHidden();
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
+    expect(await page.evaluate(() => window.game.session.phase)).toBe('playing');
+    /** The menu's own pixels: the view with it, against the view without it. */
+    const menuDrawn = () => page.evaluate(async () => {
+      const { mesh } = window.game.vr.menu, before = window.headset.pixels();
+      if (!mesh.visible) return 0;
+      const { layers } = mesh, mask = layers.mask; layers.mask = 0; await window.headset.frames(3);
+      const after = window.headset.pixels(); layers.mask = mask; await window.headset.frames(3);
+      let changed = 0; for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1]) + Math.abs(before[i + 2] - after[i + 2]) > 24) changed++;
+      return changed / (before.length / 4);
+    });
+    for (const [phase, end] of [['dead', () => window.game.die()], ['completed', () => { window.game.mission.completed = true; window.game.completeSession(); }]]) {
+      await page.evaluate(end); await frames(page, 5);
+      expect(await page.evaluate(() => window.game.session.phase)).toBe(phase);
+      expect(await menuDrawn(), `${phase}: the menu can be seen`).toBeGreaterThan(0.02);
+      const attempt = await page.evaluate(() => window.game.session.id);
+      // A trigger still held from the fight chooses nothing at first.
+      await page.evaluate(index => { window.game.vr.menuOpensAt = performance.now() + 60_000; return window.headset.tap('right', index); }, TRIGGER);
+      expect(await page.evaluate(() => window.game.session.phase)).toBe(phase);
+      await page.evaluate(index => { window.game.vr.menuOpensAt = 0; return window.headset.tap('right', index); }, TRIGGER);
+      await page.waitForFunction(id => window.game.session.phase === 'playing' && window.game.session.id !== id, attempt);
+      await frames(page, 5);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('build a mine in VR, save it, and fly it from the main menu', async ({ page }) => {
+    const errors = watch(page);
+    await page.addInitScript(() => Object.defineProperty(Object.prototype, 'levelManager', { configurable: true, set(value) {
+      Object.defineProperty(this, 'levelManager', { value, writable: true, configurable: true, enumerable: true });
+      (window.owners ??= []).push(this);
+    } }));
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html');
+    await page.getByRole('button', { name: 'Build in VR', exact: true }).click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    await page.evaluate(index => window.headset.tap('left', index), UPPER);
+    for (let step = 0; step < 4; step++) { // Down to "Save and fly it".
+      await page.evaluate(() => { window.headset.hand('left').axes[3] = 1; }); await frames(page);
+      await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; }); await frames(page);
+    }
+    await page.evaluate(index => { const pad = window.headset.hand('right').buttons[index]; pad.pressed = true; pad.value = 1; }, TRIGGER);
+    await page.waitForURL(/\/\?mine=/);
+    await expect(page.locator('#enter-vr')).toHaveText('Fly “Untitled mine” in VR');
+    await page.locator('#enter-vr').click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    const state = () => page.evaluate(() => { const game = window.owners.find(owner => owner.vr); return [game.session.phase, game.levelManager.currentLevel.name]; });
+    expect(await state()).toEqual(['paused', 'Untitled mine']);
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
+    expect(await state()).toEqual(['playing', 'Untitled mine']);
+    expect(await lit(page), 'the mine is drawn').toBeGreaterThan(0.2);
+    expect(errors).toEqual([]);
+  });
+
   test('designer: build in VR, add an item, undo, and leave with the page intact', async ({ page }, info) => {
     const errors = watch(page);
     await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html');

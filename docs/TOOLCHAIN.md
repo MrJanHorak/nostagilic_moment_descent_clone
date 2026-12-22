@@ -37,7 +37,7 @@ The October 22 salvage/weapon pass passed 83 runtime modules plus two lint tooli
 
 ## Browser checks and hardware profiling
 
-`playwright.config.js` declares `production`, `prototypes`, `deep-relay` and `encounters` projects. The encounters group owns Crossfire Relay's two approaches and the mobile-fighter drill; the production group collects cases outside the explicitly matched flight/encounter groups. Each case belongs to one project. Test discovery grows with files; old nine-case counts are historical. After building, a focused run can use `npx playwright test tests/browser/fighter-movement.spec.js --project=encounters`.
+`playwright.config.js` declares `production`, `campaign`, `combat`, `prototypes`, `deep-relay` and `encounters` projects; CI runs each in its own job and doubles the time limits (`timeLimit`), because hosted runners draw in software. The encounters group owns Crossfire Relay's two approaches and the mobile-fighter drill; `campaign` owns `experience.spec.js`, `combat` the arena, Deepworks, reactor, force-field and Anarchy files, and `production` everything else. Each case belongs to one project. Test discovery grows with files; old nine-case counts are historical. After building, a focused run can use `npx playwright test tests/browser/fighter-movement.spec.js --project=encounters`.
 
 Playwright owns production preview on 5184 and the diagnostic server on 5183. Keep source/build stable during runs. Functional checks use Chromium/SwiftShader at 960×540; many flight/combat cases use a controlled application clock and ordinary keyboard input. These establish behavior, not hardware FPS. `BROWSER_CPU_SLOWDOWN=4` exercises CPU throttling where the harness supports it.
 

@@ -70,7 +70,7 @@ test('a real run fills the debrief: shots, hits and a next goal', t => {
 
 test('robot shots name their shooter in the damage sources', t => {
   const game = headlessGame(t);
-  game.selectLevel(game.levelManager.levels.findIndex(level => level.id === 'combat-arena'));
+  game.startSession({ endless: false, levelIndex: game.levelManager.levels.findIndex(level => level.id === 'combat-arena'), seed: 7 });
   // Sit in the open until a robot lands some hits.
   for (let step = 0; step < 60 * 20 && game.session.phase === 'playing' && !game.runStats.damage.size; step++) game.updateSimulation(1 / 60);
   const causes = game.runStats.damageSources().map(source => source.cause);

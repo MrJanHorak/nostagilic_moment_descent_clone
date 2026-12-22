@@ -1,6 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { aimAt, faceForward, readFlight } from '../helpers/browser-aim.mjs';
 
@@ -12,7 +12,7 @@ const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 for (const approach of ['direct', 'overhead']) test(`development: Crossfire Relay ${approach} approach, mixed combat, supply loop, extraction and replay use ordinary input`, async ({ page }, info) => {
-  test.setTimeout(240000);
+  test.setTimeout(timeLimit(240000));
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await page.locator('.mission-library summary').click();
   await button(page, 'Crossfire Relay').press('Enter'); await page.clock.fastForward(100);

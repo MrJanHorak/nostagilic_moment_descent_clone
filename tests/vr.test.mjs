@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import SimulationStepper from '../src/js/core/SimulationStepper.js';
 import PoseSmoother from '../src/js/xr/PoseSmoother.js';
-import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, readXrFlight } from '../src/js/xr/XrControllers.js';
+import { XR_TURN_SCALE, XrButtonTracker, XrMenuStick, XrSnapTurn, readXrFlight } from '../src/js/xr/XrControllers.js';
 import VrMenu, { menuWindow, nextComfort, vrComfortContent, vrMenuContent } from '../src/js/xr/VrMenu.js';
 import VrAutoLevel, { bankAngle } from '../src/js/xr/VrAutoLevel.js';
 import { wrapText } from '../src/js/xr/wrapText.js';
@@ -161,15 +161,15 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'page:comfort', 'leave']);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'builder', 'page:comfort', 'leave']);
   const comfort = vrComfortContent({ vrComfort: 'strong', vrAutoLevel: false });
-  assert.deepEqual(comfort.items.map(item => item.action), ['comfort', 'roll', 'level', 'world', 'back']);
-  assert.deepEqual(comfort.items.map(item => item.value), ['Strong', 'Slow', 'Off', 'Large', undefined]);
+  assert.deepEqual(comfort.items.map(item => item.action), ['comfort', 'turn', 'roll', 'level', 'world', 'back']);
+  assert.deepEqual(comfort.items.map(item => item.value), ['Strong', 'Smooth', 'Slow', 'Off', 'Large', undefined]);
   const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
   assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
   assert.deepEqual(done?.lines.slice(0, 2), ['Time 2:05', 'Robots destroyed 6']);
-  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'page:missions', 'page:hangar', 'leave']);
-  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'page:missions', 'page:hangar', 'leave'], 'no next mission after the last one');
+  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'page:missions', 'page:hangar', 'builder', 'leave']);
+  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'page:missions', 'page:hangar', 'builder', 'leave'], 'no next mission after the last one');
   assert.deepEqual(vrMenuContent({ phase: 'dead', failure: 'Fighters did the most damage' })?.lines, ['Fighters did the most damage']);
   assert.equal(vrMenuContent({ phase: 'playing' }), null, 'no menu in flight');
   assert.deepEqual(['off', 'gentle', 'strong'].map(level => nextComfort(/** @type {any} */ (level))), ['gentle', 'strong', 'off']);
@@ -489,4 +489,59 @@ test('Enter VR from the main menu waits in the next campaign mission behind the 
   assert.equal(await vr.enter(), true);
   assert.equal(game.session.phase, 'paused'); assert.equal(game.levelManager.levels[game.currentLevelIndex].campaignOrder, 1);
   assert.equal(vr.menu.content.title, 'SELECT MISSION');
+});
+
+test('mouse look and snap turns show at once while the ship itself is drawn between steps', () => {
+  const ship = new THREE.Object3D(), smoother = new PoseSmoother(ship), about = angle => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+  smoother.beforeStep(); ship.quaternion.copy(about(0.2)); ship.position.x = 1; smoother.afterStep();
+  smoother.apply(0.5); assert.ok(ship.quaternion.angleTo(about(0.1)) < 1e-6, 'a turn made by the step is blended'); smoother.restore();
+  ship.quaternion.multiply(about(0.5)); // The mouse moved since the step.
+  smoother.apply(0.5);
+  assert.ok(ship.quaternion.angleTo(about(0.6)) < 1e-6, 'all of the mouse turn, half of the step turn'); assert.equal(ship.position.x, 0.5);
+  smoother.restore(); assert.ok(ship.quaternion.angleTo(about(0.7)) < 1e-6, 'the simulation gets its exact pose back');
+});
+
+test('snap turn steps the ship once per push, ignores crooked pitching and the roll grip, and keeps the view clear', t => {
+  const snap = new XrSnapTurn(), side = (/** @type {number} */ x, y = 0, grip = 0) => hands(pad(), pad({ stick: [x, y], grip }));
+  assert.equal(snap.move(side(1), { now: 0 }), 1); assert.equal(snap.move(side(1), { now: 100 }), 0, 'held over: waits');
+  assert.equal(snap.move(side(1), { now: 500 }), 1, 'then repeats'); snap.move(side(0), { now: 510 });
+  assert.equal(snap.move(side(-1), { now: 520 }), -1); snap.move(side(0), { now: 530 });
+  assert.equal(snap.move(side(0.7, 0.7), { now: 540 }), 0); assert.equal(snap.move(side(1, 0, 1), { now: 550 }), 0);
+  assert.equal(snap.move(side(1, 0, 1), { now: 560, rolls: false }), 1, 'with roll off the grip does nothing');
+  const game = headlessGame(t);
+  game.startSession({ endless: false, levelIndex: 1 }); game.shipView = new ShipView(game.spaceship, game.camera); game.settings = new UserSettings(() => undefined);
+  const vr = new VrMode(game); vr.presenting = true; vr.session = { inputSources: side(1, -0.2) };
+  vr.choose('turn'); assert.equal(game.settings.values.vrTurn, 'snap');
+  const before = game.spaceship.group.quaternion.clone(); vr.pollControllers();
+  assert.ok(Math.abs(before.angleTo(game.spaceship.group.quaternion) - Math.PI / 6) < 1e-6, 'thirty degrees at once');
+  assert.equal(game.inputManager.xrAnalog.yawRight, 0, 'and no smooth turn on top');
+  const comfort = new VrComfort(), quaternion = new THREE.Quaternion(), state = { quaternion, health: 100, level: /** @type {const} */ ('strong'), flying: true, flashes: true };
+  comfort.update(1 / 72, state); quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 6); comfort.jump(); comfort.update(1 / 72, state);
+  assert.equal(comfort.amount, 0, 'a snap is not motion');
+});
+
+test('your own levels, campaigns and the daily challenge fly from the VR menu', t => {
+  const game = headlessGame(t);
+  const document = JSON.parse(JSON.stringify(game.levelManager.levels.find(level => level.id === 'signal-breach').sourceDocument));
+  const levels = [{ key: 'a', document: { ...document, name: 'My mine' } }], done = [];
+  const campaigns = [{ key: 'c', name: 'Mine run', completed: done, missions: [{ id: 'm1', levelKey: 'a', briefing: 'Go in.' }, { id: 'm2', levelKey: 'a', briefing: 'Again.' }, { id: 'm3', levelKey: 'gone', briefing: '' }] }];
+  const store = entries => ({ sync() {}, list: () => entries, get: key => entries.find(entry => entry.key === key) ?? null });
+  const messages = [];
+  game.uiManager.userLibraries = () => ({ levels: store(levels), campaigns: { ...store(campaigns), recordCompletion: (key, id) => { done.push(id); return { completed: done.length, total: 3, saved: true }; } } });
+  game.uiManager.showMessage = text => messages.push(text);
+  game.settings = new UserSettings(() => undefined);
+  game.startSession({ endless: false, levelIndex: 1 }); game.shipView = new ShipView(game.spaceship, game.camera);
+  const vr = new VrMode(game); vr.presenting = true; game.pauseGame();
+  vr.openPage('missions'); const missions = vr.pages.content();
+  assert.ok(missions.items.some(item => item.action === 'daily' && item.detail.includes('Kestrel')));
+  vr.choose('page:levels');
+  assert.deepEqual(vr.pages.content().items.map(item => item.action), ['own:campaign:c:0', 'own:level:a', 'back']);
+  vr.choose('own:level:a');
+  assert.equal(game.session.phase, 'playing'); assert.equal(game.levelManager.currentLevel.name, 'My mine'); assert.equal(vr.pages.page, null);
+  game.pauseGame(); vr.openPage('levels'); vr.choose('own:campaign:c:0');
+  assert.equal(game.userCampaign.missionId, 'm1'); assert.ok(messages.includes('Go in.'), 'the briefing is shown where it can be seen');
+  const finish = () => { game.mission.completed = true; game.completeSession(); assert.equal(game.session.phase, 'completed'); };
+  finish(); vr.choose('next'); assert.equal(game.session.phase, 'playing'); assert.equal(game.userCampaign.missionId, 'm2', 'the next mission starts without the page behind the headset');
+  finish(); vr.choose('next'); assert.equal(vr.pages.page, 'levels', 'a deleted level says so'); assert.match(vr.pages.content().lines[0], /no longer/);
+  vr.pages.close(); vr.choose('daily'); assert.equal(game.session.phase, 'playing'); assert.ok(game.daily);
 });
