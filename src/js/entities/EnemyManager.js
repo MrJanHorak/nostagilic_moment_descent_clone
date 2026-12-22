@@ -945,7 +945,7 @@ class EnemyManager {
     }
     if (!this.isCurrent(generation, sessionId)) return true;
     if (spawnId) this.destroyedPredefinedEnemies.add(spawnId);
-    this.effectsManager.createExplosion(enemy.mesh.position.clone(), 0xff9500, true);
+    this.effectsManager.createExplosion(enemy.mesh.position.clone(), 0xff9500, true, 0.45 + enemy.type.size); // A Destroyer goes up bigger than a scout.
     if (!this.isCurrent(generation, sessionId)) return true;
     if (this.audioManager?.initialized) {
       const distance = this.playerTransform?.position.distanceTo(enemy.mesh.position) ?? 20;

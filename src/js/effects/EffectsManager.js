@@ -124,8 +124,7 @@ class EffectsManager {
       const live = bar.read?.();
       if (Number.isFinite(live) && /** @type {number} */ (live) < bar.fraction) bar.fraction = Math.max(0, /** @type {number} */ (live));
       const { width, height } = bar.group.userData;
-      bar.group.position.copy(anchor.position); bar.group.position.y += bar.lift;
-      if (this.viewer) bar.group.quaternion.copy(this.viewer.quaternion);
+      this.placeBar(anchor, bar);
       bar.ghostFraction = Math.max(bar.fraction, bar.ghostFraction - 0.02);
       bar.fill.scale.set(Math.max(1e-3, width * bar.fraction), height, 1);
       bar.ghost.scale.set(Math.max(1e-3, width * bar.ghostFraction), height, 1);
@@ -134,17 +133,53 @@ class EffectsManager {
     }
   }
 
+  /** Over its robot, facing the pilot. @private @param {THREE.Object3D} anchor @param {HealthBar} bar */
+  placeBar(anchor, bar) {
+    bar.group.position.copy(anchor.position); bar.group.position.y += bar.lift;
+    if (this.viewer) bar.group.quaternion.copy(this.viewer.quaternion);
+  }
+
+  /** @private @param {ShieldEffect} effect @param {number} progress */
+  poseShield(effect, progress) {
+    if (effect.anchor?.parent) { effect.bubble.position.copy(effect.anchor.position); effect.spark.position.copy(effect.anchor.position).add(effect.offset); }
+    effect.bubble.scale.setScalar(effect.radius * (1 + 0.15 * progress));
+    effect.bubble.material.opacity = 0.6 * (1 - progress);
+    effect.spark.scale.setScalar(effect.radius * (0.18 + 0.3 * progress));
+    effect.spark.material.opacity = 1 - progress;
+  }
+
+  /** @private @param {ExplosionEffect} effect @param {number} progress */
+  poseExplosion(effect, progress) {
+    const { mesh, baseSize } = effect, [core, debris] = /** @type {any[]} */ (mesh.children), size = 1 + progress * 1.5;
+    mesh.scale.setScalar(size * baseSize);
+    mesh.material.opacity = (core ? 1 : 0.7) * (1 - progress);
+    if (!core) return;
+    if (this.viewer) mesh.quaternion.copy(this.viewer.quaternion);
+    // Children are scaled by the fireball too: divide that out so each moves at its own pace.
+    const flash = Math.max(0, 1 - progress * 2.2), flight = 1 - (1 - progress) ** 2.5;
+    core.scale.setScalar(Math.max(1e-3, 1.9 * flash) / size); core.material.opacity = flash;
+    debris.scale.setScalar((0.35 + 3.1 * flight) / size); debris.material.opacity = Math.min(1, 1.6 * (1 - progress));
+  }
+
+  /** Draw moving effects as they were `behindMs` ago, where their (smoothed) robots and ships
+   * are drawn now. Presentation only: called per rendered frame, between simulation steps.
+   * @param {number} behindMs */
+  present(behindMs) {
+    if (this.disposed || this.clearing) return;
+    const now = this.now() - behindMs;
+    const progress = (/** @type {{ createdAt: number, duration: number }} */ effect) => Math.min(1, Math.max(0, (now - effect.createdAt) / effect.duration));
+    for (const effect of this.explosionEffects) this.poseExplosion(effect, progress(effect));
+    for (const effect of this.shieldEffects) this.poseShield(effect, progress(effect));
+    for (const [anchor, bar] of this.healthBars) this.placeBar(anchor, bar);
+  }
+
   /** @private */
   processShieldEffects() {
     const now = this.now();
     for (let i = this.shieldEffects.length - 1; i >= 0; i--) {
       const effect = this.shieldEffects[i];
       const progress = Math.min(1, (now - effect.createdAt) / effect.duration);
-      if (effect.anchor?.parent) { effect.bubble.position.copy(effect.anchor.position); effect.spark.position.copy(effect.anchor.position).add(effect.offset); }
-      effect.bubble.scale.setScalar(effect.radius * (1 + 0.15 * progress));
-      effect.bubble.material.opacity = 0.6 * (1 - progress);
-      effect.spark.scale.setScalar(effect.radius * (0.18 + 0.3 * progress));
-      effect.spark.material.opacity = 1 - progress;
+      this.poseShield(effect, progress);
       if (progress < 1) continue;
       this.shieldEffects.splice(i, 1);
       effect.bubble.removeFromParent(); effect.spark.removeFromParent();
@@ -174,18 +209,41 @@ class EffectsManager {
     if (generation !== this.generation) return;
 
     if (isExplosive) {
-      const explosion = this.objectPool.getFromPool('explosionMesh') || new THREE.Mesh(
-        new THREE.SphereGeometry(1.0, 12, 12),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.7, side: THREE.DoubleSide })
-      );
+      const explosion = this.objectPool.getFromPool('explosionMesh') || this.createFireball();
       explosion.material.color.set(color);
       explosion.material.opacity = 0.7;
       explosion.scale.set(1, 1, 1);
+      explosion.children[1]?.rotation.set(Math.random() * 6, Math.random() * 6, 0); // Pooled debris should not repeat.
       explosion.position.copy(position);
       explosion.visible = true;
       this.explosionEffects.push({ mesh: explosion, createdAt: this.now(), duration: 500, baseSize: explosionRadius || 1.0 });
       this.scene.add(explosion);
     }
+  }
+
+  /** A fireball; on a real page also a white-hot core and flying debris.
+   * @private @returns {ExplosionMesh} */
+  createFireball() {
+    if (!this.visual) return new THREE.Mesh(new THREE.SphereGeometry(1.0, 12, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.7, side: THREE.DoubleSide }));
+    // Soft discs that face the pilot: bright in the middle, fading to nothing at the rim.
+    const glow = (/** @type {number} */ heat) => {
+      const disc = new THREE.RingGeometry(0, 1, 28, 6), at = disc.getAttribute('position'), light = new Float32Array(at.count * 3);
+      for (let i = 0; i < at.count; i++) light.fill(heat * Math.max(0, 1 - Math.hypot(at.getX(i), at.getY(i))) ** 1.6, i * 3, i * 3 + 3);
+      disc.setAttribute('color', new THREE.BufferAttribute(light, 3));
+      return new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    };
+    const fireball = glow(2.2), core = glow(3); core.material.color.setHex(0xfff1c9);
+    // Shards spread by growing this one mesh; each starts at its own distance and angle.
+    const shards = 22, positions = new Float32Array(shards * 9), at = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
+    for (let i = 0; i < shards; i++) {
+      at.randomDirection().multiplyScalar(0.35 + Math.random() * 0.65);
+      side.randomDirection().multiplyScalar(0.035 + Math.random() * 0.05); up.randomDirection().multiplyScalar(0.03 + Math.random() * 0.04);
+      [at.clone().add(side), at.clone().sub(side), at.clone().add(up)].forEach((corner, j) => corner.toArray(positions, i * 9 + j * 3));
+    }
+    const debris = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(positions, 3)),
+      new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    fireball.add(core, debris);
+    return fireball;
   }
 
   /** @private @returns {HitParticles} */
@@ -261,8 +319,7 @@ class EffectsManager {
     for (let i = this.explosionEffects.length - 1; i >= 0; i--) {
       const effect = this.explosionEffects[i];
       const progress = Math.min((currentTime - effect.createdAt) / effect.duration, 1.0);
-      effect.mesh.scale.setScalar((1 + progress * 1.5) * effect.baseSize);
-      effect.mesh.material.opacity = 0.7 * (1 - progress);
+      this.poseExplosion(effect, progress);
       if (progress >= 1.0) {
         this.explosionEffects.splice(i, 1);
         effect.mesh.removeFromParent();
