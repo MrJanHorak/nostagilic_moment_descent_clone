@@ -5,7 +5,7 @@ import { hasLineOfSight, traceShot } from '../utils/combatTrace.js';
 import { moveSphere } from '../utils/sphereMovement.js';
 import { animateEnemy, getEnemyFiringRange } from './EnemyAnimations.js';
 import { enemyTypes } from './EnemyTypes.js';
-import EnemyFactory, { fitEnemyCollider } from './EnemyFactory.js';
+import EnemyFactory, { fitEnemyCollider, AUTHORED_ROBOT_SCALE } from './EnemyFactory.js';
 import ProjectileManager from './ProjectileManager.js';
 import EffectsManager from '../effects/EffectsManager.js';
 import { PLAYER_RADIUS } from '../core/levels/document/LevelContent.js';
@@ -23,8 +23,7 @@ import { BOSS_ESCORTS, bossPhase, hitScale } from './HeavyRoles.js';
 export const TARGET_HOLD_MS = 500;
 /** @typedef {import('../combatContracts.js').EnemyTargetChoice} TargetChoice */
 
-/** Mine robots read better slightly smaller than the original tunnel models, next to miners and doorways. */
-export const AUTHORED_ROBOT_SCALE = 0.8;
+export { AUTHORED_ROBOT_SCALE };
 
 /** @typedef {{lastSeen: THREE.Vector3 | null, goalRoom: string | null | undefined,
  * route: THREE.Vector3[] | null, waypoint: number, revision: number, tactical: boolean, nextAlertAt: number}} MinePursuit */

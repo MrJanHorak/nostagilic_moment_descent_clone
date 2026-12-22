@@ -4,6 +4,7 @@ import { neutralFlight } from '../core/GamepadInput.js';
 import { failureCause } from '../core/MissionDebrief.js';
 import PoseSmoother from './PoseSmoother.js';
 import VrAutoLevel from './VrAutoLevel.js';
+import { VR_WORLD_SCALE, VR_WORLD_SCALES } from './worldScale.js';
 import VrComfort from './VrComfort.js';
 import VrLowPower from './VrLowPower.js';
 import VrMap from './VrMap.js';
@@ -30,10 +31,7 @@ import { XrButtonTracker, XrMenuStick, handsBusy, readXrFlight } from './XrContr
  *
  * Start a mission, pause it, and press "Enter VR". Leaving VR pauses a running mission. */
 
-/** World units per metre of head movement. */
-export const VR_WORLD_SCALE = 0.5;
-/** The same for each world size: the more units per metre, the smaller the mine feels. */
-export const VR_WORLD_SCALES = Object.freeze({ large: VR_WORLD_SCALE, medium: 0.7, small: 1 });
+export { VR_WORLD_SCALE, VR_WORLD_SCALES };
 /** Cabin size and height in metres around the seated head (the desktop cabin is built
  * for a 75° screen camera: about 3.7 units wide with the cowl 2.25 units ahead). */
 export const VR_CABIN = Object.freeze({ scale: 0.36, lift: -0.06 });

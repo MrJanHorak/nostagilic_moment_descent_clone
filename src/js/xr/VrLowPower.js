@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergedGeometry } from '../utils/mergeStaticMeshes.js';
+import mergeRooms from '../utils/mergeRooms.js';
 
 const centre = new THREE.Vector3(), probe = new THREE.Vector3();
 const REACH = [[0, 0, 0], [1.6, 0, 0], [-1.6, 0, 0], [0, 1.6, 0], [0, -1.6, 0], [0, 0, 1.6], [0, 0, -1.6]].map(offset => new THREE.Vector3(...offset));
@@ -60,37 +60,10 @@ export default class VrLowPower {
     if (!visibility) return; // Levels without rooms (training, endless) draw as before.
     // Lava and water animate their own materials.
     const animated = new Set((levelManager.environment?.surfaces ?? []).map((/** @type {any} */ surface) => surface.material));
-    /** @type {Map<string, { room: string, root: THREE.Object3D, source: any, meshes: THREE.Mesh[] }>} */ const batches = new Map();
-    for (const { mesh, rooms } of visibility.bindings) {
-      const material = mesh.material, detail = mesh.parent?.name.startsWith('@detail/');
-      if (rooms.length !== 1 || !(detail || mesh.name.startsWith('@solid/')) || Array.isArray(material) || material.transparent || animated.has(material)) continue;
-      const lit = material instanceof THREE.MeshStandardMaterial, key = `${rooms[0]}|${lit}|${material.map?.uuid ?? ''}`;
-      const root = detail ? mesh.parent.parent : mesh.parent;
-      if (!root) continue;
-      const batch = batches.get(key);
-      if (batch) batch.meshes.push(mesh); else batches.set(key, { room: rooms[0], root, source: material, meshes: [mesh] });
-    }
-    /** @type {Map<string, THREE.Material>} */ const shared = new Map();
-    const joined = new Set(), added = [];
-    for (const { room, root, source, meshes } of batches.values()) {
-      const lit = source instanceof THREE.MeshStandardMaterial, kind = `${lit}|${source.map?.uuid ?? ''}`;
-      let material = shared.get(kind);
-      if (!material) {
-        material = lit ? new THREE.MeshLambertMaterial({ map: source.map, vertexColors: true }) : new THREE.MeshBasicMaterial({ map: source.map, vertexColors: true });
-        shared.set(kind, material); this.materials.push(material);
-      }
-      const mesh = new THREE.Mesh(mergedGeometry(root, meshes, part => {
-        const from = /** @type {any} */ (part.material);
-        // Metal scatters less light; keep the surface about as bright as it was.
-        return from.color.clone().multiplyScalar(lit ? 1 - from.metalness * 0.8 : 1);
-      }), material);
-      mesh.name = `@merged/${room}`; mesh.matrixAutoUpdate = false;
-      root.add(mesh); mesh.updateMatrixWorld(true);
-      this.merged.push(mesh); added.push({ mesh, rooms: [room] });
-      for (const part of meshes) { part.visible = false; joined.add(part); this.hidden.push(part); }
-    }
+    const { merged, hidden, materials } = mergeRooms(visibility.bindings, animated), joined = new Set(hidden);
+    this.merged = merged.map(({ mesh }) => mesh); this.hidden = hidden; this.materials = materials;
     this.bindings = visibility.bindings;
-    visibility.bindings = [...visibility.bindings.filter((/** @type {any} */ binding) => !joined.has(binding.mesh)), ...added];
+    visibility.bindings = [...visibility.bindings.filter((/** @type {any} */ binding) => !joined.has(binding.mesh)), ...merged.map(({ mesh, room }) => ({ mesh, rooms: [room] }))];
   }
 
   /** After room visibility is known, before the world is drawn. */

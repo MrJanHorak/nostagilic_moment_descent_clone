@@ -58,6 +58,27 @@ The Comfort page changes how big the mine feels; the cabin, the ship's speed and
 - **No shake:** hit and bump shake are off in VR, and the headset pose overrides the reactor's camera tremor.
 - **No judder:** the ship, robots, shots and offline wingmates are drawn between simulation steps.
 
+## Level building in VR
+
+Open a mine in the level designer (`/editor.html`) in the headset's browser, or on a PC with a headset connected, and press **Build in VR** (shown only where VR is available). You start at the player start, in the mine at full size, with real robot models.
+
+| Control | Action |
+| --- | --- |
+| Left stick (hold in: faster) | Fly where you look, through walls |
+| Left trigger · left grip | Up · down |
+| Right stick ← → | Turn in 30° steps |
+| Right trigger (hold) | Carry what you point at; let go to place it |
+| Right stick ↑ ↓ while carrying | Push away, pull closer |
+| A | On an item: delete it, or change it. Elsewhere: add something where the ray ends |
+| B · X | Undo · redo (B while carrying: put it back) |
+| Y | Menu: undo, redo, save to My Levels, world size, leave VR |
+
+Items can be carried into another room. They keep to the half-unit grid and stop at the walls; one that does not fit turns red and goes back when you let go. Robots, pickups, relays, reactors, data logs, miners, the player start and the exit can be moved. Rooms, walls, doors, robot generators and texts are still edited on the page.
+
+Every change is an ordinary designer edit (`EditorDocument`), with the same rules, undo steps and draft saving, so you can carry on at the desk. Drafts and My Levels are kept per browser: to build on a mine from another device, use Export JSON and Import JSON.
+
+`src/js/editor/VrBuilder.js` holds all of it. During development, `/editor.html?vrpreview` exposes `window.vrBuilder`, which runs without a headset if given a stand-in session.
+
 ## Mixed online rooms
 
 VR and desktop pilots share the same rooms; nobody needs to choose a mode.
