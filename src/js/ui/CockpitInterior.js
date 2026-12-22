@@ -149,6 +149,8 @@ export default class CockpitInterior {
 
     // The rest of the cabin: behind the desktop camera, so only VR shows it, where the
     // pilot can look round. Same units as above; the eyes are at the origin.
+    /** Lighter than the cabin, so the wings stand out against a dark mine. */
+    this.wingPaint = new THREE.MeshStandardMaterial({ color: 0x9aa7ae, roughness: 0.6, metalness: 0.2 });
     this.surround = new THREE.Group(); this.surround.name = 'cabinSurround'; this.surround.visible = false; this.group.add(this.surround);
     // Lighter panels than the dash: the key light comes from behind and misses these faces.
     const liner = new THREE.MeshStandardMaterial({ color: 0x87908f, roughness: 0.9 }), glow = new THREE.MeshBasicMaterial({ color: 0x86b3b0 });
@@ -170,9 +172,28 @@ export default class CockpitInterior {
       // Canopy frame: a roof rail and two hoops, open between them so the mine stays in view.
       rail([side * 0.68, 1.45, -1.9], [side * 0.72, 1.62, 1.45], 0.085);
       for (const z of [-0.35, 1.45]) { rail([side * 1.96, -0.45, z], [side * 1.55, 0.95, z], 0.09); rail([side * 1.55, 0.95, z], [side * 0.72, 1.6, z], 0.09); }
-      // Stub wing with a gun barrel, seen over the sill.
-      part([1.25, 0.07, 1.0], [side * 2.65, -0.95, 0.15]); part([1.25, 0.03, 0.09], [side * 2.65, -0.9, -0.36], edge);
-      part([0.16, 0.16, 1.9], [side * 3.25, -0.92, -0.45], edge); part([0.09, 0.09, 0.5], [side * 3.25, -0.92, -1.6], recess);
+      // A real wing, seen over the sill: about 2.5 m from the seat to the tip, swept back and
+      // rising toward the tip so its top faces the pilot, with an engine housing at the root and a cannon beneath.
+      const wing = new THREE.Group(); wing.position.set(side * 2.05, -0.95, 0); wing.rotation.z = side * 0.13; this.surround.add(wing);
+      const skin = this.wingPaint;
+      const slab = (/** @type {number[][]} */ outline, /** @type {number} */ thick, /** @type {number} */ y, /** @type {THREE.Material} */ material) => {
+        const points = outline.map(([x, z]) => new THREE.Vector2(x * side, z)); if (side < 0) points.reverse();
+        const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(points), { depth: thick, bevelEnabled: true, bevelSegments: 1, steps: 1, bevelSize: 0.03, bevelThickness: 0.03 }), material);
+        mesh.rotation.x = Math.PI / 2; mesh.position.y = y + thick; wing.add(mesh);
+      };
+      slab([[0, -1.5], [0.9, -1.25], [4.7, 0.55], [4.7, 1.55], [0, 1.9]], 0.16, -0.12, skin);
+      slab([[0.9, -1.33], [4.72, 0.48], [4.72, 0.66], [0.9, -1.1]], 0.2, -0.14, edge); // leading edge
+      slab([[1.1, 0.95], [4.4, 1.2], [4.4, 1.42], [1.1, 1.55]], 0.03, 0.08, liner); // flap
+      slab([[1.7, -0.45], [2.7, 0.03], [2.7, 0.75], [1.7, 0.6]], 0.03, 0.08, shell); // panel
+      for (const x of [1.4, 3.1]) box([0.03, 0.02, 1.7], [side * x, 0.1, 0.45 + (x - 1.4) * 0.22], recess, wing);
+      for (let i = 0; i < 4; i++) box([0.16, 0.02, 0.34], [side * (3.35 + i * 0.3), 0.105, 0.28 + i * 0.14], i % 2 ? recess : amber, wing).rotation.y = -side * 0.5;
+      const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 2.6, 14), skin); nacelle.rotation.x = Math.PI / 2; nacelle.position.set(side * 0.62, 0.05, 0.55); wing.add(nacelle);
+      const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.43, 0.3, 14), edge); intake.rotation.x = -Math.PI / 2; intake.position.set(side * 0.62, 0.05, -0.85); wing.add(intake);
+      const mouth = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), recess); mouth.rotation.y = Math.PI; mouth.position.set(side * 0.62, 0.05, -1.01); wing.add(mouth);
+      box([0.2, 0.3, 1.2], [side * 2.6, -0.25, 0.1], edge, wing); box([0.17, 0.17, 2.3], [side * 2.6, -0.4, -0.55], shell, wing); box([0.1, 0.1, 0.9], [side * 2.6, -0.4, -2.0], recess, wing);
+      const winglet = box([0.07, 0.75, 1.0], [side * 4.7, 0.3, 1.05], skin, wing); winglet.rotation.z = -side * 0.2;
+      // Red to port, green to starboard, as on any ship.
+      box([0.1, 0.1, 0.22], [side * 4.74, 0.02, 0.5], new THREE.MeshBasicMaterial({ color: side < 0 ? 0xff4b3e : 0x4dff86 }), wing);
       part([0.3, 0.09, 0.42], [side * 0.42, -2.95, -2.05], edge).rotation.x = 0.6; // pedals
     }
     for (const z of [-0.35, 1.45]) rail([-0.72, 1.6, z], [0.72, 1.6, z], 0.09);
