@@ -1,17 +1,23 @@
 import { defineConfig } from '@playwright/test';
 
+// Long real flights, apart from the quick checks so each job finishes well within its limit.
+const CAMPAIGN = /experience\.spec\.js$/, COMBAT = /(game|deepworks|reactor|force-fields|anarchy)\.spec\.js$/;
+const OWN_JOB = /development: (JSON mine loop|relay unlocks|Deep Relay lower loop|mobile fighter drill|Crossfire Relay)/;
+
 export default defineConfig({
   testDir: './tests/browser',
   workers: 1,
   retries: 0,
-  timeout: 60000,
+  timeout: process.env.CI ? 120000 : 60000,
   expect: { timeout: 15000 },
   // Print the error when its test ends, even if a later test/job is cancelled.
   reporter: [['list', { printFailuresInline: true }], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/browser-results.json' }]],
   // CI runs these groups in separate jobs; local runs still cover every case.
   projects: [
     // Catch everything outside the longer flight/encounter groups, including future tests.
-    { name: 'production', grepInvert: /development: (JSON mine loop|relay unlocks|Deep Relay lower loop|mobile fighter drill|Crossfire Relay)/ },
+    { name: 'production', testIgnore: [CAMPAIGN, COMBAT], grepInvert: OWN_JOB },
+    { name: 'campaign', testMatch: CAMPAIGN, grepInvert: OWN_JOB },
+    { name: 'combat', testMatch: COMBAT, grepInvert: OWN_JOB },
     { name: 'prototypes', grep: /development: (JSON mine loop|relay unlocks)/ },
     { name: 'deep-relay', grep: /development: Deep Relay lower loop/ },
     { name: 'encounters', grep: /development: (mobile fighter drill|Crossfire Relay)/ },

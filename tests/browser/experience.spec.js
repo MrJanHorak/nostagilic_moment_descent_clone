@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { aimAt, faceForward, readFlight } from '../helpers/browser-aim.mjs';
 import { MINE_FIGHTER } from '../../src/js/entities/EnemyTactics.js';
@@ -168,7 +168,7 @@ const routes = [
 ];
 
 test('development: scout warning and recovery, water contact, lava damage, pause and restart with native flight', async ({ page }, testInfo) => {
-  test.setTimeout(300000);
+  test.setTimeout(timeLimit(300000));
   await page.setViewportSize({ width: 1280, height: 800 });
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await button(page, 'Nightfall Reactor').press('Enter'); await page.clock.fastForward(100);
@@ -211,7 +211,7 @@ test('development: scout warning and recovery, water contact, lava damage, pause
 });
 
 test('development: Signal Breach concealed wall blocks flight, opens on a native shot and restores on restart', async ({ page }, testInfo) => {
-  test.setTimeout(180000);
+  test.setTimeout(timeLimit(180000));
   await page.setViewportSize({ width: 1280, height: 800 });
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#start-game-btn').click(); await page.clock.fastForward(100);
@@ -257,7 +257,7 @@ test('development: Signal Breach concealed wall blocks flight, opens on a native
 });
 
 test('development: Signal Breach ranged fight, overhead flank, extraction and clean restart with ordinary input', async ({ page }, testInfo) => {
-  test.setTimeout(300000);
+  test.setTimeout(timeLimit(300000));
   await page.setViewportSize({ width: 960, height: 540 });
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#start-game-btn').click(); await page.clock.fastForward(100);
@@ -346,7 +346,7 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
 });
 
 for (const [name, route] of routes) test(`development: campaign ${name} route, relays, extraction and replay`, async ({ page }, testInfo) => {
-  test.setTimeout(300000);
+  test.setTimeout(timeLimit(300000));
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await button(page, name).press('Enter'); await page.clock.fastForward(100);
   // Existing labeled development action isolates geometry/progression from combat.

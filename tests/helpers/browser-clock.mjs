@@ -1,6 +1,9 @@
 // Freeze application time while Playwright sends commands. Hosted runners can
 // take seconds to observe a frame or deliver keyup; that must not add thrust.
 const controlledPages = new WeakSet();
+/** Time limit for a long test. Hosted runners draw in software on a few slow cores and
+ * need about twice as long as a desktop; limits only stop a stuck test. */
+export const timeLimit = ms => process.env.CI ? ms * 2 : ms;
 export const hasControlledClock = page => controlledPages.has(page);
 
 export async function openClockedGame(page, url) {

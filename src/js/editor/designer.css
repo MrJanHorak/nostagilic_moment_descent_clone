@@ -19,6 +19,13 @@ nav { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify
 nav button { font-size: 12px; padding: 5px 6px; }
 nav a { padding: 4px; font-size: 13px; }
 @media (max-width: 1500px) { .brand span { display: none; } }
+/* One row on a laptop, also with the wider system fonts of Linux. */
+@media (min-width: 1240px) and (max-width: 1500px) {
+  header { gap: 8px; padding: 8px 10px; }
+  .brand { gap: 6px; } h1 { font-size: 15px; }
+  nav { gap: 6px 5px; } nav button { font-size: 11px; padding: 5px 4px; }
+  .nav-group { gap: 2px; padding-left: 5px; }
+}
 .nav-group { display: flex; gap: 3px; padding-left: 8px; border-left: 1px solid #344657; }
 .nav-group:first-child { padding-left: 0; border-left: 0; }
 .primary { background: #b87e35; border-color: #e7b164; color: #131c25; font-weight: 650; }
