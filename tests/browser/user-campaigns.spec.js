@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createDocument } from '../../src/js/editor/EditorDocument.js';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, reloadGame, advanceUntil } from '../helpers/browser-clock.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -47,7 +47,7 @@ test('production: build a campaign in My Levels, brief, play, chain, export, imp
   await expect(campaign.locator('.campaign-briefing').first()).toHaveText('Restore the uplink.');
   await page.screenshot({ path: info.outputPath('campaign-builder.png'), fullPage: true });
 
-  await page.reload(); await button(page, 'MY LEVELS').click(); campaign = region(page, 'Campaign: Ridge Run');
+  await reloadGame(page); await button(page, 'MY LEVELS').click(); campaign = region(page, 'Campaign: Ridge Run');
   await expect(button(campaign, 'Play campaign Ridge Run')).toHaveText('Start campaign');
   await button(campaign, 'Play campaign Ridge Run').click();
   const briefing = page.getByRole('dialog', { name: 'MISSION 01 · Alpha', exact: true });
