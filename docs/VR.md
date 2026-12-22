@@ -79,6 +79,10 @@ Every change is an ordinary designer edit (`EditorDocument`), with the same rule
 
 `src/js/editor/VrBuilder.js` holds all of it. During development, `/editor.html?vrpreview` exposes `window.vrBuilder`, which runs without a headset if given a stand-in session.
 
+## Testing without a headset
+
+`tests/helpers/fake-headset.mjs` is a stand-in headset with two controllers, drawn through a projection layer as on the Quest. `tests/browser/vr-session.spec.js` uses it on the production build: main menu to a flown mission, and building in the designer. Test VR changes there too: the first version of the VR menus worked in development but went black in production, because the minifier broke one line. `npm run build` now also runs `scripts/check-bundle.mjs`, which fails on names that nothing defines.
+
 ## Mixed online rooms
 
 VR and desktop pilots share the same rooms; nobody needs to choose a mode.

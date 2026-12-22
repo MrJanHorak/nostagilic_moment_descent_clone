@@ -14,7 +14,7 @@
     "smoke": "node scripts/smoke-server.mjs",
     "server": "node server/index.mjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/check-bundle.mjs",
     "preview": "vite preview",
     "lint": "node scripts/lint.mjs",
     "typecheck": "tsc --project tsconfig.check.json",
