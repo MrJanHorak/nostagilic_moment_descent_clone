@@ -71,7 +71,7 @@ function fakeBuilder() {
   place();
   const viewport = { markers, walls: [], arenaGroup: null, scene: new THREE.Scene() };
   const run = action => { try { action(); place(); return ''; } catch (error) { return error.message; } };
-  const builder = new VrBuilder(viewport, { model: () => model, run, history: kind => { const label = model[kind](); place(); return label; }, save: () => 'Saved' });
+  const builder = new VrBuilder(viewport, { model: () => model, run, history: kind => { const label = model[kind](); place(); return label; }, save: () => 'Saved', fly: () => 'Flying' });
   builder.beam = new THREE.Object3D(); builder.dot = new THREE.Object3D(); builder.pointer = new THREE.Object3D();
   const buttons = Array.from({ length: 6 }, () => ({ pressed: false, value: 0 })), axes = [0, 0, 0, 0];
   const hands = [{ handedness: 'right', gamepad: { axes, buttons } }];

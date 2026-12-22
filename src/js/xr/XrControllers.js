@@ -31,7 +31,14 @@ export const XR_LAYOUT = Object.freeze([
   ['In VR menus', 'Either stick ↑ ↓ to choose · trigger or A to select · B back · Y to resume'],
 ]);
 
+/** Real ms. Kept out of the parameter default: there, the production build's minifier breaks
+ * chained `?.` (scripts/check-bundle.mjs catches that). */
+const realTime = () => globalThis.performance?.now?.() ?? Date.now();
+
+const REPEAT_AFTER = 500, REPEAT_EVERY = 140, SNAP_REPEAT = 450; // ms
 const TRIGGER_THRESHOLD = 0.5;
+/** One snap turn, radians. */
+export const XR_SNAP_ANGLE = Math.PI / 6;
 /** Full stick deflection turns this much faster than a held key, as on a gamepad. */
 export const XR_TURN_SCALE = 1.5;
 /** Share of the full roll rate for each VR roll setting. */
@@ -69,7 +76,7 @@ export function handPads(hands) {
 }
 
 /** Both hands to flight values (0..1 per direction, turns up to XR_TURN_SCALE × sensitivity).
- * @param {readonly XrHand[]} hands @param {{ invertY?: boolean, sensitivity?: number, roll?: 'slow' | 'normal' | 'off' }} [options] @returns {AnalogFlight} */
+ * @param {readonly XrHand[]} hands @param {{ invertY?: boolean, sensitivity?: number, roll?: 'slow' | 'normal' | 'off', snap?: boolean }} [options] `snap`: XrSnapTurn does the sideways turning @returns {AnalogFlight} */
 export function readXrFlight(hands, options = {}) {
   const { left, right } = handPads(hands);
   const flight = neutralFlight();
@@ -85,10 +92,34 @@ export function readXrFlight(hands, options = {}) {
   // With roll off, the grip does nothing and the stick keeps turning the ship.
   const roll = XR_ROLL_SCALE[options.roll ?? 'normal'];
   if (roll && pressed(right, XR_BUTTONS.grip)) { flight.rollLeft = curve(Math.max(0, -look.x)) * roll; flight.rollRight = curve(Math.max(0, look.x)) * roll; }
-  else { flight.yawLeft = curve(Math.max(0, -look.x)); flight.yawRight = curve(Math.max(0, look.x)); }
+  else if (!options.snap) { flight.yawLeft = curve(Math.max(0, -look.x)); flight.yawRight = curve(Math.max(0, look.x)); }
   const pitch = options.invertY ? look.y : -look.y;
   flight.pitchUp = curve(Math.max(0, pitch)); flight.pitchDown = curve(Math.max(0, -pitch));
   return flight;
+}
+
+/** Snap turn: one step per sideways push of the right stick. Holding it over repeats slowly.
+ * While the right grip rolls the ship, the stick does not turn it. */
+export class XrSnapTurn {
+  constructor() { this.direction = 0; this.repeatAt = 0; }
+
+  reset() { this.direction = 0; }
+
+  /** @param {readonly XrHand[]} hands @param {{ rolls?: boolean, now?: number }} [options] `rolls`: the grip rolls the ship
+   * @returns {-1 | 0 | 1} -1 left, 1 right */
+  move(hands, { rolls = true, now = realTime() } = {}) {
+    const { right } = handPads(hands), { x, y } = stick(right);
+    if (rolls && pressed(right, XR_BUTTONS.grip)) { this.direction = 0; return 0; }
+    if (this.direction !== 0) {
+      if (Math.abs(x) < 0.35) this.direction = 0;
+      else if (now >= this.repeatAt) { this.repeatAt = now + SNAP_REPEAT; return /** @type {-1 | 1} */ (this.direction); }
+      return 0;
+    }
+    // Mostly sideways: pitching with a slightly crooked thumb must not turn the ship.
+    if (Math.abs(x) < 0.65 || Math.abs(x) < Math.abs(y) * 1.2) return 0;
+    this.direction = x < 0 ? -1 : 1; this.repeatAt = now + SNAP_REPEAT;
+    return /** @type {-1 | 1} */ (this.direction);
+  }
 }
 
 /** Whether the pilot is touching any control: a stick off centre, or any trigger, grip or button.
@@ -100,12 +131,6 @@ export function handsBusy(hands) {
     return x !== 0 || y !== 0 || !!pad?.buttons.some((_, index) => value(pad, index) > 0.1);
   });
 }
-
-/** Real ms. Kept out of the parameter default: there, the production build's minifier breaks
- * chained `?.` (scripts/check-bundle.mjs catches that). */
-const realTime = () => globalThis.performance?.now?.() ?? Date.now();
-
-const REPEAT_AFTER = 500, REPEAT_EVERY = 140; // ms
 
 /** Menu focus from either stick: one step per push, with hysteresis so a stick
  * resting near the threshold does not repeat. Held over, it steps on through long lists. */

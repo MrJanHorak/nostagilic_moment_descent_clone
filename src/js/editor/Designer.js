@@ -691,6 +691,14 @@ const vrBuilder = new VrBuilder(viewport, {
   },
   history: kind => { stepHistory(kind); return element('notice').textContent || `Nothing to ${kind}`; },
   save: () => { saveToLibrary(false); return element('notice').textContent ?? ''; },
+  // A new page ends the VR session; there, Enter VR starts this mine.
+  fly: () => {
+    saveToLibrary(false);
+    if (!libraryKey || !userLevels.persistent || model.dirty) return element('notice').textContent ?? 'Not saved';
+    const key = libraryKey;
+    vrBuilder.exit(); location.assign(`/?mine=${encodeURIComponent(key)}`);
+    return '';
+  },
 });
 void vrBuilder.supported().then(supported => { button('build-vr').hidden = !supported; });
 element('build-vr').onclick = () => { menu?.close(false); vrBuilder.enter().catch(error => { console.warn('VR session failed to start:', error); report(new Error('VR could not start. Check the headset is connected and awake.')); }); };

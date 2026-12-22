@@ -23,7 +23,7 @@ import { placementPosition } from './EditorPicking.js';
 /** @typedef {import('../contracts.js').EnemyType} EnemyType */
 /** @typedef {import('./EditorDocument.js').LevelDocument} LevelDocument */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, run: (action: () => void) => string,
- *   history: (kind: 'undo' | 'redo') => string, save: () => string }} BuilderEdit `run` returns the problem, or '' */
+ *   history: (kind: 'undo' | 'redo') => string, save: () => string, fly: () => string }} BuilderEdit `run` returns the problem, or '' */
 /** @typedef {{ id: string, distance: number, roomId: string, offset: THREE.Vector3, first: string, key: string, world: number[], error: string }} Carried
  * `offset` is from the ray to the item when it was picked up; `first` is the spot it started in. */
 
@@ -405,6 +405,7 @@ export default class VrBuilder {
       { label: 'Keep building', action: 'back' },
       { label: 'Undo', value: model.undoLabel || 'Nothing', action: 'build:undo' }, { label: 'Redo', value: model.redoLabel || 'Nothing', action: 'build:redo' },
       { label: 'Save to My Levels', action: 'build:save' },
+      { label: 'Save and fly it', value: problems ? 'Fix problems first' : '', action: 'build:fly' },
       { label: 'World size', value: capital(this.settings.values.vrWorldSize ?? 'large'), action: 'world' }, { label: 'Leave VR', action: 'leave' }] };
   }
 
@@ -418,6 +419,7 @@ export default class VrBuilder {
       this.rescale();
     } else if (action === 'build:undo') this.status = edit.history('undo');
     else if (action === 'build:redo') this.status = edit.history('redo');
+    else if (action === 'build:fly') this.status = model.validation.valid ? edit.fly() : 'This mine cannot be flown yet';
     else if (action === 'build:save') this.status = edit.save();
     else if (action.startsWith('build:add:')) { this.add(PLACEABLE[Number(action.slice(10))]); this.open(''); return; }
     else {

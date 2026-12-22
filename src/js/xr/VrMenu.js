@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { wrapText } from './wrapText.js';
-import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserSettings.js';
+import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_TURNS, VR_WORLD_SIZES } from '../core/UserSettings.js';
 
 /** The in-headset menu for pause, mission end and failure. HTML menus cannot be seen
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder'
- *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}`} VrMenuAction */
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder' | 'turn' | 'daily'
+ *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}` | `own:${string}`} VrMenuAction */
 /** `value` is drawn at the right; `detail` explains the item while it is in focus.
  * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */
@@ -33,6 +33,11 @@ export function nextRoll(speed) {
   return VR_ROLL_SPEEDS[(VR_ROLL_SPEEDS.indexOf(speed) + 1) % VR_ROLL_SPEEDS.length];
 }
 
+const TURN_LABEL = /** @type {const} */ ({ smooth: 'Smooth', snap: 'Snap 30°' });
+
+/** The other way of turning. @param {'smooth' | 'snap'} turn */
+export function nextTurn(turn) { return VR_TURNS[(VR_TURNS.indexOf(turn) + 1) % VR_TURNS.length]; }
+
 /** @param {number} ms */
 function clock(ms) {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -40,11 +45,12 @@ function clock(ms) {
 }
 
 /** The comfort page: each choice steps through its settings.
- * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
+ * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrTurn?: 'smooth' | 'snap', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
  * @returns {VrMenuContent} */
-export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrAutoLevel = true, vrWorldSize = 'large' }) {
+export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrTurn = 'smooth', vrAutoLevel = true, vrWorldSize = 'large' }) {
   return { title: 'COMFORT', color: '#46d8ee', lines: [], items: [
     { label: 'Vignette', value: COMFORT_LABEL[vrComfort], action: 'comfort', detail: 'Darkens the edge of view while the ship turns or rolls.' },
+    { label: 'Turning', value: TURN_LABEL[vrTurn], action: 'turn', detail: 'Snap turns left and right in quick steps, so the mine never sweeps past. Up and down stay smooth.' },
     { label: 'Roll', value: ROLL_LABEL[vrRoll], action: 'roll', detail: 'How fast the ship rolls. Off: the right grip does nothing.' },
     { label: 'Auto-level', value: vrAutoLevel ? 'On' : 'Off', action: 'level', detail: 'Rolls the ship slowly upright when you let go of the controls.' },
     { label: 'World size', value: WORLD_LABEL[vrWorldSize], action: 'world', detail: 'How big the mine feels around you.' },
