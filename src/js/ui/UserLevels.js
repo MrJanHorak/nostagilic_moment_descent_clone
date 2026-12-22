@@ -20,7 +20,7 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
     .user-level-library { position:fixed; inset:0; z-index:5000; display:grid; place-items:center; overflow:auto; box-sizing:border-box; padding:20px; background:#040b11; color:#deedf4; font:16px/1.5 var(--dk-font, system-ui), sans-serif; }
     .user-level-library * { box-sizing:border-box; }
     .user-level-library > article { width:min(960px,100%); max-height:calc(100dvh - 40px); overflow:auto; padding:24px 28px; }
-    .user-level-library h1 { margin:0; font:700 32px/1.1 var(--dk-font, system-ui); letter-spacing:.06em; color:#e9fbff; }
+    .user-level-library h1 { margin:0; font:400 30px/1.1 var(--dk-heading, system-ui); letter-spacing:.06em; color:#e9fbff; }
     .user-level-library p { color:#a9c0ce; }
     .user-level-library a { display:inline-block; font:inherit; color:#dcf8ff; background:#24485c; border:1px solid #5e9cae; border-radius:5px; padding:8px 12px; cursor:pointer; text-decoration:none; }
     .user-level-library button { min-height:38px; }

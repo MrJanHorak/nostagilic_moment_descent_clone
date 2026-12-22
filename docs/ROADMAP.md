@@ -1,4 +1,4 @@
-# DESCENDED: roadmap and status (updated Dec 10, 2026)
+# Kestrel Salvage: roadmap and status (updated Dec 10, 2026)
 
 This is the current roadmap. It replaced the October 22 version on Dec 10 (see git history for that one); [PROJECT_ASSESSMENT.md](PROJECT_ASSESSMENT.md) and the M1–M4 acceptance notes describe earlier history. The latest session handoff is [progress/NEXT_SESSION.md](progress/NEXT_SESSION.md).
 

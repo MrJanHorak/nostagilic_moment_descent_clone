@@ -515,9 +515,9 @@ class UIManager {
             display: grid; gap: 22px; }
           .dk-menu-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap;
             padding-bottom: 18px; border-bottom: 1px solid var(--dk-edge); }
-          .dk-wordmark { margin: 0; font: 700 clamp(48px, 7vw, 84px)/0.9 var(--dk-font); letter-spacing: 0.08em; color: #fff;
-            background: linear-gradient(#ffffff 30%, #46d8ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 14px rgba(0, 170, 255, 0.55)); }
+          .dk-wordmark { margin: 0; display: grid; font: 400 clamp(46px, 6.4vw, 78px)/0.9 var(--dk-heading); letter-spacing: 0.03em; color: var(--dk-amber); text-shadow: 0 2px 0 #7a4a05, 0 0 18px rgba(245, 158, 11, 0.3); }
+          .dk-wordmark small { font: 600 0.4em/1.2 var(--dk-font); letter-spacing: 0.62em; color: #cbd5e1; text-shadow: none; }
+          .dk-brand { display: flex; align-items: center; gap: 22px; } .dk-brand img { width: clamp(84px, 10vw, 128px); height: auto; }
           .dk-tagline { margin: 10px 0 0; color: var(--dk-dim); font: 400 17px/1.4 var(--dk-font); max-width: 46ch; }
           .dk-menu-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px 36px; align-items: start; }
           .dk-menu-col { display: grid; gap: 10px; align-content: start; }
@@ -534,12 +534,13 @@ class UIManager {
           @media (max-width: 760px) {
             .dk-menu { padding: 22px 18px; }
             .dk-menu-body { grid-template-columns: 1fr; }
+            .dk-wordmark { font-size: clamp(30px, 9.5vw, 46px); } .dk-brand { gap: 14px; } .dk-brand img { width: 72px; }
           }
           @media (max-height: 700px) { .dk-menu { gap: 14px; padding-top: 20px; } .dk-wordmark { font-size: 52px; } .dk-tagline { font-size: 15px; } }
           /* Big screens: a bigger console, so it does not float small in the middle. */
           @media (min-width: 1600px) and (min-height: 950px) {
             .dk-menu { width: min(1280px, calc(100vw - 64px)); padding: 40px 48px 30px; gap: 28px; }
-            .dk-wordmark { font-size: 108px; } .dk-tagline { font-size: 20px; }
+            .dk-wordmark { font-size: 96px; } .dk-brand img { width: 160px; } .dk-tagline { font-size: 20px; }
             .dk-menu .dk-btn { min-height: 56px; font-size: 18px !important; }
             .dk-menu .dk-btn .dk-meta { font-size: 15px; }
             .dk-menu #start-game-btn { min-height: 76px; font-size: 26px !important; }
@@ -552,10 +553,12 @@ class UIManager {
       menu.className = 'title-container dk-panel dk-menu';
       const head = document.createElement('header'); head.className = 'dk-menu-head';
       const brand = document.createElement('div');
-      const wordmark = document.createElement('h1'); wordmark.className = 'dk-wordmark'; wordmark.textContent = 'DESCENDED';
+      const wordmark = document.createElement('h1'); wordmark.className = 'dk-wordmark'; wordmark.append('KESTREL ', Object.assign(document.createElement('small'), { textContent: 'SALVAGE' }));
       const tagline = document.createElement('p'); tagline.className = 'dk-tagline';
-      tagline.textContent = 'Fly Kestrel Salvage’s ships into the sealed Asterion mines and bring the miners home.';
-      brand.append(wordmark, tagline);
+      tagline.textContent = 'Fly into the sealed Asterion mines and bring the miners home.';
+      const emblem = document.createElement('img'); emblem.src = '/brand/emblem.svg'; emblem.alt = '';
+      const names = document.createElement('div'); names.append(wordmark, tagline);
+      brand.className = 'dk-brand'; brand.append(emblem, names);
       const headActions = document.createElement('div'); headActions.className = 'dk-menu-account';
       head.append(brand, headActions);
       // Left: flying. Right: the ship, other modes and tools.
@@ -797,8 +800,8 @@ class UIManager {
     const style = document.createElement('style');
     style.textContent = `
       .pause-panel { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 22px 26px; display: grid; gap: 14px; }
-      .pause-panel h1 { margin: 0; text-align: center; font: 700 40px/1 var(--dk-font); letter-spacing: 0.12em; color: #fff;
-        background: linear-gradient(#ffffff 30%, #46d8ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      .pause-panel h1 { margin: 0; text-align: center; font: 400 38px/1 var(--dk-heading); letter-spacing: 0.12em; color: #fff;
+        background: linear-gradient(#ffffff 30%, #22d3ee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
         filter: drop-shadow(0 0 10px rgba(0, 170, 255, 0.5)); }
       .pause-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
       .pause-keys .continue-btn { grid-column: 1 / -1; min-height: 54px; font-size: 19px !important; }
@@ -1177,8 +1180,8 @@ class UIManager {
       display: 'grid', gap: '16px', justifyItems: 'center', textAlign: 'center' });
     const heading = document.createElement('h1');
     heading.textContent = title;
-    Object.assign(heading.style, { margin: '0', font: '700 clamp(30px, 5vw, 44px)/1.05 var(--dk-font)', letterSpacing: '0.08em', color: '#e9fbff',
-      textShadow: '0 0 14px rgba(70, 216, 238, 0.55)' });
+    Object.assign(heading.style, { margin: '0', font: '400 clamp(28px, 4.6vw, 42px)/1.05 var(--dk-heading)', letterSpacing: '0.04em', color: '#e9fbff',
+      textShadow: '0 0 14px rgba(34, 211, 238, 0.55)' });
     const description = document.createElement('p');
     description.textContent = message;
     Object.assign(description.style, { whiteSpace: 'pre-line', margin: '0', maxWidth: '64ch', font: '400 17px/1.55 var(--dk-font)', color: '#bfe6f0' });

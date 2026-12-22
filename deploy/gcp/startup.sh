@@ -1,5 +1,5 @@
 #!/bin/bash
-# DESCENDED game server: Compute Engine startup script (runs as root on every boot).
+# Kestrel Salvage game server: Compute Engine startup script (runs as root on every boot).
 # Installs Node and Caddy once, then fetches the latest code from GitHub, installs
 # the runtime dependency and (re)starts the server behind Caddy, which serves
 # wss:// with an automatic Let's Encrypt certificate.
@@ -14,7 +14,7 @@ set -euo pipefail
 meta() { curl -sf -H 'Metadata-Flavor: Google' "http://metadata.google.internal/computeMetadata/v1/$1" || true; }
 REPO=$(meta instance/attributes/repo); REPO=${REPO:-https://github.com/MrJanHorak/nostagilic_moment_descent_clone.git}
 BRANCH=$(meta instance/attributes/branch); BRANCH=${BRANCH:-main}
-ORIGINS=$(meta instance/attributes/allow-origins); ORIGINS=${ORIGINS:-https://aishootergame.netlify.app}
+ORIGINS=$(meta instance/attributes/allow-origins); ORIGINS=${ORIGINS:-https://kestrel-salvage.netlify.app}
 # Pilot accounts (email sign-in): the web API key from Identity Platform / Firebase.
 # The project defaults to this VM's own Google Cloud project.
 AUTH_KEY=$(meta instance/attributes/firebase-web-api-key)
@@ -71,7 +71,7 @@ BACKUP
 chmod 755 /usr/local/bin/descended-backup
 cat > /etc/systemd/system/descended-backup.service <<UNIT
 [Unit]
-Description=Back up DESCENDED server data
+Description=Back up Kestrel Salvage server data
 
 [Service]
 Type=oneshot
@@ -79,7 +79,7 @@ ExecStart=/usr/local/bin/descended-backup
 UNIT
 cat > /etc/systemd/system/descended-backup.timer <<UNIT
 [Unit]
-Description=Daily DESCENDED data backup
+Description=Daily Kestrel Salvage data backup
 
 [Timer]
 OnCalendar=*-*-* 04:17:00
@@ -92,7 +92,7 @@ UNIT
 # The game server listens only on localhost; Caddy is the public face.
 cat > /etc/systemd/system/descended.service <<UNIT
 [Unit]
-Description=DESCENDED game server
+Description=Kestrel Salvage game server
 After=network-online.target
 Wants=network-online.target
 
@@ -125,4 +125,4 @@ systemctl daemon-reload
 systemctl enable descended caddy
 systemctl enable --now descended-backup.timer
 systemctl restart descended caddy
-echo "DESCENDED game server: wss://$DOMAIN/play (health: https://$DOMAIN/health), origins: $ORIGINS"
+echo "Kestrel Salvage game server: wss://$DOMAIN/play (health: https://$DOMAIN/health), origins: $ORIGINS"

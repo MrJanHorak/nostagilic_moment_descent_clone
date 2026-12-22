@@ -1,3 +1,6 @@
+/** `descended` was the game's first name. Saved keys and file formats keep it, here and
+ * elsewhere, so existing progress, files and accounts still open. */
+
 /** A portable backup of built-in progression. Settings and authored levels have
  * their own device-local storage and are deliberately not part of this file. */
 export const PROGRESS_KEYS = Object.freeze(['descended.campaign.v1', 'descended.hangar.v1', 'descended.daily.v1']);
@@ -18,7 +21,7 @@ export function parseProgress(text) {
   if (typeof text !== 'string' || text.length > MAX_BACKUP_BYTES) throw new Error('This progress file is too large.');
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('This is not a valid progress file.'); }
-  if (!data || data.format !== 'descended-progress' || data.version !== 1 || !data.records || typeof data.records !== 'object' || Array.isArray(data.records)) throw new Error('This is not a supported DESCENDED progress file.');
+  if (!data || data.format !== 'descended-progress' || data.version !== 1 || !data.records || typeof data.records !== 'object' || Array.isArray(data.records)) throw new Error('This is not a supported Kestrel Salvage progress file.');
   /** @type {Record<string, string | null>} */ const records = {};
   for (const key of PROGRESS_KEYS) {
     const value = data.records[key];

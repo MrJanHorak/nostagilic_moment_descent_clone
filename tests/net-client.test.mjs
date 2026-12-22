@@ -110,20 +110,20 @@ test('lobby: server addresses, defaults and invite links', () => {
   assert.equal(normalizeServerUrl('  '), null);
   assert.equal(normalizeServerUrl('ws://'), null);
   assert.equal(officialServerUrl({ hostname: 'localhost' }), 'ws://localhost:8787/play');
-  assert.equal(officialServerUrl({ hostname: 'descended.netlify.app', protocol: 'https:' }), '', 'no guess for a hosted site');
-  assert.equal(officialServerUrl({ hostname: 'descended.netlify.app', protocol: 'https:' }, 'play.example.com'), 'wss://play.example.com/play');
+  assert.equal(officialServerUrl({ hostname: 'kestrel-salvage.netlify.app', protocol: 'https:' }), '', 'no guess for a hosted site');
+  assert.equal(officialServerUrl({ hostname: 'kestrel-salvage.netlify.app', protocol: 'https:' }, 'play.example.com'), 'wss://play.example.com/play');
   assert.ok(sameServer('play.example.com', 'wss://play.example.com/play', { protocol: 'https:' }));
   assert.ok(!sameServer('', ''), 'empty addresses never match');
   assert.deepEqual(parseInvite('?room=abcd&server=ws%3A%2F%2Fx%3A1%2Fplay'), { room: 'ABCD', server: 'ws://x:1/play' });
   assert.deepEqual(parseInvite('?room=ABIO'), { room: null, server: null }, 'I and O are never in codes');
-  const link = inviteLink('https://descended.netlify.app/?x=1#top', 'QRST', 'wss://play.example.com/play');
+  const link = inviteLink('https://kestrel-salvage.netlify.app/?x=1#top', 'QRST', 'wss://play.example.com/play');
   assert.deepEqual(parseInvite(new URL(link).search), { room: 'QRST', server: 'wss://play.example.com/play' });
-  const officialLink = inviteLink('https://descended.netlify.app/?server=wss%3A%2F%2Fold%2Fplay', 'QRST', 'wss://play.example.com/play', 'wss://play.example.com/play');
+  const officialLink = inviteLink('https://kestrel-salvage.netlify.app/?server=wss%3A%2F%2Fold%2Fplay', 'QRST', 'wss://play.example.com/play', 'wss://play.example.com/play');
   assert.deepEqual(parseInvite(new URL(officialLink).search), { room: 'QRST', server: null }, 'invites to the official server carry no address');
 });
 
 test('lobby: the official server is the default and invites to other servers are flagged', () => {
-  const page = { hostname: 'descended.netlify.app', protocol: 'https:' }, configured = 'play.example.com';
+  const page = { hostname: 'kestrel-salvage.netlify.app', protocol: 'https:' }, configured = 'play.example.com';
   const official = 'wss://play.example.com/play';
   assert.deepEqual(initialServerChoice({ page, configured }), { official, custom: false, address: '', fromInvite: false });
   assert.equal(initialServerChoice({ page, configured, saved: { server: 'wss://old.example/play' } }).custom, false, 'an address saved by older builds is not used');
@@ -140,7 +140,7 @@ test('lobby: the official server is the default and invites to other servers are
 test('accounts, scores and shared levels never use a server saved by the lobby or an invite', () => {
   const storage = { getItem: () => JSON.stringify({ name: ' Ana ', server: 'wss://evil.example/play', useCustom: true, customServer: 'wss://evil.example/play' }) };
   assert.deepEqual(savedServer(storage, { hostname: 'localhost', protocol: 'http:' }), { base: 'http://localhost:8787', name: 'Ana' });
-  assert.equal(savedServer(storage, { hostname: 'descended.netlify.app', protocol: 'https:' }).base, null, 'no official server, no account traffic');
+  assert.equal(savedServer(storage, { hostname: 'kestrel-salvage.netlify.app', protocol: 'https:' }).base, null, 'no official server, no account traffic');
 });
 
 test('server errors are explained to the player', () => {

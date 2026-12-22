@@ -390,7 +390,7 @@ export default class VrBuilder {
 
   /** @param {'main' | 'add' | 'item'} page @returns {import('../xr/VrMenu.js').VrMenuContent} */
   content(page) {
-    const model = this.edit.model(), color = '#46d8ee';
+    const model = this.edit.model(), color = '#22d3ee';
     if (page === 'add') return { title: 'ADD HERE', color, lines: [], items: PLACEABLE.map((entry, index) => ({ label: entry.label, action: /** @type {const} */ (`build:add:${index}`) })) };
     if (page === 'item') {
       const item = /** @type {any} */ (model.content(this.subject.id)), fixed = item.kind === 'spawn' || item.kind === 'exit';
@@ -454,11 +454,11 @@ export default class VrBuilder {
   /** The name over the item in question, and the sign on the left hand. */
   label() {
     const { tag, help, camera, carried } = this; if (!tag || !help || !camera) return;
-    help.write(this.status || (carried?.error ? carried.error : 'Building'), carried?.error ? '#ff7a70' : '#46d8ee', HELP);
+    help.write(this.status || (carried?.error ? carried.error : 'Building'), carried?.error ? '#ff7a70' : '#22d3ee', HELP);
     const id = carried?.id ?? this.aim?.id, marker = id ? this.viewport.markers.find(marker => marker.userData.contentId === id) : null;
     tag.mesh.visible = !!marker && !this.page;
     if (!marker || !id) return;
-    tag.write(carried?.error ? 'Does not fit here' : itemName(this.edit.model().content(id)), carried?.error ? '#ff7a70' : '#ffb547');
+    tag.write(carried?.error ? 'Does not fit here' : itemName(this.edit.model().content(id)), carried?.error ? '#ff7a70' : '#f59e0b');
     const eye = camera.getWorldPosition(new THREE.Vector3()), size = Math.max(0.3, eye.distanceTo(marker.position) * 0.26);
     tag.mesh.position.copy(marker.position); tag.mesh.position.y += 1.1 + size * 0.1;
     tag.mesh.scale.setScalar(size); camera.getWorldQuaternion(tag.mesh.quaternion);

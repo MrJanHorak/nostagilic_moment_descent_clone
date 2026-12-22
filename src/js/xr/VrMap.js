@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { THEME_FONT } from '../ui/Theme.js';
 import { drawExploration } from '../core/ExplorationMap.js';
 
 const WIDTH = 640, HEIGHT = 480, STRIP = 52, REFRESH_MS = 250;
@@ -31,7 +32,7 @@ export default class VrMap {
     drawExploration(ctx, map, ship.position, new THREE.Vector3(0, 0, -1).applyQuaternion(ship.quaternion),
       game.levelManager.interaction?.closedConnections ?? new Set(), WIDTH, HEIGHT - STRIP);
     ctx.fillStyle = '#0b2430'; ctx.fillRect(0, HEIGHT - STRIP, WIDTH, STRIP);
-    ctx.font = '26px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#c9e6ee';
+    ctx.font = `500 26px ${THEME_FONT}`; ctx.textBaseline = 'middle'; ctx.fillStyle = '#c9e6ee';
     const room = map?.current?.replaceAll('-', ' ') ?? 'Uncharted space';
     ctx.fillText(`${map?.visited.size ?? 0} / ${map?.document.rooms.length ?? 0} rooms · ${room}`, 18, HEIGHT - STRIP / 2, WIDTH - 36);
     ctx.textBaseline = 'alphabetic';

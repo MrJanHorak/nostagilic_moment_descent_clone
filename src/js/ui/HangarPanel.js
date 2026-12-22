@@ -20,7 +20,7 @@ const STATS = /** @type {const} */ ([['shields', 'Shields', 200], ['speed', 'Top
 const STYLE = `
 #hangar-panel { position: fixed; inset: 0; z-index: 2600; background: rgba(2, 6, 10, 0.94); display: flex; align-items: center; justify-content: center; color: #cafaff; font: 15px var(--dk-font, system-ui), sans-serif; }
 #hangar-panel .gp-panel { width: min(1120px, 96vw); max-height: calc(100dvh - 20px); overflow-y: auto; padding: 16px 22px; box-sizing: border-box; border: 1px solid #ffcf5a; border-radius: 10px; background: linear-gradient(rgba(0,0,0,0.7), rgba(20,12,0,0.85)); display: grid; gap: 12px; }
-#hangar-panel h2 { margin: 0; color: #fff; font: 700 26px/1.1 var(--dk-font, system-ui); letter-spacing: 0.08em; text-shadow: 0 0 8px #ffaa00; }
+#hangar-panel h2 { margin: 0; color: #fff; font: 400 26px/1.1 var(--dk-heading, system-ui); letter-spacing: 0.08em; text-shadow: 0 0 8px #ffaa00; }
 #hangar-panel .gp-list[aria-label="Ships"] { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 #hangar-panel .gp-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 #hangar-panel .gp-credits { color: #ffe08a; font-weight: bold; }

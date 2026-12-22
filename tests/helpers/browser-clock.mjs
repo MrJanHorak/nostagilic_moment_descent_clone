@@ -11,6 +11,8 @@ export async function openClockedGame(page, url) {
   await page.clock.install({ time: start });
   await page.goto(url);
   await page.locator('#start-game-btn').waitFor({ state: 'visible' });
+  // The title card times itself; stopped halfway it would cover the menu forever.
+  await page.locator('#loading-screen').waitFor({ state: 'detached' });
   await page.clock.pauseAt(start + 3600000);
   controlledPages.add(page);
 }

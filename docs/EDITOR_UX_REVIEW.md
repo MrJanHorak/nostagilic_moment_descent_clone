@@ -6,7 +6,7 @@ A hands-on review of the level designer at 1024×700, 1366×768 and 1920×1080, 
 
 | Problem | Fix |
 | --- | --- |
-| The top bar used two rows at 1366 wide: ten unrelated buttons in one flat row, plus a two-line title. | One row, grouped by job: **Open** (New mine, Open example, Open Deepworks, Import JSON), **Mission** (Story & radio, Reactor escape), **Test and save** (Playtest, Save to My Levels, Export JSON). The title is on one line; "DESCENDED" hides below 1500 px. |
+| The top bar used two rows at 1366 wide: ten unrelated buttons in one flat row, plus a two-line title. | One row, grouped by job: **Open** (New mine, Open example, Open Deepworks, Import JSON), **Mission** (Story & radio, Reactor escape), **Test and save** (Playtest, Save to My Levels, Export JSON). The title is on one line; "Kestrel Salvage" hides below 1500 px. |
 | At 1366×768 the 3D view got about 375 px of the 768 px height. Two status lines, a two-line help strip and a tall validation box took the rest. | The status lines sit side by side, help is one line, and a valid level shows a one-line validation bar. The view is now about 490 px tall (+30%). |
 | No quick camera angles: orbiting to see a layout from above took several drags. | **3D / Top / Front / Side** buttons next to Frame all, and keys **1–4**. |
 | The right-click menu was one list of up to 20 items. | Section headings: Selected item, Wall, Place here, Room. Order and keyboard behaviour are unchanged. |

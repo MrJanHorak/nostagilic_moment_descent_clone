@@ -30,9 +30,9 @@ export default class SettingsDialog {
         .control-settings { box-sizing: border-box; width: min(960px, calc(100vw - 32px));
           max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 28px;
           background: linear-gradient(180deg, #0a1a23, #050d13); color: #cafaff; border: 1px solid #1f4a5c; border-radius: 6px;
-          box-shadow: 0 0 0 1px #000a, 0 24px 70px #000a, inset 0 1px 0 #46d8ee2e; font: 16px/1.4 var(--dk-font, Arial), sans-serif; }
+          box-shadow: 0 0 0 1px #000a, 0 24px 70px #000a, inset 0 1px 0 #22d3ee2e; font: 16px/1.4 var(--dk-font, Arial), sans-serif; }
         .control-settings::backdrop { background: #000b; }
-        .control-settings h2 { margin: 0 0 14px; color: white; font: 700 26px/1.1 var(--dk-font, Arial); letter-spacing: 0.08em; }
+        .control-settings h2 { margin: 0 0 14px; color: white; font: 400 26px/1.1 var(--dk-heading, Arial); letter-spacing: 0.08em; }
         .control-settings .settings-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 28px; }
         .control-settings section { min-width: 0; }
         .control-settings h3 { margin: 6px 0 4px; padding-bottom: 6px; border-bottom: 1px solid #1f4a5c; color: #8fb6c3; font: 600 15px/1.2 var(--dk-font, Arial); letter-spacing: 0.06em; }

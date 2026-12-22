@@ -20,7 +20,7 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
     .mission-library * { box-sizing:border-box; }
     .mission-library > article { width:min(1100px,100%); max-height:calc(100dvh - 48px); overflow:auto; padding:24px 28px; }
     .mission-library .mission-grid, .mission-library .team-missions { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap:14px; margin:14px 0; }
-    .mission-library h1 { font:700 34px/1.1 var(--dk-font, system-ui); letter-spacing:.06em; margin:0 0 8px; color:#e9fbff; }
+    .mission-library h1 { font:400 32px/1.1 var(--dk-heading, system-ui); letter-spacing:.06em; margin:0 0 8px; color:#e9fbff; }
     .mission-library .eyebrow { color:#70d2db; letter-spacing:.18em; font-size:12px; }
     .mission-library p { color:#9fb8c9; margin:8px 0 20px; }
     .mission-library .mission-card { border:1px solid #1f4a5c; background:#0b1d27; border-radius:5px; padding:16px; margin:0; }
@@ -42,7 +42,7 @@ export default function createMissionSelect(levels, choose, back, options = {}) 
     .mission-library button:focus-visible, .mission-library summary:focus-visible { outline:2px solid #a4edf3; outline-offset:4px; }
   `;
   const article = document.createElement('article');
-  const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'DESCENDED / OPERATIONS';
+  const eyebrow = document.createElement('div'); eyebrow.className = 'eyebrow'; eyebrow.textContent = 'KESTREL SALVAGE / OPERATIONS';
   const title = document.createElement('h1'); title.id = 'mission-library-title'; title.textContent = 'SELECT MISSION';
   const help = document.createElement('p'); help.textContent = 'Authored missions: find the route, restore systems, and get out. C: camera · L: lights · H: HUD.';
   article.append(eyebrow, title, help);

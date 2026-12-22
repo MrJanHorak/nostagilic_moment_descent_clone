@@ -7,7 +7,7 @@ Fly a mission seated in a VR headset through WebXR, alone or in an online room w
 ## How to try it
 
 1. Serve the game over **HTTPS** or from `localhost` (WebXR needs a secure origin). `npm run dev` on the PC works for PC VR. For a standalone headset, open the deployed site in the headset's browser.
-2. Choose **Enter VR** (bottom right), on the main menu or during a mission. From the main menu, your next campaign mission waits, paused, behind the mission list. A running mission pauses by itself. The button only appears when the browser reports `immersive-vr` support.
+2. Choose **Enter VR** (bottom right), on the main menu or during a mission. From the main menu, your next campaign mission waits, paused, behind the mission list. A running mission pauses by itself. The title card covers the first 2.5 seconds while the graphics are prepared (trigger or A skips it; `src/js/xr/VrSplash.js`); online matches start without it. The button only appears when the browser reports `immersive-vr` support.
 3. Put on the headset. The mission is still paused: press **Y** to fly.
 4. From then on you can stay in the headset: pausing, restarting, choosing missions, the hangar and moving to the next mission all happen in the VR menu. **Leave VR** in that menu, or the headset's system button, pauses the mission and brings back the desktop screens.
 

@@ -11,6 +11,7 @@ import VrPages from '../src/js/xr/VrPages.js';
 import Hangar from '../src/js/core/Hangar.js';
 import VrComfort, { discomfortRate, vignetteTarget } from '../src/js/xr/VrComfort.js';
 import UserSettings from '../src/js/core/UserSettings.js';
+import VrSplash, { VR_SPLASH_SECONDS } from '../src/js/xr/VrSplash.js';
 import VrMode, { VR_WORLD_SCALE, panelContent, vrOptions } from '../src/js/xr/VrMode.js';
 import mergeStaticMeshes from '../src/js/utils/mergeStaticMeshes.js';
 import { updateVrPilotMarker } from '../src/js/xr/VrPilotMarker.js';
@@ -544,4 +545,13 @@ test('your own levels, campaigns and the daily challenge fly from the VR menu', 
   finish(); vr.choose('next'); assert.equal(game.session.phase, 'playing'); assert.equal(game.userCampaign.missionId, 'm2', 'the next mission starts without the page behind the headset');
   finish(); vr.choose('next'); assert.equal(vr.pages.page, 'levels', 'a deleted level says so'); assert.match(vr.pages.content().lines[0], /no longer/);
   vr.pages.close(); vr.choose('daily'); assert.equal(game.session.phase, 'playing'); assert.ok(game.daily);
+});
+
+test('the title card covers uneven first frames, can be skipped, and never shows without a picture', () => {
+  const splash = new VrSplash(); splash.show(); assert.equal(splash.update(0.01), false, 'no picture: straight in');
+  splash.image = /** @type {any} */ ({}); splash.show(); assert.equal(splash.group.visible, true);
+  assert.equal(splash.update(30), true, 'one long hitch does not use up the card');
+  let time = 0; while (splash.update(1 / 72)) time += 1 / 72;
+  assert.ok(time > VR_SPLASH_SECONDS && time < VR_SPLASH_SECONDS + 0.5); assert.equal(splash.group.visible, false);
+  splash.show(); splash.skip(); time = 0; while (splash.update(1 / 72)) time += 1 / 72; assert.ok(time < 0.45, 'skipping leaves only the fade');
 });

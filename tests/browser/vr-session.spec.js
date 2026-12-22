@@ -13,6 +13,8 @@ function watch(page) {
   return errors;
 }
 const frames = (page, count = 5) => page.evaluate(n => window.headset.frames(n), count);
+/** The title card covers the first seconds: a trigger skips it, then it fades. */
+const skipCard = async page => { await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 45); };
 const lit = page => page.evaluate(() => window.headset.lit());
 
 test.describe('VR session on a standalone headset', () => {
@@ -23,6 +25,8 @@ test.describe('VR session on a standalone headset', () => {
     await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/');
     await page.locator('#enter-vr').click();
     await page.waitForFunction(() => window.headset.session?.frames > 5);
+    expect(await lit(page), 'the title card is dark around the edges').toBeGreaterThan(0.02);
+    await skipCard(page);
     expect(await lit(page), 'the mission list and cabin are drawn').toBeGreaterThan(0.2);
     // The list opens on the next mission: the trigger starts it.
     await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
@@ -52,6 +56,7 @@ test.describe('VR session on a standalone headset', () => {
     await expect(page.locator('#build-in-vr')).toBeVisible();
     await page.locator('#enter-vr').click();
     await page.waitForFunction(() => window.headset.session?.frames > 5);
+    await skipCard(page);
     await page.evaluate(() => { window.game = window.owners.find(owner => owner.vr); });
     await expect(page.locator('#build-in-vr')).toBeHidden();
     await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
@@ -99,6 +104,7 @@ test.describe('VR session on a standalone headset', () => {
     await expect(page.locator('#enter-vr')).toHaveText('Fly “Untitled mine” in VR');
     await page.locator('#enter-vr').click();
     await page.waitForFunction(() => window.headset.session?.frames > 5);
+    await skipCard(page);
     const state = () => page.evaluate(() => { const game = window.owners.find(owner => owner.vr); return [game.session.phase, game.levelManager.currentLevel.name]; });
     expect(await state()).toEqual(['paused', 'Untitled mine']);
     await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);

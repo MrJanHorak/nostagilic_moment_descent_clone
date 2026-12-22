@@ -41,7 +41,7 @@ gcloud services enable compute.googleapis.com
 
 # 2. Open the web ports (Caddy answers on 80 for the certificate, 443 for wss://).
 gcloud compute firewall-rules create descended-web \
-  --allow=tcp:80,tcp:443 --target-tags=descended --description="DESCENDED game server"
+  --allow=tcp:80,tcp:443 --target-tags=descended --description="Kestrel Salvage game server"
 
 # 3. Create the free-tier VM. The startup script installs and starts everything.
 gcloud compute instances create descended-server \
@@ -50,7 +50,7 @@ gcloud compute instances create descended-server \
   --boot-disk-size=30GB --boot-disk-type=pd-standard \
   --tags=descended \
   --metadata-from-file=startup-script=deploy/gcp/startup.sh \
-  --metadata=allow-origins=https://aishootergame.netlify.app
+  --metadata=allow-origins=https://kestrel-salvage.netlify.app
 
 # 4. Keep the external IP from changing on restarts by promoting the VM's
 #    current address to a static one. Google says the free tier does not charge
@@ -61,7 +61,7 @@ gcloud compute addresses create descended-ip --region=us-east1 --addresses="$IP"
 echo "Your server: wss://${IP//./-}.sslip.io/play"
 ```
 
-Give it 2–3 minutes for the first boot, then open `https://<ip-with-dashes>.sslip.io/health` in a browser. It should answer `{"ok":true,"game":"descended",...}`.
+Give it 2–3 minutes for the first boot, then open `https://<ip-with-dashes>.sslip.io/health` in a browser. It should answer `{"ok":true,"game":"kestrel-salvage",...}`.
 
 **Tell the website where the server is.** In Netlify, go to Site configuration → Environment variables and add:
 
@@ -115,10 +115,10 @@ The host-controlled online waiting room needs both the updated website and the u
 
 - **Logs:** `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo journalctl -u descended -n 100 --no-pager'`
 - **Status:** `https://<ip-with-dashes>.sslip.io/health` shows the open rooms and connected players.
-- **Also allow local testing:** add more sites to `allow-origins`, separated by commas, for example `https://aishootergame.netlify.app,http://localhost:5173`. Then update the metadata and rerun the startup script:
+- **Also allow local testing:** add more sites to `allow-origins`, separated by commas, for example `https://kestrel-salvage.netlify.app,http://localhost:5173`. Then update the metadata and rerun the startup script:
   ```bash
   gcloud compute instances add-metadata descended-server --zone=us-east1-b \
-    --metadata=allow-origins=https://aishootergame.netlify.app,http://localhost:5173
+    --metadata=allow-origins=https://kestrel-salvage.netlify.app,http://localhost:5173
   ```
 - **Leaderboards and shared levels:** the server keeps them in `/var/lib/descended` (`scores.json`, `levels/` and accounts), which survives updates and restarts.
 - **Backups:** the startup script installs a daily backup (04:17 UTC) to `/var/backups/descended/descended-YYYY-MM-DD.tgz` and keeps 14 days. Check it with `sudo systemctl list-timers descended-backup` and `sudo ls -l /var/backups/descended`, or run one now with `sudo systemctl start descended-backup`. That copy lives on the same disk, so also pull one off the VM now and then: `gcloud compute ssh descended-server --zone=us-east1-b --command='sudo tar czf - /var/lib/descended' > descended-data.tgz`.
@@ -139,7 +139,7 @@ The host-controlled online waiting room needs both the updated website and the u
   The server checks sign-in tokens against this VM's own project; if the accounts live in another project, also add `firebase-project-id=<project id>`. Saves are kept in `/var/lib/descended/accounts/`, one file per account. The website needs no extra setting: once `https://<ip-with-dashes>.sslip.io/account/config` answers `{"enabled":true,...}`, the main menu shows **SIGN IN**. The web API key is public by design; restrict it in Cloud Console → Credentials to your site's address and to the *Identity Toolkit API* and *Token Service API*.
 - **Moderating shared levels:** the startup script creates an admin token once; read it with `sudo cat /etc/descended/env` (an `ADMIN_TOKEN` you set earlier in a `systemctl edit` drop-in is kept instead). Players can **Report** a shared level; three different reporters hide it from the library until you review it. From your own computer:
   ```bash
-  export DESCENDED_SERVER=https://<ip-with-dashes>.sslip.io ADMIN_TOKEN=<token>
+  export KESTREL_SERVER=https://<ip-with-dashes>.sslip.io ADMIN_TOKEN=<token>
   node scripts/moderate.mjs            # reported levels, hidden ones first
   node scripts/moderate.mjs keep <id>   # reviewed and fine: clear reports, show it again
   node scripts/moderate.mjs delete <id> # remove it

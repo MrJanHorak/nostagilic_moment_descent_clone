@@ -1,5 +1,5 @@
-// Review reported shared levels on a DESCENDED game server.
-//   DESCENDED_SERVER=https://host ADMIN_TOKEN=... node scripts/moderate.mjs            list reported levels
+// Review reported shared levels on a Kestrel Salvage game server.
+//   KESTREL_SERVER=https://host ADMIN_TOKEN=... node scripts/moderate.mjs            list reported levels
 //   ... node scripts/moderate.mjs keep <id>     clear its reports and show it again
 //   ... node scripts/moderate.mjs delete <id>   remove it from the library
 //   ... node scripts/moderate.mjs show <id>     download its document to <id>.json to look at
@@ -7,7 +7,7 @@
 //   ... node scripts/moderate.mjs unfeature     clear it
 import { writeFile } from 'node:fs/promises';
 
-const base = (process.env.DESCENDED_SERVER ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
+const base = (process.env.KESTREL_SERVER ?? process.env.DESCENDED_SERVER ?? 'http://127.0.0.1:8787').replace(/\/+$/, '');
 const token = process.env.ADMIN_TOKEN;
 if (!token) { console.error('Set ADMIN_TOKEN (on the VM: sudo cat /etc/descended/env).'); process.exit(1); }
 const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };

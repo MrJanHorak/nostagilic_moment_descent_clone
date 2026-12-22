@@ -133,13 +133,13 @@ test('a room refuses a ninth player and other origins can be blocked', async t =
   const late = await connect(port); late.send({ t: 'hello', protocol: 2, name: 'Late', room });
   assert.equal((await late.next(type('error'))).error, 'room-full');
 
-  const strict = await server(t, { allowOrigins: ['https://descended.example'] });
+  const strict = await server(t, { allowOrigins: ['https://kestrel.example'] });
   const upgrade = origin => new Promise(resolve => {
     const socket = connectTcp(strict.port, '127.0.0.1', () => socket.write(`GET /play HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nOrigin: ${origin}\r\n\r\n`));
     socket.once('data', data => { resolve(data.toString().split('\r\n')[0]); socket.destroy(); });
   });
   assert.match(await upgrade('https://evil.example'), /403/);
-  assert.match(await upgrade('https://descended.example'), /101/);
+  assert.match(await upgrade('https://kestrel.example'), /101/);
 });
 
 test('caps: connections per address, rooms per minute and total rooms are limited, and freed when pilots leave', async t => {

@@ -22,7 +22,7 @@ function buildMarker(group) {
   const ctx = canvas?.getContext?.('2d');
   if (canvas && ctx) {
     canvas.width = 128; canvas.height = 64;
-    ctx.fillStyle = '#46d8ee'; ctx.fillRect(8, 8, 112, 48);
+    ctx.fillStyle = '#22d3ee'; ctx.fillRect(8, 8, 112, 48);
     ctx.fillStyle = '#04090e'; ctx.font = 'bold 36px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('VR', 64, 33);
     const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
     badge.name = 'vrBadge'; badge.scale.set(0.5, 0.25, 1); badge.position.set(0, 1.25, 0);

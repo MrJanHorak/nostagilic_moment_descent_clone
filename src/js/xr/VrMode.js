@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { THEME_FONT } from '../ui/Theme.js';
 import { traceShot } from '../utils/combatTrace.js';
 import { neutralFlight } from '../core/GamepadInput.js';
 import { failureCause } from '../core/MissionDebrief.js';
@@ -8,6 +9,7 @@ import { VR_WORLD_SCALE, VR_WORLD_SCALES } from './worldScale.js';
 import VrComfort from './VrComfort.js';
 import VrLowPower from './VrLowPower.js';
 import VrMap from './VrMap.js';
+import VrSplash from './VrSplash.js';
 import VrPages from './VrPages.js';
 import { wrapText } from './wrapText.js';
 import VrMenu, { nextComfort, nextRoll, nextTurn, nextWorldSize, vrComfortContent, vrMenuContent } from './VrMenu.js';
@@ -85,7 +87,7 @@ export default class VrMode {
     /** A saved level to fly first, sent here by the level builder (`/?mine=key`). */
     this.requested = new URLSearchParams(globalThis.location?.search ?? '').get('mine');
     this.smoother = new PoseSmoother(() => this.movingObjects());
-    this.menu = new VrMenu(); this.pages = new VrPages(game); this.map = new VrMap(); this.pageKey = ''; this.menuOpensAt = 0;
+    this.menu = new VrMenu(); this.pages = new VrPages(game); this.map = new VrMap(); this.splash = new VrSplash(); this.pageKey = ''; this.menuOpensAt = 0;
     /** The level builder was chosen once; a second press leaves the mission. */
     this.leaving = false;
     this.comfort = new VrComfort();
@@ -98,7 +100,7 @@ export default class VrMode {
     this.panel = this.createPanel(); this.reticle = this.createReticle();
     if (game.cockpit) {
       // The vignette follows the head: it hangs off the cockpit camera, which the headset poses.
-      game.cockpit.scene.add(this.panel.mesh, this.reticle, this.menu.mesh, this.map.mesh, game.cockpit.camera);
+      game.cockpit.scene.add(this.panel.mesh, this.reticle, this.menu.mesh, this.map.mesh, this.splash.group, game.cockpit.camera);
       game.cockpit.camera.add(this.comfort.mesh);
     }
   }
@@ -130,7 +132,7 @@ export default class VrMode {
    * @param {any} [nav] */
   async detect(nav = globalThis.navigator) {
     try { this.supported = !!(await nav?.xr?.isSessionSupported?.('immersive-vr')); } catch { this.supported = false; }
-    if (this.supported) this.createButton();
+    if (this.supported) { this.createButton(); this.splash.prepare(); }
     return this.supported;
   }
 
@@ -148,7 +150,7 @@ export default class VrMode {
     button.textContent = own ? `Fly “${own}” in VR` : 'Enter VR'; button.hidden = true;
     button.title = 'Fly in a VR headset. The mission stays paused until you choose Resume or press Y.';
     // The theme positions its own buttons, so the corner belongs to a holder.
-    const corner = document.createElement('div'); 
+    const corner = document.createElement('div');
     const build = document.createElement('a');
     build.id = 'build-in-vr'; build.className = 'dk-btn'; build.href = '/editor.html'; build.hidden = true;
     build.textContent = 'Build levels in VR'; build.title = 'Opens the level designer; press Build in VR there.';
@@ -192,6 +194,7 @@ export default class VrMode {
       if (choosing) { if (!flying) this.game.continueCampaign(); this.game.pauseGame(); }
       this.start(session);
       if (choosing && !flying) this.openPage('missions');
+      if (!this.game.online) this.splash.show(); // A match does not wait.
       return true;
     } catch (error) {
       console.warn('VR session failed to start:', error);
@@ -219,7 +222,7 @@ export default class VrMode {
     if (!this.presenting) return;
     this.presenting = false; this.session = null;
     if (this.game.inputManager) this.game.inputManager.xrAnalog = neutralFlight();
-    this.pages.close(); this.map.reset();
+    this.pages.close(); this.map.reset(); this.splash.hide();
     this.applyLayout(this.previewing); this.syncLowPower();
     // Back at the desk: the HTML pause menu takes over.
     this.game.pauseGame();
@@ -260,7 +263,10 @@ export default class VrMode {
     // A settings change re-applies the saved camera view; a headset always flies from the cockpit.
     this.game.shipView.mode = 'cockpit';
     this.syncLowPower();
-    if (this.presenting) this.pollControllers();
+    const started = globalThis.performance?.now?.() ?? Date.now();
+    if (this.splash.update(this.lastFrameAt === undefined ? 0 : (started - this.lastFrameAt) / 1000)) {
+      if (this.buttons.presses(this.hands()).some(action => action === 'fire' || action === 'interact')) this.splash.skip();
+    } else if (this.presenting) this.pollControllers();
     this.smooth();
     this.updateMenu();
     const flying = this.game.session.phase === 'playing';
@@ -504,10 +510,10 @@ export default class VrMode {
     ctx.fillStyle = 'rgba(4, 12, 18, 0.82)'; ctx.fillRect(0, 0, PANEL_WIDTH, PANEL_HEIGHT);
     ctx.strokeStyle = '#1f4a5c'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, PANEL_WIDTH - 4, PANEL_HEIGHT - 4);
     ctx.textBaseline = 'top';
-    ctx.font = 'bold 40px system-ui, sans-serif'; ctx.fillStyle = content.color;
+    ctx.font = `700 40px ${THEME_FONT}`; ctx.fillStyle = content.color;
     const [title = ''] = wrapText(ctx, content.title, PANEL_WIDTH - 48, 1);
     ctx.fillText(title, 24, 22);
-    ctx.font = '34px system-ui, sans-serif'; ctx.fillStyle = content.detailColor ?? '#c9e6ee';
+    ctx.font = `500 34px ${THEME_FONT}`; ctx.fillStyle = content.detailColor ?? '#c9e6ee';
     wrapText(ctx, content.detail, PANEL_WIDTH - 48, stats ? 3 : 4).forEach((line, i) => ctx.fillText(line, 24, 84 + i * 46));
     if (stats) { ctx.font = '26px monospace'; ctx.fillStyle = '#ffd08a'; ctx.textAlign = 'right'; ctx.fillText(stats, PANEL_WIDTH - 24, PANEL_HEIGHT - 42); ctx.textAlign = 'left'; }
     texture.needsUpdate = true;

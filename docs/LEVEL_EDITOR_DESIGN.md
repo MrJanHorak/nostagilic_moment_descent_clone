@@ -1,4 +1,4 @@
-# DESCENDED: level designer proposal
+# Kestrel Salvage: level designer proposal
 
 > Historical proposal, with status updated October 22: [M4's functional workflow is owner-accepted](M4_ACCEPTANCE.md). The editor now supports shared formats 1–12, including vertical/sloped/diagonal spaces, loops, multiple wall openings, resizing, content movement, doors, fields, surface hazards and reactors/countdowns. [My Levels](USER_LEVELS.md) adds local save/update/copy and sharing; Playtest uses the shared runtime. Use the [developer guide](../DEVELOPER_GUIDE.md), [document format](LEVEL_DOCUMENT_FORMAT.md) and [roadmap](ROADMAP.md) for current behavior. Statements and the illustrative JSON below describe the October 14 proposal, not current limitations or a compatible runtime file. Freeform vertex editing remains deferred.
 

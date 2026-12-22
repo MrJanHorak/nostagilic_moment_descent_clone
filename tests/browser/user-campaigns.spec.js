@@ -82,5 +82,5 @@ test('production: build a campaign in My Levels, brief, play, chain, export, imp
   await expect(page.getByRole('status')).toContainText('Imported campaign Ridge Run with 2 level(s)');
   await expect(region(page, 'Alpha')).toHaveCount(2);
   await page.locator('#user-campaign-file').setInputFiles({ name: 'level.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(createDocument())) });
-  await expect(page.getByRole('status')).toContainText('not a DESCENDED campaign');
+  await expect(page.getByRole('status')).toContainText('not a Kestrel Salvage campaign');
 });
