@@ -77,7 +77,7 @@ class EnemyManager {
     this.levelComplete = false;
     /** @type {import('../combatContracts.js').EnemyDropSink | null} */
     this.powerUpManager = null;
-    /** @type {((id: string, cause: import('../contracts.js').DefeatCause) => void) | null} */
+    /** @type {((id: string, cause: import('../contracts.js').DefeatCause, wreck?: { type: import('../contracts.js').EnemyType, position: THREE.Vector3 }) => void) | null} */
     this.onEnemyDefeated = null;
 
     // Tunnel properties (used for spawning calculations)
@@ -957,7 +957,7 @@ class EnemyManager {
     // One disposal path for shot deaths, ramming and ordinary teardown.
     // Only combat destruction below emits objective progress; removeEnemy never does.
     if (spawnId) {
-      this.onEnemyDefeated?.(spawnId, cause);
+      this.onEnemyDefeated?.(spawnId, cause, { type: enemy.type.name, position: enemy.mesh.position.clone() });
       if (!this.isCurrent(generation, sessionId)) return true;
       this.gameState.uiManager?.updateEnemyCount?.(this.destroyedPredefinedEnemies.size, this.totalPredefinedEnemies);
       this.checkLevelCompletion();

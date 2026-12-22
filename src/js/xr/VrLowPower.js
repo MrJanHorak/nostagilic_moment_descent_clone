@@ -73,6 +73,7 @@ export default class VrLowPower {
     const { enemyManager, powerUpManager, scene } = this.game;
     for (const enemy of enemyManager?.enemies ?? []) this.skipIfUnseen(enemy.mesh);
     for (const powerup of powerUpManager?.powerups ?? []) this.skipIfUnseen(powerup.mesh);
+    for (const item of this.game.salvage?.group.children ?? []) this.skipIfUnseen(item);
     for (const item of scene?.getObjectByName('story-content')?.children ?? []) this.skipIfUnseen(item);
   }
 

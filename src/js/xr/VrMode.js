@@ -342,7 +342,7 @@ export default class VrMode {
     this.menu.show(vrMenuContent({
       phase, leaving: this.leaving, hasNext: hasNext && !game.online, online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
-      rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
+      rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null, credits: game.lastCredits ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
     }));
   }
