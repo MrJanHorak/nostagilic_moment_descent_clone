@@ -6,6 +6,9 @@ import DestroyerMeshBuilder from './meshBuilders/DestroyerMeshBuilder.js';
 import BossMeshBuilder from './meshBuilders/BossMeshBuilder.js';
 import disposeObject from '../utils/disposeObject.js';
 
+/** Mine robots read better slightly smaller than the original tunnel models, next to miners and doorways. */
+export const AUTHORED_ROBOT_SCALE = 0.8;
+
 /** Refresh an enemy's hit box from its mesh, restored to full size when the
  * visible model is drawn smaller (see `scale` in createEnemy).
  * @param {{mesh: THREE.Object3D, collider: THREE.Box3, hitScale?: number}} enemy */

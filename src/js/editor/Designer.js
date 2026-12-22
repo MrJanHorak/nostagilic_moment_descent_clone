@@ -23,6 +23,7 @@ import { faceLabel } from './EditorPicking.js';
 import { validationTarget } from './ValidationNavigation.js';
 import { playtestFromRoom } from './PlaytestStart.js';
 import TutorialPanel from './Tutorial.js';
+import VrBuilder from './VrBuilder.js';
 
 const host = document.querySelector('#designer');
 if (!(host instanceof HTMLElement)) throw new Error('Designer host is missing.');
@@ -32,7 +33,7 @@ host.innerHTML = `
     <nav aria-label="Document controls">
       <div class="nav-group" role="group" aria-label="Open"><button id="new">New mine</button><button id="sample">Open example</button><button id="deepworks">Open Deepworks</button><button id="import">Import JSON</button></div>
       <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings" aria-label="Story &amp; radio…" title="Story &amp; radio: messages, data logs and miners">Story…</button><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
-      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
+      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="build-vr" hidden title="Put on a headset and move things around inside this mine at full size">Build in VR</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
     </nav>
     <input id="file" type="file" accept=".json,application/json" hidden />
   </header>
@@ -515,7 +516,7 @@ element('apply-opening').onclick = () => perform(() => {
 element('apply-door').onclick = () => perform(() => model.setDoor(select('opening-connection').value, select('door-relay').value, { sliding: true }));
 /** Undo or redo one step and say which edit it was. @param {'undo' | 'redo'} kind */
 function stepHistory(kind) {
-  let label = '';
+  let label = ''; element('notice').textContent = '';
   perform(() => { label = kind === 'undo' ? model.undo() : model.redo(); });
   if (label) element('notice').textContent = `${kind === 'undo' ? 'Undid' : 'Redid'}: ${label}`;
 }
@@ -680,6 +681,20 @@ function startTutorial() {
 element('start-tutorial').onclick = startTutorial;
 element('open-tutorial').onclick = () => { if (tutorial.open) tutorial.hide(); else if (tutorial.saved() > 0) tutorial.show(); else startTutorial(); };
 element('dismiss-first-run').onclick = () => { try { localStorage.setItem(FIRST_RUN_KEY, 'dismissed'); } catch { /* Session-only dismissal. */ } element('first-run').hidden = true; };
+/** Edits made in a headset are ordinary edits: same rules, undo steps and draft. */
+const vrBuilder = new VrBuilder(viewport, {
+  model: () => model,
+  run: action => {
+    try { commit(action); return ''; }
+    catch (error) { report(error); viewport.show(model.document); return element('notice').textContent ?? ''; }
+  },
+  history: kind => { stepHistory(kind); return element('notice').textContent || `Nothing to ${kind}`; },
+  save: () => { saveToLibrary(false); return element('notice').textContent ?? ''; },
+});
+void vrBuilder.supported().then(supported => { button('build-vr').hidden = !supported; });
+element('build-vr').onclick = () => { menu?.close(false); vrBuilder.enter().catch(error => { console.warn('VR session failed to start:', error); report(new Error('VR could not start. Check the headset is connected and awake.')); }); };
+// Development only: drive the builder without a headset (`?vrpreview`).
+if (import.meta.env?.DEV && new URLSearchParams(location.search).has('vrpreview')) /** @type {any} */ (window).vrBuilder = vrBuilder;
 setInspector('room'); refreshDraftStatus(); refresh(); viewport.frame();
 element('save-library-copy').hidden = !libraryKey;
 if (libraryNotice) element('notice').textContent = libraryNotice;

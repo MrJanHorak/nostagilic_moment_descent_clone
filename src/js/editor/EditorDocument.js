@@ -726,26 +726,26 @@ export default class EditorDocument {
     });
   }
 
-  /** Stage a same-room item move without touching the document or history.
+  /** Stage an item move, within its room or into another, without touching the document or history.
    * Preserve spawn quaternion, objective membership and relay/door references.
-   * @param {string} id @param {number[]} world */
-  previewContentMove(id, world) {
+   * @param {string} id @param {number[]} world @param {string} [roomId] */
+  previewContentMove(id, world, roomId = this.content(id).roomId) {
     if (world.length !== 3 || !world.every(Number.isFinite)) throw new Error('Choose a finite world position [x, y, z].');
-    const content = this.content(id), room = this.room(content.roomId);
+    const room = this.room(roomId);
     const position = /** @type {[number, number, number]} */ (toLocal(room, world).map(value => Math.round(value / GRID) * GRID));
     const document = copy(this.document);
     const item = placed(document, id);
     if (!item) throw new Error('Select mission content.');
-    item.position = position;
+    item.roomId = roomId; item.position = position;
     const validation = validateLevelDocument(document);
     return { document, world: toWorld(room, position), error: validation.valid ? '' : validation.errors.slice(0, 3).map(issue => issue.message).join('\n') };
   }
 
   /** A complete drag is one validated undo command. Preview and release share
    * the same local-grid/clearance checks; rejected moves leave history intact.
-   * @param {string} id @param {number[]} world */
-  moveContent(id, world) {
-    const preview = this.previewContentMove(id, world);
+   * @param {string} id @param {number[]} world @param {string} [roomId] */
+  moveContent(id, world, roomId) {
+    const preview = this.previewContentMove(id, world, roomId);
     if (preview.error) throw new Error(preview.error);
     this.change(draft => Object.assign(draft, preview.document));
   }

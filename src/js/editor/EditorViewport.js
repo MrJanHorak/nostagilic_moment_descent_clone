@@ -19,6 +19,7 @@ export default class EditorViewport {
    * @param {{selectTarget?: (target: import('./EditorPicking.js').ViewportTarget) => void, context?: (target: import('./EditorPicking.js').ViewportTarget) => void, dismiss?: () => void, resize?: (id: string, size: number[]) => void, resizePreview?: (size: number[], error?: string) => void, moveContent?: (id: string, world: number[]) => void, contentPreview?: (id: string, world: number[]) => {world: number[], error: string}, cancel?: () => void}} [interaction] */
   constructor(host, select, commit, interaction = {}) {
     this.host = host; this.select = select; this.commit = commit;
+    /** The headset draws this scene now (VrBuilder), so the page must not. */ this.presenting = false;
     this.interaction = interaction;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -102,11 +103,12 @@ export default class EditorViewport {
     this.resize();
   }
   resize() {
+    if (this.presenting) return;
     const width = this.host.clientWidth, height = this.host.clientHeight;
     if (!width || !height) return;
     this.renderer.setSize(width, height); this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.render();
   }
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() { if (!this.presenting) this.renderer.render(this.scene, this.camera); }
   previewContentMove() {
     const marker = this.markers.find(marker => marker.userData.contentId === this.selectedContent);
     if (!marker || this.transform.object !== this.contentPivot) return;

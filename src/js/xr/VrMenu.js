@@ -7,7 +7,7 @@ import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserS
  * and the trigger. The desktop screens still open underneath for after VR. */
 
 /** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty'
- *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}`} VrMenuAction */
+ *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}`} VrMenuAction */
 /** `value` is drawn at the right; `detail` explains the item while it is in focus.
  * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
 /** @typedef {{ title: string, color: string, lines: string[], items: VrMenuItem[] }} VrMenuContent */

@@ -48,13 +48,13 @@ function value(pad, index) {
 
 /** Triggers and grips count as pressed past half travel; other buttons use their state.
  * @param {XrPad | null | undefined} pad @param {number} index */
-function pressed(pad, index) {
+export function pressed(pad, index) {
   return index === XR_BUTTONS.trigger || index === XR_BUTTONS.grip ? value(pad, index) >= TRIGGER_THRESHOLD : !!pad?.buttons[index]?.pressed;
 }
 
 /** The thumbstick: xr-standard puts it on axes 2/3; some runtimes report it on 0/1 only.
  * @param {XrPad | null | undefined} pad */
-function stick(pad) {
+export function stick(pad) {
   if (!pad) return { x: 0, y: 0 };
   const [x, y] = pad.axes.length >= 4 ? [pad.axes[2], pad.axes[3]] : [pad.axes[0], pad.axes[1]];
   return applyDeadzone(x ?? 0, y ?? 0);

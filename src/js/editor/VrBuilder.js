@@ -1,0 +1,464 @@
+import * as THREE from 'three';
+import EnemyFactory, { AUTHORED_ROBOT_SCALE } from '../entities/EnemyFactory.js';
+import { enemyTypes } from '../entities/EnemyTypes.js';
+import UserSettings from '../core/UserSettings.js';
+import { toLocal, toWorld } from '../core/levels/document/RoomMath.js';
+import disposeObject from '../utils/disposeObject.js';
+import mergeRooms from '../utils/mergeRooms.js';
+import mergeStaticMeshes from '../utils/mergeStaticMeshes.js';
+import VrMenu, { nextWorldSize } from '../xr/VrMenu.js';
+import { XR_BUTTONS, XrButtonTracker, XrMenuStick, handPads, pressed, readXrFlight, stick } from '../xr/XrControllers.js';
+import { VR_WORLD_SCALES } from '../xr/worldScale.js';
+import { wrapText } from '../xr/wrapText.js';
+import { placementPosition } from './EditorPicking.js';
+
+/** Level building in a headset: float through the open mine at full size, and carry,
+ * add and delete what is in it. Every change goes through the designer's own model, so
+ * the rules, undo steps and draft saving are the same as on the page. Rooms and walls
+ * are still built on the page.
+ *
+ * You always stay upright and turn in steps, and nothing moves unless you do. */
+
+/** @typedef {import('./EditorPicking.js').PlacementKind} PlacementKind */
+/** @typedef {import('../contracts.js').EnemyType} EnemyType */
+/** @typedef {import('./EditorDocument.js').LevelDocument} LevelDocument */
+/** @typedef {{ model: () => import('./EditorDocument.js').default, run: (action: () => void) => string,
+ *   history: (kind: 'undo' | 'redo') => string, save: () => string }} BuilderEdit `run` returns the problem, or '' */
+/** @typedef {{ id: string, distance: number, roomId: string, offset: THREE.Vector3, first: string, key: string, world: number[], error: string }} Carried
+ * `offset` is from the ray to the item when it was picked up; `first` is the spot it started in. */
+
+/** Metres per second at full stick, and how much faster with the stick held in. */
+const FLY_SPEED = 6, FAST = 3;
+const TURN_STEP = Math.PI / 6;
+/** The ray ends here in open space, so things can be placed in mid-air. World units. */
+const REACH = 16;
+const MIN_CARRY = 1.5, MAX_CARRY = 60;
+const NEAR = 0.05, FAR = 3000;
+
+const KIND_LABEL = /** @type {Record<string, string>} */ ({ spawn: 'Player start', exit: 'Exit', relay: 'Relay', reactor: 'Reactor', log: 'Data log', survivor: 'Trapped miner', health: 'Health', pulseAmmo: 'Pulse ammo' });
+const capital = (/** @type {string} */ text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** @param {any} content */
+export function itemName(content) {
+  if (content.kind === 'enemy') return capital(content.type);
+  if (content.kind === 'pickup') return KIND_LABEL[content.type] ?? capital(content.type);
+  return KIND_LABEL[content.kind] ?? content.kind;
+}
+
+/** The room that holds a world point, the current one first where two touch.
+ * @param {LevelDocument} document @param {number[]} world @param {string} [current] */
+export function roomAt(document, world, current = '') {
+  const inside = document.rooms.filter(room => toLocal(/** @type {any} */ (room), world).every((value, axis) => Math.abs(value) <= room.size[axis] / 2));
+  return inside.find(room => room.id === current) ?? inside[0] ?? null;
+}
+
+/** The item a hand means: the closest to the ray, allowing for an unsteady hand, and not behind a wall.
+ * @param {THREE.Ray} ray @param {readonly { id: string, position: THREE.Vector3 }[]} items @param {number} wall distance to the first wall */
+export function aimedItem(ray, items, wall) {
+  let best = null, bestMiss = Infinity;
+  const to = new THREE.Vector3();
+  for (const item of items) {
+    const along = to.copy(item.position).sub(ray.origin).dot(ray.direction);
+    if (along < 0 || along > wall + 1) continue;
+    const miss = ray.distanceToPoint(item.position) / (0.8 + along * 0.04);
+    if (miss < 1 && miss < bestMiss) { best = { id: item.id, distance: Math.max(along, MIN_CARRY) }; bestMiss = miss; }
+  }
+  return best;
+}
+
+/** Where a carried item would settle: on the grid, inside the walls of the room it is held in.
+ * @param {import('./EditorDocument.js').default} model @param {string} id @param {number[]} world @param {string} roomId the last room it was in */
+export function carryTarget(model, id, world, roomId) {
+  const content = /** @type {any} */ (model.content(id));
+  const room = roomAt(model.document, world, roomId) ?? model.room(roomId);
+  const exit = model.document.entities.find(entity => entity.kind === 'exit');
+  const kind = content.kind === 'pickup' ? content.type : content.kind;
+  const local = placementPosition(/** @type {any} */ (room), toLocal(/** @type {any} */ (room), world), kind, content.type, exit?.kind === 'exit' ? exit.radius : 1.5);
+  return { roomId: room.id, world: toWorld(/** @type {any} */ (room), local) };
+}
+
+/** What can be added, in menu order. @type {readonly { kind: PlacementKind, type?: EnemyType, label: string }[]} */
+export const PLACEABLE = Object.freeze([
+  ...enemyTypes.map(enemy => ({ kind: /** @type {const} */ ('enemy'), type: /** @type {EnemyType} */ (enemy.name), label: capital(enemy.name) })),
+  ...(/** @type {const} */ (['health', 'pulseAmmo', 'relay', 'reactor', 'log', 'survivor'])).map(kind => ({ kind, label: KIND_LABEL[kind] })),
+  { kind: 'spawn', label: 'Move the player start here' }, { kind: 'exit', label: 'Move the exit here' },
+]);
+
+/** A small canvas sign. */
+class Sign {
+  /** @param {number} width metres @param {number} pixels wide @param {number} rows pixels high */
+  constructor(width, pixels, rows) {
+    this.canvas = document.createElement('canvas'); this.canvas.width = pixels; this.canvas.height = rows;
+    this.ctx = this.canvas.getContext('2d');
+    this.texture = new THREE.CanvasTexture(this.canvas); this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.minFilter = THREE.LinearFilter; this.texture.generateMipmaps = false;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, width * rows / pixels),
+      new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, toneMapped: false, depthTest: false }));
+    this.mesh.renderOrder = 25; this.key = '';
+  }
+
+  /** @param {string} title @param {string} color @param {readonly string[]} [lines] each wrapped to fit */
+  write(title, color, lines = []) {
+    const { ctx, canvas } = this, key = JSON.stringify([title, color, lines]);
+    if (!ctx || key === this.key) return;
+    this.key = key;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(4, 12, 18, 0.88)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = color; ctx.lineWidth = 5; ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
+    ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.font = 'bold 40px system-ui, sans-serif';
+    let y = 20;
+    for (const line of wrapText(ctx, title, canvas.width - 48, lines.length ? 3 : 1)) { ctx.fillText(line, 24, y); y += 46; }
+    ctx.fillStyle = '#c9e6ee'; ctx.font = '31px system-ui, sans-serif'; y += 8;
+    for (const text of lines) for (const line of wrapText(ctx, text, canvas.width - 48, 2)) { ctx.fillText(line, 24, y); y += 40; }
+    this.texture.needsUpdate = true;
+  }
+
+  dispose() { this.texture.dispose(); disposeObject(this.mesh); }
+}
+
+const HELP = ['Right trigger (hold): carry', 'Right stick ↑ ↓: push away, pull closer', 'A: add here, or change this item', 'B: undo · X: redo · Y: menu', 'Left stick: fly · hold in: faster'];
+
+export default class VrBuilder {
+  /** @param {import('./EditorViewport.js').default} viewport @param {BuilderEdit} edit */
+  constructor(viewport, edit) {
+    this.viewport = viewport; this.edit = edit;
+    /** @type {any} */ this.session = null;
+    this.settings = new UserSettings();
+    this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
+    /** The hand poses. @type {THREE.Object3D | null} */ this.pointer = null;
+    /** @type {THREE.Object3D | null} */ this.wrist = null;
+    /** @type {Carried | null} */ this.carried = null;
+    /** What the right hand points at. @type {{ id: string, distance: number } | null} */ this.aim = null;
+    /** Where the ray ends. */ this.tip = new THREE.Vector3();
+    /** @type {'' | 'main' | 'add' | 'item'} */ this.page = '';
+    /** What an open menu acts on. @type {{ id: string, point: number[] }} */ this.subject = { id: '', point: [0, 0, 0] };
+    this.status = ''; this.turned = false; this.lastAt = 0;
+    /** The drawn level that has been dressed for VR. @type {THREE.Group | null} */ this.dressed = null;
+    /** Robot models by item. @type {Map<string, THREE.Object3D>} */ this.robots = new Map();
+    /** One model per robot type, shared. @type {Map<string, THREE.Object3D>} */ this.models = new Map();
+  }
+
+  get scale() { return VR_WORLD_SCALES[/** @type {keyof typeof VR_WORLD_SCALES} */ (this.settings.values.vrWorldSize)] ?? VR_WORLD_SCALES.large; }
+
+  /** @param {any} [nav] */
+  async supported(nav = globalThis.navigator) {
+    try { return !!(await nav?.xr?.isSessionSupported?.('immersive-vr')); } catch { return false; }
+  }
+
+  async enter() {
+    const xr = /** @type {any} */ (globalThis.navigator).xr, { renderer } = this.viewport;
+    if (!xr || this.session) return;
+    const session = await xr.requestSession('immersive-vr', { optionalFeatures: ['local'] });
+    try {
+      renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local');
+      this.start(session);
+      await renderer.xr.setSession(session);
+      // Added after three.js's own listener: the page can only redraw once that has let go.
+      session.addEventListener('end', () => this.end(), { once: true });
+      renderer.setAnimationLoop(() => this.frame());
+    } catch (error) { try { await session.end(); } catch { /* Already over. */ } this.end(); throw error; }
+  }
+
+  exit() { try { this.session?.end(); } catch { this.end(); } }
+
+  /** @param {any} session */
+  start(session) {
+    const { viewport } = this;
+    this.session = session;
+    this.view = viewport.view; viewport.setMode('select'); viewport.presenting = true; viewport.setView('solid');
+    this.settings = new UserSettings();
+    this.camera = new THREE.PerspectiveCamera(80, viewport.camera.aspect, NEAR, FAR);
+    // Everything held or worn is in metres; the rig's scale sets how big the mine feels.
+    this.rig = new THREE.Group(); this.rig.scale.setScalar(this.scale); this.rig.add(this.camera, new THREE.AmbientLight(0xffffff, 1.4)); // A lit workshop, brighter than the mine in play.
+    this.menu = new VrMenu(); this.rig.add(this.menu.mesh);
+    this.help = new Sign(0.24, 640, 400); this.help.mesh.position.set(0, 0.1, -0.06); this.help.mesh.rotation.x = -0.5;
+    this.tag = new Sign(1, 400, 88); this.tag.mesh.visible = false; viewport.scene.add(this.tag.mesh);
+    this.beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0x72e8f0, transparent: true, opacity: 0.7 }));
+    this.dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x72e8f0, depthTest: false, transparent: true })); this.dot.renderOrder = 20;
+    this.beam.frustumCulled = false; viewport.scene.add(this.rig, this.beam, this.dot);
+    this.hands = [0, 1].map(index => {
+      const hand = viewport.renderer.xr.getController(index);
+      const connected = (/** @type {any} */ event) => this.hold(event.data?.handedness, hand);
+      const gone = () => { if (this.pointer === hand) this.pointer = null; if (this.wrist === hand) this.wrist = null; };
+      hand.addEventListener('connected', connected); hand.addEventListener('disconnected', gone);
+      this.rig?.add(hand);
+      return { hand, release: () => { hand.removeEventListener('connected', connected); hand.removeEventListener('disconnected', gone); hand.removeFromParent(); } };
+    });
+    const { playerSpawn } = this.edit.model().document, room = this.edit.model().room(playerSpawn.roomId);
+    this.rig.position.fromArray(toWorld(/** @type {any} */ (room), playerSpawn.position));
+    this.rig.quaternion.fromArray(playerSpawn.rotation);
+    this.buttons.reset(); this.menuStick.reset(); this.page = ''; this.carried = null; this.aim = null; this.turned = false;
+    this.status = 'Hold the right trigger on something to carry it'; this.lastAt = 0;
+  }
+
+  /** @param {string | undefined} side @param {THREE.Object3D} hand */
+  hold(side, hand) {
+    if (side === 'right') this.pointer = hand;
+    if (side === 'left') { this.wrist = hand; if (this.help) hand.add(this.help.mesh); }
+  }
+
+  end() {
+    if (!this.session) return;
+    const { viewport } = this;
+    this.session = null; this.carried = null;
+    viewport.renderer.setAnimationLoop(null); viewport.renderer.xr.enabled = false;
+    for (const { release } of this.hands ?? []) release();
+    this.help?.dispose(); this.tag?.dispose(); this.menu?.texture?.dispose();
+    disposeObject(this.beam); disposeObject(this.dot); disposeObject(this.rig);
+    this.clearRobots(); for (const model of this.models.values()) disposeObject(model); this.models.clear();
+    this.pointer = this.wrist = this.dressed = null;
+    // The page takes over: a full rebuild also drops everything done for the headset.
+    viewport.presenting = false; viewport.setView(this.view ?? 'cutaway'); viewport.resize();
+  }
+
+  clearRobots() { for (const robot of this.robots.values()) robot.removeFromParent(); this.robots.clear(); }
+
+  /** After each change the designer redraws the level: join its walls and show real robots. */
+  dress() {
+    const { viewport } = this;
+    if (this.dressed === viewport.world) return;
+    this.dressed = viewport.world; this.clearRobots();
+    /** @type {{ mesh: THREE.Mesh, rooms: string[] }[]} */ const bindings = [];
+    viewport.arenaGroup?.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const plain = object.material instanceof THREE.MeshStandardMaterial || object.material instanceof THREE.MeshBasicMaterial;
+      const source = object.name.startsWith('@solid/') ? object.name : object.parent?.name.startsWith('@detail/') ? object.parent.name : '';
+      if (plain && source) bindings.push({ mesh: object, rooms: [source.split('/')[1]] });
+    });
+    mergeRooms(bindings);
+    // Outlines help from outside the mine, not from inside; keep those that warn of an overlap.
+    for (const outline of viewport.rooms) outline.visible = !!outline.userData.overlaps;
+    for (const entity of viewport.document?.entities ?? []) if (entity.kind === 'enemy') {
+      const marker = viewport.markers.find(marker => marker.userData.contentId === entity.id); if (!marker) continue;
+      const robot = this.robotModel(entity.type).clone(); robot.position.copy(marker.position);
+      viewport.scene.add(robot); this.robots.set(entity.id, robot); marker.visible = false;
+    }
+  }
+
+  /** @param {EnemyType} type */
+  robotModel(type) {
+    let model = this.models.get(type);
+    if (!model) {
+      const definition = enemyTypes.find(enemy => enemy.name === type) ?? enemyTypes[0];
+      model = new EnemyFactory(/** @type {any} */ (new THREE.Group())).createEnemy(/** @type {any} */ (definition), new THREE.Vector3(), null, { accentLights: false, scale: AUTHORED_ROBOT_SCALE }).mesh;
+      mergeStaticMeshes(model); this.models.set(type, model);
+    }
+    return model;
+  }
+
+  readHands() {
+    /** @type {import('../xr/XrControllers.js').XrHand[]} */ const hands = [];
+    for (const source of this.session?.inputSources ?? []) hands.push({ handedness: source.handedness, gamepad: source.gamepad ?? null });
+    return hands;
+  }
+
+  /** One headset frame. @param {number} [now] */
+  frame(now = performance.now()) {
+    if (!this.session || !this.rig || !this.camera) return;
+    const delta = this.lastAt ? Math.min(0.1, (now - this.lastAt) / 1000) : 0; this.lastAt = now;
+    const hands = this.readHands(), step = this.menuStick.move(hands, now);
+    this.dress();
+    if (!this.page) this.fly(hands, delta);
+    this.rig.updateMatrixWorld(true);
+    this.point();
+    if (this.carried) this.carry(hands, delta);
+    for (const action of this.buttons.presses(hands)) { this.act(action); if (!this.session) return; }
+    if (this.page) this.menu?.move(step);
+    this.dress(); this.label();
+    this.viewport.renderer.render(this.viewport.scene, this.camera);
+  }
+
+  /** Left stick flies where you look; the right one turns in steps. @param {import('../xr/XrControllers.js').XrHand[]} hands @param {number} delta */
+  fly(hands, delta) {
+    const { rig, camera } = this; if (!rig || !camera) return;
+    const flight = readXrFlight(hands, { roll: 'off' });
+    const look = camera.getWorldQuaternion(new THREE.Quaternion());
+    const move = new THREE.Vector3(flight.right - flight.left, 0, flight.backward - flight.forward).applyQuaternion(look);
+    move.y += flight.up - flight.down;
+    rig.position.addScaledVector(move.clampLength(0, 1), FLY_SPEED * this.scale * (flight.boost ? FAST : 1) * delta);
+    const side = stick(handPads(hands).right).x;
+    if (Math.abs(side) < 0.35) this.turned = false;
+    else if (!this.turned && Math.abs(side) > 0.7) { this.turned = true; this.turn(side > 0 ? -TURN_STEP : TURN_STEP); }
+  }
+
+  /** Turn about the head, so the view swings without moving. @param {number} angle */
+  turn(angle) {
+    const { rig, camera } = this; if (!rig || !camera) return;
+    rig.updateMatrixWorld(true);
+    const head = camera.getWorldPosition(new THREE.Vector3()), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), angle);
+    rig.position.sub(head).applyQuaternion(turn).add(head); rig.quaternion.premultiply(turn);
+  }
+
+  /** @returns {THREE.Ray | null} */
+  ray() {
+    if (!this.pointer) return null;
+    const origin = this.pointer.getWorldPosition(new THREE.Vector3());
+    return new THREE.Ray(origin, new THREE.Vector3(0, 0, -1).applyQuaternion(this.pointer.getWorldQuaternion(new THREE.Quaternion())));
+  }
+
+  /** What the right hand points at, and where its ray ends. */
+  point() {
+    const { viewport, beam, dot } = this, ray = this.ray(); if (!beam || !dot) return;
+    beam.visible = dot.visible = !!ray && !this.page;
+    this.aim = null;
+    if (!ray || this.page) return;
+    const caster = new THREE.Raycaster(ray.origin, ray.direction, 0, 500);
+    const wall = caster.intersectObjects(viewport.walls, false)[0]?.distance ?? Infinity;
+    if (!this.carried) this.aim = aimedItem(ray, viewport.markers.map(marker => ({ id: String(marker.userData.contentId), position: marker.position })), wall);
+    ray.at(this.carried?.distance ?? this.aim?.distance ?? Math.min(wall, REACH), this.tip);
+    beam.position.copy(ray.origin); beam.lookAt(ray.origin.clone().multiplyScalar(2).sub(this.tip)); beam.scale.setScalar(ray.origin.distanceTo(this.tip));
+    dot.position.copy(this.tip); dot.scale.setScalar(Math.max(0.03, ray.origin.distanceTo(this.tip) * 0.008)); dot.visible = !this.carried;
+  }
+
+  /** @param {string} id @param {number[]} world @param {boolean} bad */
+  showAt(id, world, bad) {
+    const marker = this.viewport.markers.find(marker => marker.userData.contentId === id), robot = this.robots.get(id);
+    marker?.position.fromArray(world); robot?.position.fromArray(world);
+    this.viewport.arenaGroup?.getObjectByName(id)?.position.fromArray(world);
+    if (!marker) return;
+    const material = /** @type {THREE.MeshBasicMaterial} */ (marker.material);
+    marker.userData.color ??= material.color.getHex();
+    material.color.setHex(bad ? 0xff384b : marker.userData.color);
+    // A robot that does not fit shows its red marker instead.
+    if (robot) { robot.visible = !bad; marker.visible = bad; }
+  }
+
+  /** @param {import('../xr/XrControllers.js').XrHand[]} hands @param {number} delta */
+  carry(hands, delta) {
+    const { carried } = this, pad = handPads(hands).right, ray = this.ray(), model = this.edit.model();
+    if (!carried) return;
+    // A hand that lost tracking lets nothing drop: the item goes back.
+    if (!pad || !ray) { this.putBack('Lost the right controller. Nothing moved.'); return; }
+    if (!pressed(pad, XR_BUTTONS.trigger)) { this.drop(); return; }
+    carried.distance = THREE.MathUtils.clamp(carried.distance * Math.exp(-stick(pad).y * 1.6 * delta), MIN_CARRY, MAX_CARRY);
+    try {
+      const target = carryTarget(model, carried.id, ray.at(carried.distance, this.tip).add(carried.offset).toArray(), carried.roomId), key = `${target.roomId}|${target.world}`;
+      if (key === carried.key) return;
+      carried.first ||= key; // The first answer is where it already is.
+      const preview = model.previewContentMove(carried.id, target.world, target.roomId);
+      Object.assign(carried, { key, roomId: target.roomId, world: preview.world, error: preview.error });
+    } catch (error) { carried.error = error instanceof Error ? error.message : String(error); }
+    this.showAt(carried.id, carried.world, !!carried.error);
+  }
+
+  drop() {
+    const { carried } = this; this.carried = null;
+    if (!carried) return;
+    if (carried.key === carried.first && !carried.error) { this.putBack('', carried.id); return; }
+    if (carried.error) { this.putBack(carried.error, carried.id); return; }
+    const name = itemName(this.edit.model().content(carried.id));
+    this.status = this.edit.run(() => this.edit.model().moveContent(carried.id, carried.world, carried.roomId)) || `Moved: ${name}`;
+  }
+
+  /** @param {string} reason @param {string} [id] */
+  putBack(reason, id = this.carried?.id) {
+    this.carried = null; this.status = reason;
+    if (!id) return;
+    const model = this.edit.model(), content = model.content(id);
+    this.showAt(id, toWorld(/** @type {any} */ (model.room(content.roomId)), content.position), false);
+  }
+
+  /** @param {import('../xr/XrControllers.js').XrAction} action */
+  act(action) {
+    if (this.page) {
+      if (action === 'fire' || action === 'interact') this.choose(this.menu?.selected() ?? '');
+      else if (action === 'weaponNext' || action === 'pause') this.open('');
+      return;
+    }
+    if (this.carried) { if (action === 'weaponNext') this.putBack('Put back'); return; }
+    if (action === 'fire' && this.aim) {
+      const { id, distance } = this.aim, content = this.edit.model().content(id), ray = this.ray();
+      const marker = this.viewport.markers.find(marker => marker.userData.contentId === id); if (!ray || !marker) return;
+      this.carried = { id, distance, roomId: content.roomId, offset: marker.position.clone().sub(ray.at(distance, this.tip)), first: '', key: '', world: marker.position.toArray(), error: '' }; this.status = '';
+    } else if (action === 'interact' && this.pointer) {
+      this.subject = { id: this.aim?.id ?? '', point: this.tip.toArray() }; this.open(this.aim ? 'item' : 'add');
+    } else if (action === 'weaponNext') this.status = this.edit.history('undo');
+    else if (action === 'headlights') this.status = this.edit.history('redo');
+    else if (action === 'pause') this.open('main');
+  }
+
+  /** @param {'' | 'main' | 'add' | 'item'} page */
+  open(page) {
+    const { menu, rig, camera } = this; if (!menu || !rig || !camera) return;
+    if (page && !this.page) {
+      // In front of the face, level, and then it stays put.
+      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), yaw = Math.atan2(-facing.x, -facing.z);
+      menu.mesh.position.set(0, -0.03, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(camera.position); menu.mesh.rotation.y = yaw;
+    }
+    this.page = page; menu.show(page ? this.content(page) : null);
+  }
+
+  /** @param {'main' | 'add' | 'item'} page @returns {import('../xr/VrMenu.js').VrMenuContent} */
+  content(page) {
+    const model = this.edit.model(), color = '#46d8ee';
+    if (page === 'add') return { title: 'ADD HERE', color, lines: [], items: PLACEABLE.map((entry, index) => ({ label: entry.label, action: /** @type {const} */ (`build:add:${index}`) })) };
+    if (page === 'item') {
+      const item = /** @type {any} */ (model.content(this.subject.id)), fixed = item.kind === 'spawn' || item.kind === 'exit';
+      return { title: itemName(item).toUpperCase(), color, lines: [`${item.id === '@spawn' ? '' : `${item.id} · `}${item.roomId}`], items: [
+        ...(item.kind === 'enemy' ? [{ label: 'Must be destroyed', value: model.document.mission.requiredEnemyIds.includes(item.id) ? 'Yes' : 'No', action: /** @type {const} */ ('build:required') }] : []),
+        ...(item.kind === 'spawn' ? [{ label: 'Face the way I am looking', action: /** @type {const} */ ('build:face') }] : []),
+        ...(fixed ? [] : [{ label: 'Delete', action: /** @type {const} */ ('build:delete') }]),
+        { label: 'Back', action: 'back' }] };
+    }
+    const problems = model.validation.valid ? 0 : model.validation.errors.length;
+    return { title: model.document.name || 'LEVEL', color, lines: [problems ? `${problems} problem${problems === 1 ? '' : 's'} to fix on the page` : 'Ready to play', ...(this.status ? [this.status] : [])], items: [
+      { label: 'Keep building', action: 'back' },
+      { label: 'Undo', value: model.undoLabel || 'Nothing', action: 'build:undo' }, { label: 'Redo', value: model.redoLabel || 'Nothing', action: 'build:redo' },
+      { label: 'Save to My Levels', action: 'build:save' },
+      { label: 'World size', value: capital(this.settings.values.vrWorldSize ?? 'large'), action: 'world' }, { label: 'Leave VR', action: 'leave' }] };
+  }
+
+  /** @param {string} action */
+  choose(action) {
+    const { edit, subject } = this, model = edit.model();
+    if (action === 'leave') { this.exit(); return; }
+    if (action === 'back' || !action) { this.open(''); return; }
+    if (action === 'world') {
+      this.settings.update({ vrWorldSize: nextWorldSize(this.settings.values.vrWorldSize ?? 'large') });
+      this.rescale();
+    } else if (action === 'build:undo') this.status = edit.history('undo');
+    else if (action === 'build:redo') this.status = edit.history('redo');
+    else if (action === 'build:save') this.status = edit.save();
+    else if (action.startsWith('build:add:')) { this.add(PLACEABLE[Number(action.slice(10))]); this.open(''); return; }
+    else {
+      const item = /** @type {any} */ (model.content(subject.id)), name = itemName(item);
+      if (action === 'build:delete') { this.status = edit.run(() => model.deleteContent(item.id)) || `Deleted: ${name}. B brings it back.`; this.open(''); return; }
+      if (action === 'build:required') this.status = edit.run(() => model.updateContent(item.id, item.roomId, item.position, !model.document.mission.requiredEnemyIds.includes(item.id)));
+      if (action === 'build:face' && this.camera) {
+        const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new THREE.Quaternion()));
+        const yaw = (Math.round(Math.atan2(-facing.x, -facing.z) / (Math.PI / 2)) * 90 + 360) % 360;
+        this.status = edit.run(() => model.updateContent('@spawn', item.roomId, item.position, false, yaw)) || 'The player start faces this way'; this.open(''); return;
+      }
+    }
+    if (this.page) this.open(this.page);
+  }
+
+  /** A new world size, with the head staying where it is in the mine. */
+  rescale() {
+    const { rig, camera } = this; if (!rig || !camera) return;
+    rig.updateMatrixWorld(true);
+    const head = camera.getWorldPosition(new THREE.Vector3());
+    rig.position.sub(head).multiplyScalar(this.scale / rig.scale.x).add(head); rig.scale.setScalar(this.scale);
+  }
+
+  /** @param {typeof PLACEABLE[number]} entry */
+  add(entry) {
+    const model = this.edit.model(), room = roomAt(model.document, this.subject.point);
+    if (!room) { this.status = 'Point inside a room to add something'; return; }
+    this.status = this.edit.run(() => { model.placeAt(room.id, toLocal(/** @type {any} */ (room), this.subject.point), entry.kind, entry.type); })
+      || (entry.kind === 'spawn' || entry.kind === 'exit' ? `Moved: ${KIND_LABEL[entry.kind]}` : `Added: ${entry.label}`);
+  }
+
+  /** The name over the item in question, and the sign on the left hand. */
+  label() {
+    const { tag, help, camera, carried } = this; if (!tag || !help || !camera) return;
+    help.write(this.status || (carried?.error ? carried.error : 'Building'), carried?.error ? '#ff7a70' : '#46d8ee', HELP);
+    const id = carried?.id ?? this.aim?.id, marker = id ? this.viewport.markers.find(marker => marker.userData.contentId === id) : null;
+    tag.mesh.visible = !!marker && !this.page;
+    if (!marker || !id) return;
+    tag.write(carried?.error ? 'Does not fit here' : itemName(this.edit.model().content(id)), carried?.error ? '#ff7a70' : '#ffb547');
+    const eye = camera.getWorldPosition(new THREE.Vector3()), size = Math.max(0.3, eye.distanceTo(marker.position) * 0.26);
+    tag.mesh.position.copy(marker.position); tag.mesh.position.y += 1.1 + size * 0.1;
+    tag.mesh.scale.setScalar(size); camera.getWorldQuaternion(tag.mesh.quaternion);
+  }
+}

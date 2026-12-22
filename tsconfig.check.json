@@ -172,6 +172,9 @@
     "src/js/xr/VrPages.js",
     "src/js/xr/VrMap.js",
     "src/js/xr/wrapText.js",
+    "src/js/xr/worldScale.js",
+    "src/js/utils/mergeRooms.js",
+    "src/js/editor/VrBuilder.js",
     "src/js/xr/VrAutoLevel.js",
     "src/js/xr/VrLowPower.js",
     "src/js/utils/mergeStaticMeshes.js"
