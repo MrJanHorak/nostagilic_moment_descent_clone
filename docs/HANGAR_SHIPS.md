@@ -79,3 +79,7 @@ The host picks in the room setup:
 
 ## Tests
 `tests/hangar-flight.test.mjs`: each in-flight effect in a headless game, including the daily challenge staying stock. `tests/hangar-ships.test.mjs`: catalog consistency, a model for every hull, buying and selling, fitting and power, stats, paint shop, cleaning tampered saves, and three sync cases.
+
+## Models
+
+`HullMeshBuilder.js` shapes each hull; `HullFittings.js` adds plating, canopy ribs, nozzles, vents, guns and lights, joined into one mesh per material. The painted body stays the first child, because online play recolours it. Looks only: the hit radius is the same for every ship.

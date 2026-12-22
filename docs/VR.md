@@ -4,6 +4,8 @@ Status: **prototype**, updated December 21, 2026. First flown on a Meta Quest ar
 
 Fly a mission seated in a VR headset through WebXR, alone or in an online room with desktop pilots. The world, simulation, missions and controls are the same game; only presentation and input change.
 
+**Surfaces (December 22):** walls, floors, lava and water use the same painted textures in VR as on desktop. In the headset's cheaper drawing they added about 0.3 ms a frame on a laptop's Intel graphics at roughly one Quest eye's resolution; not yet measured on a Quest.
+
 ## How to try it
 
 1. Serve the game over **HTTPS** or from `localhost` (WebXR needs a secure origin). `npm run dev` on the PC works for PC VR. For a standalone headset, open the deployed site in the headset's browser.

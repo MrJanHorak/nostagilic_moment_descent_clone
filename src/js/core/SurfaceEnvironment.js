@@ -40,6 +40,7 @@ export default class SurfaceEnvironment {
         textures.add(material.map);
         material.map.offset.set((now * (kind === 'lava' ? 0.000012 : 0.000035)) % 1, (now * 0.000018) % 1);
       }
+      if (material.userData.flowTime) material.userData.flowTime.value = now / 1000;
       material.emissiveIntensity = kind === 'lava' ? 1.15 + Math.sin(now / 900) * 0.12 : 0.3;
     }
     const contacts = this.surfaces.filter(surface => solidContact(position, radius + 0.02, surface.collider));

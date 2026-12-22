@@ -7,6 +7,8 @@ import { serializeLevelDocument, validateLevelDocument } from '../src/js/core/le
 import { toWorld, portFrame } from '../src/js/core/levels/document/RoomMath.js';
 import buildArena from '../src/js/core/ArenaGeometry.js';
 import SurfaceEnvironment from '../src/js/core/SurfaceEnvironment.js';
+import surfaceMaterials from '../src/js/core/SurfaceMaterials.js';
+import surfacePixels, { TEXTURE_SIZE } from '../src/js/core/SurfaceTextures.js';
 import GameSession from '../src/js/core/GameSession.js';
 import createCampaign from '../src/js/core/levels/Campaign.js';
 import { moveSphere } from '../src/js/utils/sphereMovement.js';
@@ -111,4 +113,23 @@ test('campaign environments have safe spawns, relay positions, pickups and exits
     disposeObject(world.group); assert([...textures].every(texture => disposals.get(texture) === 1));
     world.group.clear(); // after-hook has no owned meshes left.
   }
+});
+
+test('surface finishes repeat without a seam, and bare walls are rock rather than flat paint', () => {
+  const size = TEXTURE_SIZE, step = (data, a, b) => Math.abs(data[a * 4] - data[b * 4]);
+  for (const finish of ['rock', 'panels', 'grid', 'hazard', 'lava', 'water']) {
+    const { color } = surfacePixels(finish); let inside = 0, seam = 0, total = 0;
+    assert.equal(surfacePixels(finish).color, color, 'painted once and shared');
+    for (let y = 0; y < size; y++) {
+      seam += step(color, y * size + size - 1, y * size) + step(color, (size - 1) * size + y, y);
+      for (const x of [101, 187, 303, 411]) inside += (step(color, y * size + x, y * size + x + 1) + step(color, x * size + y, (x + 1) * size + y)) / 4;
+    }
+    for (let i = 0; i < size * size; i++) total += color[i * 4] + color[i * 4 + 1] + color[i * 4 + 2];
+    // Plates meet at the tile's edge, so a dark seam there is right; soft surfaces must run straight through.
+    if (['rock', 'lava', 'water'].includes(finish)) assert(seam < inside * 1.6 + size, `${finish}: ${seam} across the edge, ${inside} inside`);
+    if (['rock', 'panels', 'grid'].includes(finish)) assert(total / (size * size * 3) > 140, `${finish} keeps rooms bright enough to fly in`);
+  }
+  const material = surfaceMaterials(), bare = material({ color: 0x405a6b }), plain = material({ color: 0x405a6b, pattern: 'plain' });
+  assert(bare.map && bare.map === plain.map); assert.equal(bare.bumpMap, null, 'rock is the largest surface, so it stays cheap'); assert.equal(bare.color.getHex(), 0x405a6b);
+  for (const made of [bare, plain]) made.dispose();
 });
