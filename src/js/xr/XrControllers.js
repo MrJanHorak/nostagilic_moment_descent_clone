@@ -101,6 +101,10 @@ export function handsBusy(hands) {
   });
 }
 
+/** Real ms. Kept out of the parameter default: there, the production build's minifier breaks
+ * chained `?.` (scripts/check-bundle.mjs catches that). */
+const realTime = () => globalThis.performance?.now?.() ?? Date.now();
+
 const REPEAT_AFTER = 500, REPEAT_EVERY = 140; // ms
 
 /** Menu focus from either stick: one step per push, with hysteresis so a stick
@@ -111,7 +115,7 @@ export class XrMenuStick {
   reset() { this.direction = 0; }
 
   /** @param {readonly XrHand[]} hands @param {number} [now] real ms @returns {-1 | 0 | 1} -1 moves focus up, 1 down */
-  move(hands, now = globalThis.performance?.now?.() ?? Date.now()) {
+  move(hands, now = realTime()) {
     const { left, right } = handPads(hands);
     const y = [stick(left).y, stick(right).y].reduce((a, b) => Math.abs(b) > Math.abs(a) ? b : a, 0);
     if (this.direction !== 0) {

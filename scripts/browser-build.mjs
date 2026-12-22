@@ -6,3 +6,4 @@ import { build } from 'vite';
 
 process.env.VITE_GAME_SERVER = '';
 await build();
+await import('./check-bundle.mjs');

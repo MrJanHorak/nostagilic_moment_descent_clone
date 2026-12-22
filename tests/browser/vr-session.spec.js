@@ -1,0 +1,68 @@
+import { test, expect } from '@playwright/test';
+import { fakeHeadset } from '../helpers/fake-headset.mjs';
+
+// The production build in a stand-in headset: three.js runs a real session, both eyes are
+// drawn and the controllers work. A crash here is a black headset for the player.
+const TRIGGER = 0, LOWER = 4, UPPER = 5;
+
+/** @param {import('@playwright/test').Page} page */
+function watch(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  return errors;
+}
+const frames = (page, count = 5) => page.evaluate(n => window.headset.frames(n), count);
+const lit = page => page.evaluate(() => window.headset.lit());
+
+test.describe('VR session on a standalone headset', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64; Quest 3) AppleWebKit/537.36 (KHTML, like Gecko) OculusBrowser/35.0 Chrome/126.0.0.0 VR Safari/537.36' });
+
+  test('production: enter VR from the main menu, pick a mission, fly, pause and leave', async ({ page }, info) => {
+    const errors = watch(page);
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/');
+    await page.locator('#enter-vr').click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    expect(await lit(page), 'the mission list and cabin are drawn').toBeGreaterThan(0.2);
+    // The list opens on the next mission: the trigger starts it.
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = -1; window.headset.hand('right').axes[2] = 0.8; }); await frames(page, 20);
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; window.headset.hand('right').axes[2] = 0; });
+    expect(await lit(page), 'the mine is drawn').toBeGreaterThan(0.2);
+    await page.evaluate(index => window.headset.tap('left', index), UPPER); await frames(page);
+    // Down the pause menu and back up, then resume and leave.
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 1; }); await frames(page);
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; }); await frames(page);
+    expect(await lit(page)).toBeGreaterThan(0.2);
+    await page.evaluate(() => window.headset.session.end());
+    await expect(page.locator('#enter-vr')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('after-vr.png') });
+    expect(errors).toEqual([]);
+  });
+
+  test('designer: build in VR, add an item, undo, and leave with the page intact', async ({ page }, info) => {
+    const errors = watch(page);
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html');
+    await page.getByRole('button', { name: 'Build in VR', exact: true }).click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    expect(await lit(page), 'the mine is drawn').toBeGreaterThan(0.5);
+    // Point away from the start: a little further along, then A opens the add menu and the trigger adds a scout.
+    await page.evaluate(() => { window.headset.hand('left').axes[2] = 1; }); await frames(page, 5);
+    await page.evaluate(() => { window.headset.hand('left').axes[2] = 0; }); await frames(page);
+    await page.evaluate(index => window.headset.tap('right', index), LOWER);
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = -1; }); await frames(page); // Up from the top wraps to the end...
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; }); await frames(page);
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 1; }); await frames(page); // ...and down again to the scout.
+    await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; }); await frames(page);
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER);
+    await expect(page.locator('#entities')).toContainText('enemy-1');
+    await page.evaluate(index => window.headset.tap('right', index), UPPER);
+    await expect(page.locator('#entities')).not.toContainText('enemy-1');
+    await page.evaluate(() => window.headset.session.end());
+    await page.getByRole('button', { name: 'Redo', exact: true }).click();
+    await expect(page.locator('#entities')).toContainText('enemy-1');
+    await expect(page.locator('#validation-title')).toContainText('Valid level');
+    await page.screenshot({ path: info.outputPath('after-building.png') });
+    expect(errors).toEqual([]);
+  });
+});
