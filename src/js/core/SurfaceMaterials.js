@@ -1,53 +1,68 @@
 import * as THREE from 'three';
+import surfacePixels, { TEXTURE_SIZE, TILE_METRES } from './SurfaceTextures.js';
 
-/** Small local repeating textures; no remote images or asynchronous asset loads.
- * Each world's texture is disposed by its first owning material.
+/** Arena UVs count one per this many metres. */
+const UV_METRES = 4;
+/** @typedef {import('./SurfaceTextures.js').Finish} Finish */
+/** How each finish takes light: roughness, metalness, and depth of its bumps in metres.
+ * @type {Record<Finish, [number, number, number]>} */
+const LOOK = { rock: [0.95, 0.04, 0.22], panels: [0.66, 0.34, 0.06], grid: [0.8, 0.22, 0.05], hazard: [0.75, 0.15, 0.03], lava: [0.75, 0.1, 0], water: [0.12, 0.1, 0] };
+
+/** Molten rock and water move inside their texture, not just along with it.
+ * @type {Record<'lava' | 'water', string>} */
+const FLOW = {
+  lava: `vec2 flowUv = vMapUv + 0.012 * vec2(sin(vMapUv.y * 11.0 + flowTime * 0.5), cos(vMapUv.x * 9.0 + flowTime * 0.42));
+    float flowGlow = 0.88 + 0.3 * sin(vMapUv.x * 7.0 + flowTime * 0.6) * sin(vMapUv.y * 8.0 - flowTime * 0.5);
+    vec4 flowColor = texture2D(map, flowUv);`,
+  water: `vec2 flowUv = vMapUv + 0.014 * vec2(sin(vMapUv.y * 17.0 + flowTime * 1.3), cos(vMapUv.x * 15.0 + flowTime * 1.1));
+    float flowGlow = 1.0;
+    vec4 flowColor = 0.55 * (texture2D(map, flowUv) + texture2D(map, vec2(0.37, 0.61) - flowUv.yx * 0.77 + flowTime * 0.006));`,
+};
+
+/** @param {THREE.MeshStandardMaterial} material @param {'lava' | 'water'} kind */
+function flowing(material, kind) {
+  const time = { value: 0 }; material.userData.flowTime = time;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.flowTime = time;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float flowTime;')
+      .replace('#include <map_fragment>', `${FLOW[kind]}\ndiffuseColor *= flowColor;`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= flowColor.rgb * flowGlow;');
+  };
+  material.customProgramCacheKey = () => `flow-${kind}`;
+}
+
+/** Repeating textures made in code; no remote images or asynchronous asset loads.
+ * Each world's texture is disposed by its first owning material. Faces without a
+ * pattern are bare rock.
  * @returns {(definition: import('../levelDocument.js').SolidDefinition) => THREE.MeshStandardMaterial} */
 export default function surfaceMaterials() {
-  /** @type {Map<string, THREE.DataTexture>} */ const textures = new Map();
+  /** @type {Map<string, { map: THREE.DataTexture, bump: THREE.DataTexture | null }>} */ const textures = new Map();
   return definition => {
-    const material = new THREE.MeshStandardMaterial({ color: definition.color, roughness: 0.9, metalness: 0.1 });
-    if (definition.pattern === 'panels') { material.roughness = 0.72; material.metalness = 0.38; }
-    const fluid = definition.pattern === 'lava' || definition.pattern === 'water';
-    if (fluid) {
+    const finish = /** @type {Finish} */ (!definition.pattern || definition.pattern === 'plain' ? 'rock' : definition.pattern), [roughness, metalness, depth] = LOOK[finish];
+    const material = new THREE.MeshStandardMaterial({ color: definition.color, roughness, metalness });
+    let owned = textures.get(finish);
+    if (!owned) {
+      const pixels = surfacePixels(finish);
+      const texture = (/** @type {Uint8Array} */ data, /** @type {boolean} */ isColor) => {
+        const result = new THREE.DataTexture(data, TEXTURE_SIZE, TEXTURE_SIZE); result.wrapS = result.wrapT = THREE.RepeatWrapping;
+        if (isColor) { result.colorSpace = THREE.SRGBColorSpace; result.anisotropy = 4; }
+        result.magFilter = THREE.LinearFilter; result.minFilter = THREE.LinearMipmapLinearFilter; result.generateMipmaps = true;
+        result.repeat.setScalar(UV_METRES / TILE_METRES); result.needsUpdate = true;
+        material.addEventListener('dispose', () => result.dispose());
+        return result;
+      };
+      owned = { map: texture(pixels.color, true), bump: pixels.height && texture(pixels.height, false) };
+      textures.set(finish, owned);
+    }
+    material.map = owned.map;
+    if (owned.bump) { material.bumpMap = owned.bump; material.bumpScale = depth; }
+    if (finish === 'lava' || finish === 'water') {
       // Color is still authorable; emission gives the molten cracks their own
       // light without adding per-face point lights or a second render pass.
-      material.emissive.setHex(definition.pattern === 'lava' ? 0xff5a15 : 0x278ca7);
-      material.emissiveIntensity = definition.pattern === 'lava' ? 1.2 : 0.3;
-      material.roughness = definition.pattern === 'lava' ? 0.75 : 0.25;
+      material.emissive.setHex(finish === 'lava' ? 0xffffff : 0x4fc3e0);
+      material.emissiveIntensity = finish === 'lava' ? 1.2 : 0.3;
+      material.emissiveMap = owned.map; flowing(material, finish);
     }
-    if (!definition.pattern || definition.pattern === 'plain') return material;
-    let texture = textures.get(definition.pattern);
-    if (!texture) {
-      const data = new Uint8Array(64 * 64 * 4);
-      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
-        const line = definition.pattern === 'lava' ? Math.abs(Math.sin(x * 0.19 + Math.sin(y * 0.19635) * 1.7)) > 0.32 && Math.abs(Math.sin(y * 0.19 + Math.cos(x * 0.19635) * 1.7)) > 0.25
-          : definition.pattern === 'water' ? Math.sin(y * Math.PI / 8 + Math.sin(x * Math.PI / 16)) > 0.35
-          : definition.pattern === 'grid' ? x % 16 < 2 || y % 16 < 2
-          : definition.pattern === 'panels' ? x < 3 || y < 3 || (y > 29 && y < 33 && x > 8 && x < 56)
-          : (x + y) % 32 < 14;
-        const index = (y * 64 + x) * 4;
-        let shade = line ? definition.pattern === 'lava' ? 35 : 80 : 245;
-        if (!fluid) {
-          const grain = ((x * 17 + y * 31 + x * y * 3) % 19) - 9;
-          shade = Math.max(25, Math.min(255, shade + grain - (line ? 0 : 16)));
-          if (definition.pattern === 'panels') {
-            const bolt = Math.min(...[8, 56].flatMap(bx => [8, 56].map(by => Math.hypot(x - bx, y - by))));
-            if (bolt < 2.3) shade = bolt < 1 ? 180 : 60;
-            if (x === 3 || y === 3) shade = 250;
-          }
-        }
-        data[index] = shade; data[index + 1] = shade; data[index + 2] = shade; data[index + 3] = 255;
-      }
-      texture = new THREE.DataTexture(data, 64, 64); texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.colorSpace = THREE.SRGBColorSpace; texture.magFilter = THREE.LinearFilter;
-      texture.minFilter = THREE.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
-      const owned = texture; material.addEventListener('dispose', () => owned.dispose());
-      textures.set(definition.pattern, texture);
-    }
-    material.map = texture;
-    if (!fluid) { material.bumpMap = texture; material.bumpScale = 0.045; }
-    if (fluid) material.emissiveMap = texture;
     return material;
   };
 }

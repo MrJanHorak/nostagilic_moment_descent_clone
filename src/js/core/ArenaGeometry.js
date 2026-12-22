@@ -22,12 +22,13 @@ export default function buildArena(level) {
       const center = new THREE.Vector3().fromArray(definition.center);
       const size = new THREE.Vector3().fromArray(definition.size);
       const geometry = definition.vertices ? convexGeometry(definition.vertices) : new THREE.BoxGeometry(...definition.size);
-      if (!definition.vertices && definition.pattern && definition.pattern !== 'plain') {
-        // Keep repeats in world units and continuous across split wall panels.
-        const points = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
-        const thinAxis = definition.size.indexOf(Math.min(...definition.size));
-        const u = thinAxis === 0 ? 2 : 0, v = thinAxis === 1 ? 2 : 1;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, (points.getComponent(i, u) + definition.center[u]) / 4, (points.getComponent(i, v) + definition.center[v]) / 4);
+      if (!definition.vertices) {
+        // Keep repeats in world units, continuous across split wall panels and unstretched on their edges.
+        const points = geometry.getAttribute('position'), normals = geometry.getAttribute('normal'), uv = geometry.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) {
+          const u = Math.abs(normals.getX(i)) > 0.5 ? 2 : 0, v = Math.abs(normals.getY(i)) > 0.5 ? 2 : 1;
+          uv.setXY(i, (points.getComponent(i, u) + definition.center[u]) / 4, (points.getComponent(i, v) + definition.center[v]) / 4);
+        }
       }
       const mesh = new THREE.Mesh(geometry, materialFor(definition));
       mesh.name = definition.id;
