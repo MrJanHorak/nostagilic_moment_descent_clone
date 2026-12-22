@@ -205,6 +205,7 @@ class UIManager {
       weaponSystem.style.boxShadow =
         '0 0 8px rgba(0, 170, 255, 0.4), inset 0 0 10px rgba(0, 100, 200, 0.2)';
       leftHUD.appendChild(weaponSystem);
+      this.hudElements.weaponSystem = weaponSystem;
 
       const weaponLabel = document.createElement('div');
       weaponLabel.textContent = 'WEAPON SYSTEM';
@@ -936,6 +937,13 @@ class UIManager {
     const hud = document.getElementById('hud-container');
     if (hud) hud.style.visibility = values.showHUD ? 'visible' : 'hidden';
     if (hud) hud.style.display = values.cameraView === 'cockpit' ? 'none' : 'flex';
+    // Outside the cockpit, radio messages go below the weapons and ammunition, not over them.
+    const commsKey = `${values.cameraView}|${values.showHUD}|${this.comms?.showing?.text ?? ''}|${globalThis.innerHeight}`;
+    if (this.comms && commsKey !== this.commsKey) {
+      this.commsKey = commsKey;
+      const below = values.cameraView !== 'cockpit' && values.showHUD ? this.hudElements.weaponSystem?.getBoundingClientRect().bottom : 0;
+      this.comms.place(below ? below + 12 : 186);
+    }
     const playing = this.game.session.phase === 'playing';
     this.navigationDisplay.update(this.gameState, this.game.spaceship, this.game.exploration,
       this.game.levelManager.interaction?.closedConnections ?? new Set(), playing, values.cameraView === 'cockpit', values.showHUD);
@@ -1223,17 +1231,16 @@ class UIManager {
     if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`);
     const rating = this.game?.lastRating;
     if (rating) {
-      lines.push(`${MEDAL_ICONS[rating.medal]} ${MEDAL_LABELS[rating.medal].toUpperCase()} MEDAL · Par ${formatMissionTime(rating.parMs)}${progress?.newBestMedal ? ' · NEW BEST MEDAL' : ''}`);
+      lines.unshift(`Par ${formatMissionTime(rating.parMs)}`);
     }
     const goal = this.game?.lastDebrief?.at(-1) ?? (rating?.next ? `NEXT GOAL: ${rating.next}` : null);
-    if (goal) lines.push(goal);
+    /** What the pilot wants to know first. @type {string[]} */ const highlights = progress?.newBestMedal ? ['NEW BEST MEDAL'] : [];
     if (progress) {
       const record = progress.record;
       lines.push(`Difficulty: ${progress.difficulty.label}`);
-      lines.push(`Time: ${formatMissionTime(progress.timeMs)} · Best: ${formatMissionTime(record.bestTimeMs)} · Best score: ${record.bestScore}`);
-      const highlights = [progress.newBestTime && 'NEW BEST TIME', progress.newBestScore && 'NEW BEST SCORE',
-        progress.newHardestDifficulty && `FIRST ${progress.difficulty.label.toUpperCase()} CLEAR`].filter(Boolean);
-      if (highlights.length) lines.push(highlights.join(' · '));
+      lines.push(`Best: ${formatMissionTime(record.bestTimeMs)} · Best score: ${record.bestScore}`);
+      highlights.push(...[progress.newBestTime && 'NEW BEST TIME', progress.newBestScore && 'NEW BEST SCORE',
+        progress.newHardestDifficulty && `FIRST ${progress.difficulty.label.toUpperCase()} CLEAR`].filter(Boolean));
       lines.push(progress.completed === progress.total ? `Campaign complete: ${progress.total} of ${progress.total} missions`
         : `Campaign progress: ${progress.completed} of ${progress.total} missions`);
       lines.push(progress.saved ? 'Progress saved' : 'Browser storage unavailable: progress is kept for this visit only');
@@ -1244,6 +1251,32 @@ class UIManager {
       if (!campaignProgress.saved) lines.push('Browser storage unavailable: campaign progress is kept for this visit only');
     }
     this.showResult('MISSION COMPLETE', lines.join('\n'), actions);
+    if (rating) this.addResultHeadline(`${MEDAL_ICONS[rating.medal]} ${MEDAL_LABELS[rating.medal].toUpperCase()} MEDAL`, formatMissionTime(rating.timeMs), rating.medal, highlights);
+    if (goal) this.addResultGoal(goal);
+  }
+
+  /** The medal and time, large, between the title and the details.
+   * @param {string} medal @param {string} time @param {string} kind @param {string[]} highlights */
+  addResultHeadline(medal, time, kind, highlights) {
+    const color = /** @type {Record<string, string>} */ ({ gold: '#ffd75e', silver: '#dbe7ee', bronze: '#e8a26a' })[kind] ?? '#e9fbff';
+    const row = document.createElement('div'); row.className = 'result-medal';
+    Object.assign(row.style, { display: 'grid', gap: '6px', justifyItems: 'center' });
+    const line = document.createElement('div'); line.textContent = `${medal} · ${time}`;
+    Object.assign(line.style, { font: '700 clamp(22px, 3.4vw, 30px)/1.15 var(--dk-font)', letterSpacing: '0.06em', color });
+    row.append(line);
+    if (highlights.length) {
+      const news = document.createElement('div'); news.textContent = highlights.join(' · ');
+      Object.assign(news.style, { font: '700 15px/1.3 var(--dk-font)', letterSpacing: '0.1em', color: '#7dffb0' });
+      row.append(news);
+    }
+    this.resultScreen?.querySelector('h1')?.after(row);
+  }
+
+  /** One thing to aim for next, set apart just above the buttons. @param {string} goal */
+  addResultGoal(goal) {
+    const line = document.createElement('div'); line.className = 'result-goal'; line.textContent = goal;
+    Object.assign(line.style, { font: '600 17px/1.4 var(--dk-font)', color: '#ffd08a', border: '1px solid #7a5a22', borderRadius: '4px', background: '#1d1608', padding: '8px 16px' });
+    this.resultScreen?.querySelector('p')?.after(line);
   }
 
   /** The campaign epilogue, before the mission results.
