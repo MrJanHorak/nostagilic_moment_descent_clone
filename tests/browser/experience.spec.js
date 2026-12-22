@@ -1,5 +1,5 @@
 import { test as base, expect } from '@playwright/test';
-import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
+import { openClockedGame, reloadGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { aimAt, faceForward, readFlight } from '../helpers/browser-aim.mjs';
 import { MINE_FIGHTER } from '../../src/js/entities/EnemyTactics.js';
@@ -67,7 +67,7 @@ test('production: new campaign is primary; camera, headlights and HUD persist an
   await expect(settings.getByLabel('Show flight HUD', { exact: true })).not.toBeChecked();
   await page.keyboard.press('c'); await page.keyboard.press('l'); await page.keyboard.press('h');
   await expect(settings.getByLabel('Ship camera', { exact: true })).toHaveValue('external');
-  await page.reload(); await button(page, 'SETTINGS').click();
+  await reloadGame(page); await button(page, 'SETTINGS').click();
   await expect(settings.getByLabel('Ship camera', { exact: true })).toHaveValue('external');
   await expect(settings.getByLabel('Ship headlights', { exact: true })).not.toBeChecked();
   await expect(settings.getByLabel('Show flight HUD', { exact: true })).not.toBeChecked();
@@ -137,7 +137,7 @@ test('production: cockpit instruments, firing, map, view cycle and saved selecti
   const settings = page.getByRole('dialog', { name: 'GAME SETTINGS' });
   await expect(settings.getByLabel('Ship camera', { exact: true })).toHaveValue('cockpit');
   await page.keyboard.press('m'); await expect(page.locator('#exploration-map')).toBeHidden();
-  await page.reload(); await button(page, 'SETTINGS').click();
+  await reloadGame(page); await button(page, 'SETTINGS').click();
   await expect(settings.getByLabel('Ship camera', { exact: true })).toHaveValue('cockpit');
 });
 test('production: cockpit follows enemy shield damage and resets on restart', async ({ page }, testInfo) => {

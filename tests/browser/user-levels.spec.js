@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { createDocument } from '../../src/js/editor/EditorDocument.js';
-import { openClockedGame, advanceUntil } from '../helpers/browser-clock.mjs';
+import { openClockedGame, reloadGame, advanceUntil } from '../helpers/browser-clock.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));
@@ -24,7 +24,7 @@ test('production: My Levels imports, persists, plays to completion, replays, ren
   const document = await importLevel(page);
   await page.locator('#user-level-file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"formatVersion":999}') });
   await expect(page.getByRole('status')).toContainText('formatVersion'); await expect(card(page, document.name)).toHaveCount(1);
-  await page.reload(); await button(page, 'MY LEVELS').click();
+  await reloadGame(page); await button(page, 'MY LEVELS').click();
   await button(card(page, document.name), 'Play level').press('Enter'); await page.clock.fastForward(100);
   await expect(page.locator('#arena-guide')).toContainText('LIBRARY TRIAL');
   await page.keyboard.down('w');
@@ -47,7 +47,7 @@ test('production: My Levels imports, persists, plays to completion, replays, ren
   await page.screenshot({ path: info.outputPath('my-levels-mobile.png') });
   page.once('dialog', dialog => dialog.dismiss()); await button(renamed, 'Delete').click(); await expect(renamed).toBeVisible();
   page.once('dialog', dialog => dialog.accept()); await button(renamed, 'Delete').click();
-  await page.reload(); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
+  await reloadGame(page); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
   await button(page, 'RETURN TO MAIN MENU').click(); await page.locator('#select-level-btn').click();
   await expect(page.getByRole('button', { name: 'Asterion Deepworks', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: document.name, exact: true })).toHaveCount(0);
@@ -100,7 +100,7 @@ test('production: blocked saving leaves custom levels playable and exportable wi
   await expect(page.locator('#arena-guide')).toContainText('LIBRARY TRIAL');
   await page.keyboard.press('Escape'); await button(page, 'RETURN TO BASE').press('Enter'); await button(page, 'MY LEVELS').click();
   await expect(card(page, 'Library Trial')).toBeVisible(); await expect(page.getByRole('status')).toContainText('Temporary library');
-  await page.reload(); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
+  await reloadGame(page); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
   await page.goto('http://127.0.0.1:5184/editor.html'); await page.locator('#name').fill('Temporary Editor'); await page.locator('#name').press('Tab');
   await button(page, 'Save to My Levels').click(); await expect(page.locator('#notice')).toContainText('Temporary library');
   // Nothing survives a reload, so the save line must not claim the work is kept.

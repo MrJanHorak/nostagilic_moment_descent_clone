@@ -17,6 +17,16 @@ export async function openClockedGame(page, url) {
   controlledPages.add(page);
 }
 
+/** Load the game page again (or `url`) with the clock still held, past its title card. */
+export async function reloadGame(page, url = null) {
+  await (url ? page.goto(url) : page.reload());
+  await page.locator('#start-game-btn').waitFor({ state: 'visible' });
+  while (await page.locator('#loading-screen').count()) {
+    if (controlledPages.has(page)) await page.clock.fastForward(1000);
+    await page.waitForTimeout(50);
+  }
+}
+
 // Each jump fires one animation callback; the real stepper caps it at six
 // 60 Hz simulation steps. Never write game state, transforms or velocity.
 export async function advanceUntil(page, predicate, { ticks = 1500, message = 'Controlled browser clock did not reach the expected state' } = {}) {
