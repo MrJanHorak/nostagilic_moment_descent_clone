@@ -41,7 +41,7 @@ gcloud services enable compute.googleapis.com
 
 # 2. Open the web ports (Caddy answers on 80 for the certificate, 443 for wss://).
 gcloud compute firewall-rules create descended-web \
-  --allow=tcp:80,tcp:443 --target-tags=descended --description="DESCENDED game server"
+  --allow=tcp:80,tcp:443 --target-tags=descended --description="Kestrel Salvage game server"
 
 # 3. Create the free-tier VM. The startup script installs and starts everything.
 gcloud compute instances create descended-server \
@@ -61,7 +61,7 @@ gcloud compute addresses create descended-ip --region=us-east1 --addresses="$IP"
 echo "Your server: wss://${IP//./-}.sslip.io/play"
 ```
 
-Give it 2–3 minutes for the first boot, then open `https://<ip-with-dashes>.sslip.io/health` in a browser. It should answer `{"ok":true,"game":"descended",...}`.
+Give it 2–3 minutes for the first boot, then open `https://<ip-with-dashes>.sslip.io/health` in a browser. It should answer `{"ok":true,"game":"kestrel-salvage",...}`.
 
 **Tell the website where the server is.** In Netlify, go to Site configuration → Environment variables and add:
 
@@ -139,7 +139,7 @@ The host-controlled online waiting room needs both the updated website and the u
   The server checks sign-in tokens against this VM's own project; if the accounts live in another project, also add `firebase-project-id=<project id>`. Saves are kept in `/var/lib/descended/accounts/`, one file per account. The website needs no extra setting: once `https://<ip-with-dashes>.sslip.io/account/config` answers `{"enabled":true,...}`, the main menu shows **SIGN IN**. The web API key is public by design; restrict it in Cloud Console → Credentials to your site's address and to the *Identity Toolkit API* and *Token Service API*.
 - **Moderating shared levels:** the startup script creates an admin token once; read it with `sudo cat /etc/descended/env` (an `ADMIN_TOKEN` you set earlier in a `systemctl edit` drop-in is kept instead). Players can **Report** a shared level; three different reporters hide it from the library until you review it. From your own computer:
   ```bash
-  export DESCENDED_SERVER=https://<ip-with-dashes>.sslip.io ADMIN_TOKEN=<token>
+  export KESTREL_SERVER=https://<ip-with-dashes>.sslip.io ADMIN_TOKEN=<token>
   node scripts/moderate.mjs            # reported levels, hidden ones first
   node scripts/moderate.mjs keep <id>   # reviewed and fine: clear reports, show it again
   node scripts/moderate.mjs delete <id> # remove it

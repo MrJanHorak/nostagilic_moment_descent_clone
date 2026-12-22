@@ -1,4 +1,4 @@
-# DESCENDED: project assessment
+# Kestrel Salvage: project assessment
 
 Assessment date: **October 14, 2026** (America/New_York). Baseline: **`7e70489`**, last repository commit dated May 25, 2025. This review adds documentation and diagnostic evidence; it does not repair the game or upgrade dependencies.
 

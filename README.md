@@ -1,8 +1,8 @@
-# DESCENDED — Zero Gravity Shooter
+# Kestrel Salvage — Zero Gravity Shooter
 
-DESCENDED is a browser-based six-degree-of-freedom shooter inspired by Descent. Fly through connected mines, fight robots, rescue miners, restore systems and find your way out. Play the campaign alone or online with friends, compete in Anarchy, or build your own missions.
+Kestrel Salvage is a browser-based six-degree-of-freedom shooter in the tradition of classic zero-gravity mine shooters. Fly through connected mines, fight robots, rescue miners, restore systems and find your way out. Play the campaign alone or online with friends, compete in Anarchy, or build your own missions.
 
-**[Play DESCENDED](https://aishootergame.netlify.app/)** · [Developer guide](DEVELOPER_GUIDE.md) · [Controls](docs/CONTROLS.md) · [Level editor tutorial](docs/LEVEL_EDITOR_TUTORIAL.md)
+**[Play Kestrel Salvage](https://aishootergame.netlify.app/)** · [Developer guide](DEVELOPER_GUIDE.md) · [Controls](docs/CONTROLS.md) · [Level editor tutorial](docs/LEVEL_EDITOR_TUTORIAL.md)
 
 ![Cockpit view in Breaker Yard, facing the Warden boss on the breaker floor while dispatch radios in](docs/screenshots/boss-the-warden.jpg)
 

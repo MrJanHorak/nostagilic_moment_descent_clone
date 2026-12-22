@@ -13,7 +13,7 @@ import { HULLS, PARTS, SLOT_LABELS, SLOT_TYPES, hull, part, powerUsed } from '..
 /** @typedef {'missions' | 'hangar' | 'ships' | 'workshop' | 'parts' | 'upgrades' | 'comfort' | 'levels'} VrPage */
 /** @typedef {import('../core/ShipCatalog.js').SlotType} SlotType */
 
-const TITLE = '#46d8ee';
+const TITLE = '#22d3ee';
 /** Where B goes from each page (null = the first screen). @type {Readonly<Record<VrPage, VrPage | null>>} */
 const PARENT = Object.freeze({ missions: null, levels: 'missions', hangar: null, comfort: null, ships: 'hangar', workshop: 'hangar', upgrades: 'hangar', parts: 'workshop' });
 const back = /** @type {const} */ ({ label: 'Back', action: 'back' });

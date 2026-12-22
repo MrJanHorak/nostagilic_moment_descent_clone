@@ -207,7 +207,7 @@ export function parseCampaignBundle(input) {
   /** @type {unknown} */ let value;
   try { value = JSON.parse(input); } catch (error) { throw new Error('This file is not valid JSON.', { cause: error }); }
   const bundle = /** @type {Record<string, unknown>} */ (value);
-  if (!bundle || bundle.format !== CAMPAIGN_BUNDLE_FORMAT) throw new Error('This is not a DESCENDED campaign file. Use Import level JSON for single levels.');
+  if (!bundle || bundle.format !== CAMPAIGN_BUNDLE_FORMAT) throw new Error('This is not a Kestrel Salvage campaign file. Use Import level JSON for single levels.');
   if (bundle.version !== 1) throw new Error('This campaign file needs a newer version of the game.');
   if (!Array.isArray(bundle.missions) || !bundle.missions.length || bundle.missions.length > CAMPAIGN_LIMITS.missions) throw new Error(`A campaign file holds 1–${CAMPAIGN_LIMITS.missions} missions.`);
   const missions = bundle.missions.map((entry, index) => {

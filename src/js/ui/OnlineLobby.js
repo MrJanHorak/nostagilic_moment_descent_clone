@@ -253,7 +253,7 @@ export default function createOnlineLobby(
       ? 'No official server is set for this build; enter one below.'
       : customBox.checked
         ? ''
-        : 'Playing on the official DESCENDED server.';
+        : 'Playing on the official Kestrel Salvage server.';
     officialNote.style.display = officialNote.textContent ? '' : 'none';
     const foreign = customBox.checked && fromInvite && !sameServer(server.input.value, official, page);
     warning.textContent = foreign

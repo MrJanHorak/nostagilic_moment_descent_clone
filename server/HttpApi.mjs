@@ -1,4 +1,4 @@
-// DESCENDED game server: the HTTP side (Phase 5). Leaderboards for mission times
+// Kestrel Salvage game server: the HTTP side (Phase 5). Leaderboards for mission times
 // and a shared library of player-made levels. Everything a client sends is checked:
 // names are cleaned, numbers bounded, levels fully validated, and each address is
 // rate limited. Data lives in DATA_DIR as JSON files (or in memory without one).

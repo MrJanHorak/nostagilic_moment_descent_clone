@@ -12,8 +12,8 @@ A Kestrel Salvage flight-deck console.
 - **Details:** a key can carry a quieter detail on its right (`dk-meta`), such as "330 credits" on HANGAR or today's mission on DAILY CHALLENGE.
   - The detail is hidden from the accessible name, so the key is still announced and found as "HANGAR".
   - It is offered as the tooltip instead.
-- **Panels** (`dk-panel`): quiet dark steel with a thin edge. The glowing DESCENDED wordmark stays the one loud element.
-- **Type:** Bahnschrift, the DIN-style industrial face that ships with Windows. The fallbacks are DIN Alternate (macOS), Roboto Condensed (Android) and Arial Narrow. No web font is downloaded.
+- **Panels** (`dk-panel`): quiet dark steel with a thin edge. The amber Kestrel Salvage wordmark stays the one loud element.
+- **Type:** see [BRAND.md](BRAND.md). Black Ops One for screen titles, Rajdhani for everything else, both served with the game.
 
 ## How to use it
 - `createKey(label, { id, meta, variant, onClick, small, block })` makes a key.

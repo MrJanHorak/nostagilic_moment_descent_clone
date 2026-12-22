@@ -1,11 +1,22 @@
 // Page entry point: index.html -> main.js -> src/js/main.js
 import Game from './src/js/main.js';
+import LoadingScreen, { loadFonts } from './src/js/ui/LoadingScreen.js';
 
-document.addEventListener('DOMContentLoaded', () => {
+const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const loading = new LoadingScreen();
   try {
-    new Game().init().catch(error => console.error('Game initialization failed:', error));
+    loading.step(0.35, 'Reading the charts');
+    await loadFonts();
+    loading.step(0.6, 'Warming up the reactor');
+    await new Game().init();
+    loading.step(0.9, 'Clearing the launch tunnel');
+    await nextFrame(); await nextFrame(); // The first frames compile the graphics.
+    await loading.finish();
   } catch (error) {
-    console.error('Error during game creation:', error);
+    console.error('Game initialization failed:', error);
+    loading.fail();
   }
 });
 

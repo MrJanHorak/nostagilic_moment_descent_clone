@@ -469,6 +469,17 @@ test('development: pause freezes simulation and ten combat restarts return resou
   expect(latePeak, 'GPU geometry count must plateau after warm-up').toBeLessThanOrEqual(earlyPeak + 1);
 });
 
+test('production: the title card loads the game, then gives way to the menu', async ({ page }) => {
+  await page.goto('http://127.0.0.1:5184/', { waitUntil: 'commit' });
+  await expect(page).toHaveTitle('Kestrel Salvage');
+  await expect(page.getByRole('img', { name: 'Kestrel Salvage' })).toBeVisible();
+  await page.keyboard.press('Shift'); // Skips the short wait, not the loading.
+  await expect(page.locator('#loading-screen')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'KESTREL SALVAGE' })).toBeVisible();
+  const missing = await page.evaluate(() => ["400 20px 'Black Ops One'", '500 20px Rajdhani'].filter(font => !document.fonts.check(font)));
+  expect(missing, 'the fonts are served with the game').toEqual([]);
+});
+
 test('production: settings persist, reset, remain isolated while paused, and fit a small viewport', async ({ page }, testInfo) => {
   test.setTimeout(timeLimit(180000)); // Many full-page screens in real time.
   await page.goto('http://127.0.0.1:5184/');

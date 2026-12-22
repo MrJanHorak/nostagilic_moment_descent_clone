@@ -1,4 +1,4 @@
-// DESCENDED online game server: rooms with four-letter codes, each running one
+// Kestrel Salvage online game server: rooms with four-letter codes, each running one
 // authoritative Anarchy match (MatchRoom) at 60 steps per second, with snapshots
 // to every player 20 times per second.
 import { createServer } from 'node:http';
@@ -60,7 +60,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     if (await api.handle(request, response)) return;
     if (request.url === '/health' || request.url === '/') {
       response.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': '*' });
-      response.end(JSON.stringify({ ok: true, game: 'descended', protocol: PROTOCOL_VERSION, rooms: rooms.size, players, connections, full: rooms.size >= limit.maxRooms, load: lastLoad }));
+      response.end(JSON.stringify({ ok: true, game: 'kestrel-salvage', protocol: PROTOCOL_VERSION, rooms: rooms.size, players, connections, full: rooms.size >= limit.maxRooms, load: lastLoad }));
       return;
     }
     response.writeHead(404).end();
@@ -224,7 +224,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
 
   await new Promise((resolve, reject) => { http.once('error', reject); http.listen(port, host, resolve); });
   const actual = http.address().port;
-  log(`DESCENDED game server on ws://${host}:${actual}/play (protocol ${PROTOCOL_VERSION})`);
+  log(`Kestrel Salvage game server on ws://${host}:${actual}/play (protocol ${PROTOCOL_VERSION})`);
   return {
     port: actual, rooms, load: () => lastLoad,
     close: () => new Promise(resolve => {

@@ -171,6 +171,8 @@
     "src/js/xr/VrPilotMarker.js",
     "src/js/xr/VrPages.js",
     "src/js/xr/VrMap.js",
+    "src/js/xr/VrSplash.js",
+    "src/js/ui/LoadingScreen.js",
     "src/js/xr/wrapText.js",
     "src/js/entities/meshBuilders/RobotDetail.js",
     "src/js/xr/worldScale.js",

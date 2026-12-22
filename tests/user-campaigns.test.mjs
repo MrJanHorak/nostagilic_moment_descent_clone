@@ -102,7 +102,7 @@ test('bundles embed every level and import as new library entries plus one campa
 test('bad bundles and full libraries import nothing', () => {
   const { data, levels, campaigns } = stores();
   assert.throws(() => parseCampaignBundle('nope'), /not valid JSON/);
-  assert.throws(() => parseCampaignBundle(JSON.stringify(mine('Solo'))), /not a DESCENDED campaign/);
+  assert.throws(() => parseCampaignBundle(JSON.stringify(mine('Solo'))), /not a Kestrel Salvage campaign/);
   assert.throws(() => parseCampaignBundle(JSON.stringify({ format: 'descended-campaign', version: 2, name: 'x', missions: [] })), /newer version/);
   const broken = mine('Broken'); broken.playerSpawn.roomId = 'missing';
   const good = { briefing: '', level: mine('Good') };

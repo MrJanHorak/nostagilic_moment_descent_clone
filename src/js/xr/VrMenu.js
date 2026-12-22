@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HEADING_FONT, THEME_FONT } from '../ui/Theme.js';
 import { wrapText } from './wrapText.js';
 import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_TURNS, VR_WORLD_SIZES } from '../core/UserSettings.js';
 
@@ -48,7 +49,7 @@ function clock(ms) {
  * @param {{ vrComfort?: 'off' | 'gentle' | 'strong', vrRoll?: 'slow' | 'normal' | 'off', vrTurn?: 'smooth' | 'snap', vrAutoLevel?: boolean, vrWorldSize?: 'large' | 'medium' | 'small' }} values
  * @returns {VrMenuContent} */
 export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrTurn = 'smooth', vrAutoLevel = true, vrWorldSize = 'large' }) {
-  return { title: 'COMFORT', color: '#46d8ee', lines: [], items: [
+  return { title: 'COMFORT', color: '#22d3ee', lines: [], items: [
     { label: 'Vignette', value: COMFORT_LABEL[vrComfort], action: 'comfort', detail: 'Darkens the edge of view while the ship turns or rolls.' },
     { label: 'Turning', value: TURN_LABEL[vrTurn], action: 'turn', detail: 'Snap turns left and right in quick steps, so the mine never sweeps past. Up and down stay smooth.' },
     { label: 'Roll', value: ROLL_LABEL[vrRoll], action: 'roll', detail: 'How fast the ship rolls. Off: the right grip does nothing.' },
@@ -70,12 +71,12 @@ export function vrMenuContent({ phase, objective = '', hasNext = false, leaving 
     { label: leaving ? 'Press again to leave' : 'Level builder', action: 'builder', detail: 'Leaves this mission and opens the level designer page. Press the big Build in VR button there.' }];
   if (online) {
     const room = `ONLINE · Room ${online}`;
-    if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
+    if (phase === 'paused') return { title: 'PAUSED', color: '#f59e0b', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
       items: [{ label: 'Resume', action: 'resume' }, comfort, leave] };
     if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
       lines: [room, 'The next round starts automatically'], items: [leave] };
   }
-  if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: objective ? [objective] : [],
+  if (phase === 'paused') return { title: 'PAUSED', color: '#f59e0b', lines: objective ? [objective] : [],
     items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, ...base, comfort, leave] };
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
@@ -152,8 +153,8 @@ export default class VrMenu {
     ctx.fillStyle = 'rgba(4, 12, 18, 0.93)'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
     ctx.strokeStyle = content.color; ctx.lineWidth = 6; ctx.strokeRect(3, 3, WIDTH - 6, HEIGHT - 6);
     ctx.textBaseline = 'top';
-    ctx.font = 'bold 54px system-ui, sans-serif'; ctx.fillStyle = content.color; ctx.fillText(content.title, 40, 34, WIDTH - 260);
-    ctx.font = '32px system-ui, sans-serif'; ctx.fillStyle = '#c9e6ee';
+    ctx.font = `54px ${HEADING_FONT}`; ctx.fillStyle = content.color; ctx.fillText(content.title, 40, 34, WIDTH - 260);
+    ctx.font = `500 32px ${THEME_FONT}`; ctx.fillStyle = '#c9e6ee';
     const lines = content.lines.slice(0, 5);
     lines.forEach((line, i) => ctx.fillText(line, 40, 110 + i * 42, WIDTH - 80));
     // The focused item's explanation keeps a fixed place above the hint; long lists scroll.
@@ -162,24 +163,24 @@ export default class VrMenu {
     content.items.slice(first, first + visible).forEach((item, i) => {
       const y = top + i * pitch, focused = first + i === this.focus, text = y + (row - 40) / 2;
       ctx.fillStyle = focused ? '#153443' : '#0b1d26'; ctx.fillRect(40, y, WIDTH - 80, row);
-      ctx.fillStyle = focused ? '#ffb547' : '#46d8ee'; ctx.fillRect(40, y, 10, row);
+      ctx.fillStyle = focused ? '#f59e0b' : '#22d3ee'; ctx.fillRect(40, y, 10, row);
       let room = WIDTH - 150;
       if (item.value) {
-        ctx.font = '32px system-ui, sans-serif'; ctx.fillStyle = focused ? '#ffd08a' : '#8fb6c3'; ctx.textAlign = 'right';
+        ctx.font = `500 32px ${THEME_FONT}`; ctx.fillStyle = focused ? '#ffd08a' : '#8fb6c3'; ctx.textAlign = 'right';
         ctx.fillText(item.value, WIDTH - 60, text + 4); ctx.textAlign = 'left'; room -= ctx.measureText(item.value).width + 24;
       }
-      ctx.font = `${focused ? 'bold ' : ''}36px system-ui, sans-serif`; ctx.fillStyle = focused ? '#ffffff' : '#c9e6ee';
+      ctx.font = `${focused ? 700 : 500} 36px ${THEME_FONT}`; ctx.fillStyle = focused ? '#ffffff' : '#c9e6ee';
       ctx.fillText(item.label, 72, text, room);
     });
     if (detail) {
-      ctx.font = '29px system-ui, sans-serif'; ctx.fillStyle = '#c9e6ee';
+      ctx.font = `500 29px ${THEME_FONT}`; ctx.fillStyle = '#c9e6ee';
       wrapText(ctx, content.items[this.focus]?.detail ?? '', WIDTH - 80, 2).forEach((line, i) => ctx.fillText(line, 40, HEIGHT - 62 - detail + 6 + i * 38));
     }
     if (count > visible) {
-      ctx.font = '30px system-ui, sans-serif'; ctx.fillStyle = '#8fb6c3'; ctx.textAlign = 'right';
+      ctx.font = `500 30px ${THEME_FONT}`; ctx.fillStyle = '#8fb6c3'; ctx.textAlign = 'right';
       ctx.fillText(`${first > 0 ? '▲ ' : ''}${this.focus + 1} / ${count}${first + visible < count ? ' ▼' : ''}`, WIDTH - 40, 48); ctx.textAlign = 'left';
     }
-    ctx.font = '26px system-ui, sans-serif'; ctx.fillStyle = '#8fb6c3';
+    ctx.font = `500 26px ${THEME_FONT}`; ctx.fillStyle = '#8fb6c3';
     ctx.fillText('Stick ↑ ↓ choose · Trigger or A select · B back', 40, HEIGHT - 48);
     texture.needsUpdate = true;
   }

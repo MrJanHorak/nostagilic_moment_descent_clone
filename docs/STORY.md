@@ -1,4 +1,4 @@
-# Story: DESCENDED
+# Story: Kestrel Salvage
 
 Working story bible, started November 24, 2026. Keep new missions consistent with it. The format and runtime are described under [level format v13](LEVEL_DOCUMENT_FORMAT.md#version-13-story-messages-data-logs-and-survivors).
 

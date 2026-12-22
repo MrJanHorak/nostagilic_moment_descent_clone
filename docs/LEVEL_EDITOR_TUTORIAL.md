@@ -1,6 +1,6 @@
 # Level editor tutorial
 
-Build and play your first DESCENDED mission in about fifteen minutes. The same ten steps are available inside the editor: choose **Start the tutorial** on the hint bar of a new mine, or **Tutorial** next to the title at any time. The in-editor guide ticks each step off as you do it.
+Build and play your first Kestrel Salvage mission in about fifteen minutes. The same ten steps are available inside the editor: choose **Start the tutorial** on the hint bar of a new mine, or **Tutorial** next to the title at any time. The in-editor guide ticks each step off as you do it.
 
 Open the editor from the game's main menu (**LEVEL DESIGNER**) or at `/editor.html`.
 
