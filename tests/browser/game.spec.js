@@ -459,8 +459,9 @@ test('development: pause freezes simulation and ten combat restarts return resou
     expect(sample.resources.textures, 'textures').toBeLessThanOrEqual(Math.max(...samples.slice(0, 2).map(sample => sample.resources.textures)));
     // This fixed arena has five steady programs and one legitimate transient
     // variant (also seen in the original acceptance reports), plus one for the robots'
-    // plating (texture and vertex colors), shared by every robot part.
-    expect(sample.resources.programs, 'fixed arena shader program bound').toBeLessThanOrEqual(7);
+    // plating (texture and vertex colors), shared by every robot part, and one for the
+    // rock on the arena's bare walls (texture, no bumps).
+    expect(sample.resources.programs, 'fixed arena shader program bound').toBeLessThanOrEqual(8);
     for (const key of ['objects', 'materials', 'lights', 'sceneGeometries', 'geometryBudget']) expect(sample.resources[key], key).toBe(baseline[key]);
   }
   const earlyPeak = Math.max(...samples.slice(0, 7).map(sample => sample.resources.geometries));

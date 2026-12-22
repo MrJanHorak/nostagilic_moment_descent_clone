@@ -130,6 +130,6 @@ test('surface finishes repeat without a seam, and bare walls are rock rather tha
     if (['rock', 'panels', 'grid'].includes(finish)) assert(total / (size * size * 3) > 140, `${finish} keeps rooms bright enough to fly in`);
   }
   const material = surfaceMaterials(), bare = material({ color: 0x405a6b }), plain = material({ color: 0x405a6b, pattern: 'plain' });
-  assert(bare.map && bare.bumpMap && bare.map === plain.map); assert.equal(bare.color.getHex(), 0x405a6b);
+  assert(bare.map && bare.map === plain.map); assert.equal(bare.bumpMap, null, 'rock is the largest surface, so it stays cheap'); assert.equal(bare.color.getHex(), 0x405a6b);
   for (const made of [bare, plain]) made.dispose();
 });

@@ -5,8 +5,9 @@ import surfacePixels, { TEXTURE_SIZE, TILE_METRES } from './SurfaceTextures.js';
 const UV_METRES = 4;
 /** @typedef {import('./SurfaceTextures.js').Finish} Finish */
 /** How each finish takes light: roughness, metalness, and depth of its bumps in metres.
+ * Rock covers most of a mine and has its relief painted in, so it skips the costly bumps.
  * @type {Record<Finish, [number, number, number]>} */
-const LOOK = { rock: [0.95, 0.04, 0.22], panels: [0.66, 0.34, 0.06], grid: [0.8, 0.22, 0.05], hazard: [0.75, 0.15, 0.03], lava: [0.75, 0.1, 0], water: [0.12, 0.1, 0] };
+const LOOK = { rock: [0.95, 0.04, 0], panels: [0.66, 0.34, 0.06], grid: [0.8, 0.22, 0.05], hazard: [0.75, 0.15, 0.03], lava: [0.75, 0.1, 0], water: [0.12, 0.1, 0] };
 
 /** Molten rock and water move inside their texture, not just along with it.
  * @type {Record<'lava' | 'water', string>} */
@@ -45,13 +46,13 @@ export default function surfaceMaterials() {
       const pixels = surfacePixels(finish);
       const texture = (/** @type {Uint8Array} */ data, /** @type {boolean} */ isColor) => {
         const result = new THREE.DataTexture(data, TEXTURE_SIZE, TEXTURE_SIZE); result.wrapS = result.wrapT = THREE.RepeatWrapping;
-        if (isColor) { result.colorSpace = THREE.SRGBColorSpace; result.anisotropy = 4; }
+        if (isColor) { result.colorSpace = THREE.SRGBColorSpace; if (finish === 'grid') result.anisotropy = 4; } // Floors are seen at a slant.
         result.magFilter = THREE.LinearFilter; result.minFilter = THREE.LinearMipmapLinearFilter; result.generateMipmaps = true;
         result.repeat.setScalar(UV_METRES / TILE_METRES); result.needsUpdate = true;
         material.addEventListener('dispose', () => result.dispose());
         return result;
       };
-      owned = { map: texture(pixels.color, true), bump: pixels.height && texture(pixels.height, false) };
+      owned = { map: texture(pixels.color, true), bump: depth && pixels.height ? texture(pixels.height, false) : null };
       textures.set(finish, owned);
     }
     material.map = owned.map;
