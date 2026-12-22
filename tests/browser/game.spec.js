@@ -453,8 +453,9 @@ test('development: pause freezes simulation and ten combat restarts return resou
     expect(sample.resources.geometries, 'GPU allocations must be owned by the live scene or shot caches').toBeLessThanOrEqual(sample.resources.geometryBudget);
     expect(sample.resources.textures, 'textures').toBeLessThanOrEqual(Math.max(...samples.slice(0, 2).map(sample => sample.resources.textures)));
     // This fixed arena has five steady programs and one legitimate transient
-    // variant (also seen in the original acceptance reports). Five is not a cap.
-    expect(sample.resources.programs, 'fixed arena shader program bound').toBeLessThanOrEqual(6);
+    // variant (also seen in the original acceptance reports), plus one for the robots'
+    // plating (texture and vertex colors), shared by every robot part.
+    expect(sample.resources.programs, 'fixed arena shader program bound').toBeLessThanOrEqual(7);
     for (const key of ['objects', 'materials', 'lights', 'sceneGeometries', 'geometryBudget']) expect(sample.resources[key], key).toBe(baseline[key]);
   }
   const earlyPeak = Math.max(...samples.slice(0, 7).map(sample => sample.resources.geometries));

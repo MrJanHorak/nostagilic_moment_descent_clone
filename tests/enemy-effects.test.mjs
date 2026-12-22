@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import GameState from '../src/js/core/GameState.js';
+import addRobotDetail from '../src/js/entities/meshBuilders/RobotDetail.js';
 import EnemyFactory from '../src/js/entities/EnemyFactory.js';
 import EnemyManager from '../src/js/entities/EnemyManager.js';
 import { clearEnemies, removeEnemyAt } from '../src/js/entities/EnemyLifecycle.js';
@@ -104,7 +105,7 @@ test('factory glow supports material arrays while preserving materials without e
   const standard = new THREE.MeshStandardMaterial(), basic = new THREE.MeshBasicMaterial();
   factory.meshBuilders.scout = { buildMesh(body) { body.add(new THREE.Mesh(new THREE.BoxGeometry(), [standard, basic])); } };
   const enemy = factory.createEnemy(enemyTypes[0], v());
-  assert.equal(standard.emissive.getHex(), enemyTypes[0].color); assert.equal(standard.emissiveIntensity, 0.8);
+  assert.equal(standard.emissive.getHex(), enemyTypes[0].color); assert.equal(standard.emissiveIntensity, 0.12, 'a low glow leaves the shape readable');
   assert.equal('emissive' in basic, false);
   clearEnemies([enemy]); assert.equal(scene.children.length, 0);
 });
@@ -433,4 +434,25 @@ test('optional enemy-count feedback is not required to spawn and defeat authored
   state.uiManager = {};
   manager.spawnPredefinedEnemies(); assert.equal(manager.enemies.length, 1);
   assert.equal(manager.destroyEnemy(0), true); assert.deepEqual([...manager.destroyedPredefinedEnemies], ['guard']);
+});
+
+test('robot plating changes the look, never the hit box, part names or another robot', () => {
+  for (const type of enemyTypes) {
+    const scene = new THREE.Scene(), factory = new EnemyFactory(scene), enemy = factory.createEnemy(type, v()), other = factory.createEnemy(type, v());
+    // Robots without a page around them are plain, as on the game server.
+    const plain = new THREE.Box3().setFromObject(enemy.mesh), names = [];
+    enemy.mesh.traverse(child => { if (child.name) names.push(child.name); });
+    const count = () => { let sum = 0; enemy.mesh.traverse(child => { if (child.isMesh) sum += (child.geometry.index ?? child.geometry.getAttribute('position')).count / 3; }); return sum; }, before = count();
+    const body = enemy.mesh.children[0].isGroup ? enemy.mesh.children[0] : enemy.mesh;
+    addRobotDetail(body, type); addRobotDetail(other.mesh.children[0].isGroup ? other.mesh.children[0] : other.mesh, type);
+    const plated = new THREE.Box3().setFromObject(enemy.mesh);
+    assert.ok(plain.min.distanceTo(plated.min) < 1e-6 && plain.max.distanceTo(plated.max) < 1e-6, `${type.name}: same hit box as the server's robot`);
+    for (const name of names) assert.ok(enemy.mesh.getObjectByName(name), `${type.name} keeps ${name}`);
+    let details = 0; const mine = new Set(), shared = [];
+    enemy.mesh.traverse(child => { if (!child.isMesh) return; if (child.name === 'robot_detail') details++; mine.add(child.geometry).add(child.material); });
+    other.mesh.traverse(child => { if (child.isMesh && (mine.has(child.geometry) || mine.has(child.material))) shared.push(child.name); });
+    assert.ok(details > 0, `${type.name} has plating`); assert.ok(count() - before < 1000, `${type.name}: plating stays light enough for a headset`);
+    assert.deepEqual(shared, [], 'removing one robot cannot break another');
+    clearEnemies([enemy, other]);
+  }
 });
