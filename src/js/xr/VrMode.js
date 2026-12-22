@@ -39,6 +39,8 @@ export const VR_CABIN = Object.freeze({ scale: 0.36, lift: -0.06 });
 export const VR_NEAR = 0.02, VR_FAR = 1000;
 const PANEL_WIDTH = 1024, PANEL_HEIGHT = 288;
 const PANEL_REFRESH_MS = 200;
+/** A mission often ends with the trigger held: its menu takes no choice for this long (ms). */
+export const END_MENU_HOLD_MS = 1200;
 /** Browsers of standalone headsets (phone-class GPUs): these get the low-power profile. */
 export const STANDALONE_BROWSER = /OculusBrowser|Quest|Pico|Wolvic/i;
 
@@ -81,7 +83,9 @@ export default class VrMode {
     /** @type {any} */ this.session = null;
     this.buttons = new XrButtonTracker(); this.menuStick = new XrMenuStick();
     this.smoother = new PoseSmoother(() => this.movingObjects());
-    this.menu = new VrMenu(); this.pages = new VrPages(game); this.map = new VrMap(); this.pageKey = '';
+    this.menu = new VrMenu(); this.pages = new VrPages(game); this.map = new VrMap(); this.pageKey = ''; this.menuOpensAt = 0;
+    /** The level builder was chosen once; a second press leaves the mission. */
+    this.leaving = false;
     this.comfort = new VrComfort();
     /** Last head pose relative to the rig, for room culling before the next frame. */
     this.headPosition = new THREE.Vector3(); this.headQuaternion = new THREE.Quaternion(); this.hasHead = false;
@@ -135,10 +139,15 @@ export default class VrMode {
     button.textContent = 'Enter VR'; button.hidden = true;
     button.title = 'Fly in a VR headset. The mission stays paused until you choose Resume or press Y.';
     // The theme positions its own buttons, so the corner belongs to a holder.
-    const corner = document.createElement('div'); corner.append(button);
-    Object.assign(corner.style, { position: 'fixed', right: '20px', bottom: '20px', zIndex: '10000' });
+    const corner = document.createElement('div'); 
+    const build = document.createElement('a');
+    build.id = 'build-in-vr'; build.className = 'dk-btn'; build.href = '/editor.html'; build.hidden = true;
+    build.textContent = 'Build levels in VR'; build.title = 'Opens the level designer; press Build in VR there.';
+    build.addEventListener('click', event => event.stopPropagation());
+    corner.append(build, button);
+    Object.assign(corner.style, { position: 'fixed', right: '20px', bottom: '20px', zIndex: '10000', display: 'flex', gap: '10px' });
     button.addEventListener('click', event => { event.stopPropagation(); void this.enter(); });
-    document.body.append(corner); this.button = button;
+    document.body.append(corner); this.button = button; this.buildLink = build;
   }
 
   /** The button is for a mission in progress, or the main menu, where VR opens the mission list. */
@@ -146,6 +155,8 @@ export default class VrMode {
     if (!this.button) return;
     const hidden = this.presenting || !(['playing', 'paused'].includes(this.game.session.phase) || this.atMainMenu());
     if (this.button.hidden !== hidden) this.button.hidden = hidden;
+    const noBuild = this.presenting || !this.atMainMenu();
+    if (this.buildLink && this.buildLink.hidden !== noBuild) this.buildLink.hidden = noBuild;
   }
 
   atMainMenu() {
@@ -262,14 +273,17 @@ export default class VrMode {
     const { game } = this, phase = game.session.phase;
     // A new attempt or a change of phase starts at the first screen again.
     const key = `${game.session.id}|${phase}`;
-    if (key !== this.pageKey) { this.pageKey = key; this.pages.close(); }
+    if (key !== this.pageKey) {
+      this.pageKey = key; this.pages.close(); this.leaving = false;
+      this.menuOpensAt = ['completed', 'dead'].includes(phase) ? (globalThis.performance?.now?.() ?? Date.now()) + END_MENU_HOLD_MS : 0;
+    }
     if (this.pages.page) {
       this.menu.show(this.pages.page === 'comfort' ? vrComfortContent(game.settings.values) : this.pages.content());
       return;
     }
     const hasNext = phase === 'completed' && !game.lastDaily && (game.userCampaign ? game.nextUserCampaignIndex?.() !== null : game.nextMissionIndex?.() !== -1);
     this.menu.show(vrMenuContent({
-      phase, hasNext: hasNext && !game.online, online: game.online?.room ?? null,
+      phase, leaving: this.leaving, hasNext: hasNext && !game.online, online: game.online?.room ?? null,
       objective: game.uiManager?.guideSummary?.textContent || '',
       rating: game.lastRating ?? null, debrief: game.lastDebrief ?? null,
       failure: phase === 'dead' ? (game.failureReason === 'reactor' ? 'The reactor went critical before you got out.' : failureCause(game.runStats)) : null,
@@ -280,11 +294,13 @@ export default class VrMode {
   choose(action) {
     const { game } = this;
     if (!action) return;
+    const confirmed = this.leaving && action === 'builder'; this.leaving = action === 'builder';
     if (action === 'page:missions') this.openPage('missions');
     else if (action.startsWith('mission:')) { if (!game.online) { this.pages.close(); game.selectLevel(Number(action.slice(8))); this.smoother.reset(); } }
     else if (action === 'resume') game.resumeGame();
     else if (action === 'restart' && !game.online) { this.pages.close(); game.restartLevel(); this.smoother.reset(); }
     else if (action === 'next' && !game.online) { this.pages.close(); game.nextMission(); this.smoother.reset(); }
+    else if (action === 'builder') { if (confirmed && !game.online) { this.exit(); globalThis.location?.assign('/editor.html'); } }
     else if (action === 'comfort') game.settings.update({ vrComfort: nextComfort(game.settings.values.vrComfort ?? 'gentle') });
     else if (action === 'roll') game.settings.update({ vrRoll: nextRoll(game.settings.values.vrRoll ?? 'slow') });
     else if (action === 'level') game.settings.update({ vrAutoLevel: game.settings.values.vrAutoLevel === false });
@@ -348,7 +364,11 @@ export default class VrMode {
       if (action === 'weaponNext') { this.pages.back(); continue; }
       if (action === 'map') { this.map.toggle(); continue; }
       if (action === 'pause' && game.session.phase === 'paused') { game.resumeGame(); continue; }
-      if (action === 'fire' || action === 'interact') { this.updateMenu(); this.choose(this.menu.selected()); return; }
+      if (action === 'fire' || action === 'interact') {
+        this.updateMenu();
+        if ((globalThis.performance?.now?.() ?? Date.now()) >= this.menuOpensAt) this.choose(this.menu.selected());
+        return;
+      }
     }
     if (game.session.phase !== 'playing') { this.updateMenu(); if (step) this.pages.disarm(); this.menu.move(step); }
   }

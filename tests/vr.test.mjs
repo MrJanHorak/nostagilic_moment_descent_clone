@@ -161,15 +161,15 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'page:comfort', 'leave']);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'builder', 'page:comfort', 'leave']);
   const comfort = vrComfortContent({ vrComfort: 'strong', vrAutoLevel: false });
   assert.deepEqual(comfort.items.map(item => item.action), ['comfort', 'roll', 'level', 'world', 'back']);
   assert.deepEqual(comfort.items.map(item => item.value), ['Strong', 'Slow', 'Off', 'Large', undefined]);
   const done = vrMenuContent({ phase: 'completed', hasNext: true, rating: { medal: 'gold', timeMs: 125400 }, debrief: ['Robots destroyed 6', 'Accuracy 50%'] });
   assert.equal(done?.title, 'MISSION COMPLETE · GOLD');
   assert.deepEqual(done?.lines.slice(0, 2), ['Time 2:05', 'Robots destroyed 6']);
-  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'page:missions', 'page:hangar', 'leave']);
-  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'page:missions', 'page:hangar', 'leave'], 'no next mission after the last one');
+  assert.deepEqual(done?.items.map(item => item.action), ['next', 'restart', 'page:missions', 'page:hangar', 'builder', 'leave']);
+  assert.deepEqual(vrMenuContent({ phase: 'completed' })?.items.map(item => item.action), ['restart', 'page:missions', 'page:hangar', 'builder', 'leave'], 'no next mission after the last one');
   assert.deepEqual(vrMenuContent({ phase: 'dead', failure: 'Fighters did the most damage' })?.lines, ['Fighters did the most damage']);
   assert.equal(vrMenuContent({ phase: 'playing' }), null, 'no menu in flight');
   assert.deepEqual(['off', 'gentle', 'strong'].map(level => nextComfort(/** @type {any} */ (level))), ['gentle', 'strong', 'off']);

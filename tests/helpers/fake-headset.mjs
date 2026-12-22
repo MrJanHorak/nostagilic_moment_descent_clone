@@ -4,6 +4,7 @@
  * Drive it with `window.headset`. @param {{ layers?: boolean }} [options] */
 export function fakeHeadset({ layers = true } = {}) {
   const WIDTH = 480, HEIGHT = 480;
+  const head = (x) => { const yaw = window.headset.yaw, pitch = window.headset.pitch, c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(pitch), b = Math.sin(pitch); return { transform: { matrix: new Float32Array([c, 0, -s, 0, s * b, a, c * b, 0, s * a, -b, c * a, 0, x * c, 0, -x * s, 1]), position: { x: x * c, y: 0, z: -x * s, w: 1 }, orientation: { x: Math.cos(yaw / 2) * Math.sin(pitch / 2), y: Math.sin(yaw / 2) * Math.cos(pitch / 2), z: -Math.sin(yaw / 2) * Math.sin(pitch / 2), w: Math.cos(yaw / 2) * Math.cos(pitch / 2) } } }; };
   const pose = (x, y, z) => ({ transform: { matrix: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]), position: { x, y, z, w: 1 }, orientation: { x: 0, y: 0, z: 0, w: 1 } } });
   const projection = (near, far) => new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
   const pad = () => ({ mapping: 'xr-standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 6 }, () => ({ pressed: false, touched: false, value: 0 })), hapticActuators: [] });
@@ -24,7 +25,7 @@ export function fakeHeadset({ layers = true } = {}) {
         const { depthNear, depthFar } = this.renderState;
         callback(time, {
           session: this, getPose: space => pose(...space.at), getJointPose: () => null,
-          getViewerPose: () => ({ ...pose(0, 0, 0), views: [-0.03, 0.03].map((x, index) => ({ eye: index ? 'right' : 'left', index, projectionMatrix: projection(depthNear, depthFar), ...pose(x, 0, 0) })) }),
+          getViewerPose: () => ({ ...head(0), views: [-0.03, 0.03].map((x, index) => ({ eye: index ? 'right' : 'left', index, projectionMatrix: projection(depthNear, depthFar), ...head(x) })) }),
         });
       });
     }
@@ -53,16 +54,23 @@ export function fakeHeadset({ layers = true } = {}) {
   });
   Object.defineProperty(navigator, 'xr', { configurable: true, value: xr });
   window.headset = {
+    /** Where the head looks, in radians: left and up are positive. */
+    yaw: 0, pitch: 0,
     session: null,
     frames(count) { const from = this.session.frames; return new Promise(done => { const check = () => (this.session.ended || this.session.frames >= from + count ? done(this.session.frames) : setTimeout(check, 10)); check(); }); },
     hand(side) { return this.session.inputSources.find(item => item.handedness === side).gamepad; },
     /** Press and let go. */
     async tap(side, index) { const button = this.hand(side).buttons[index]; button.pressed = true; button.value = 1; await this.frames(2); button.pressed = false; button.value = 0; await this.frames(2); },
-    /** How much of the last frame is not black, 0..1 (projection layer only). */
-    lit() {
+    /** The last frame, both eyes side by side (projection layer only). */
+    pixels() {
       const { gl, color } = this, old = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), buffer = gl.createFramebuffer(), pixels = new Uint8Array(WIDTH * 2 * HEIGHT * 4);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, buffer); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
       gl.readPixels(0, 0, WIDTH * 2, HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, pixels); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old); gl.deleteFramebuffer(buffer);
+      return pixels;
+    },
+    /** How much of the last frame is not black, 0..1. */
+    lit() {
+      const pixels = this.pixels();
       let count = 0; for (let i = 0; i < pixels.length; i += 4) if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 24) count++;
       return count / (pixels.length / 4);
     },

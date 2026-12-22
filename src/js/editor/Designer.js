@@ -33,7 +33,7 @@ host.innerHTML = `
     <nav aria-label="Document controls">
       <div class="nav-group" role="group" aria-label="Open"><button id="new">New mine</button><button id="sample">Open example</button><button id="deepworks">Open Deepworks</button><button id="import">Import JSON</button></div>
       <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings" aria-label="Story &amp; radio…" title="Story &amp; radio: messages, data logs and miners">Story…</button><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
-      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="build-vr" hidden title="Put on a headset and move things around inside this mine at full size">Build in VR</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
+      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
     </nav>
     <input id="file" type="file" accept=".json,application/json" hidden />
   </header>
@@ -73,6 +73,7 @@ host.innerHTML = `
       <div id="first-run" hidden role="note"><span><strong>New mine.</strong> Right-click a wall to attach rooms and corridors · right-click a floor to place enemies, relays, logs and miners · press 1–4 for camera views · Playtest any time.</span><button id="start-tutorial" class="primary">Start the tutorial</button><button id="dismiss-first-run">Got it</button></div>
       <div class="status-strip"><p id="geometry-status" role="status"></p><p id="tool-status" role="status" aria-live="polite"></p></div>
       <div id="viewport"></div>
+      <button id="build-vr" class="primary" hidden title="Put on a headset and move things around inside this mine at full size">Build in VR</button>
       <div class="viewport-help">Right-click a wall, room or item for tools · Shift+F10: keyboard actions · Drag: orbit · Right-drag: pan · Scroll: zoom · F: focus · 1–4: 3D/top/front/side · Q/W/E/R: select/move/rotate/stretch · Del: delete</div>
       <div class="validation"><h2 id="validation-title">Validation</h2><p id="validation-help" hidden>Choose an issue to focus its room, opening or item and open the relevant properties. Fix it here or Undo the edit.</p><p id="notice" role="status" aria-live="polite"></p><div id="issues"></div></div>
     </main>

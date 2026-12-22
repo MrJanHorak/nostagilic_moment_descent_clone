@@ -6,7 +6,7 @@ import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_WORLD_SIZES } from '../core/UserS
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty'
+/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder'
  *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}`} VrMenuAction */
 /** `value` is drawn at the right; `detail` explains the item while it is in focus.
  * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
@@ -54,13 +54,14 @@ export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrAuto
 /** The first screen for a session phase, or null while flying.
  * Online, the server runs the match: there is no restart, next mission, mission select
  * or hangar, and the match keeps going while this pilot is paused.
- * @param {{ phase: string, objective?: string, hasNext?: boolean, online?: string | null,
+ * @param {{ phase: string, objective?: string, hasNext?: boolean, leaving?: boolean, online?: string | null,
  *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
-export function vrMenuContent({ phase, objective = '', hasNext = false, online = null, rating = null, debrief = null, failure = null }) {
+export function vrMenuContent({ phase, objective = '', hasNext = false, leaving = false, online = null, rating = null, debrief = null, failure = null }) {
   /** @type {VrMenuItem} */ const comfort = { label: 'Comfort', action: 'page:comfort' };
   /** @type {VrMenuItem} */ const leave = { label: 'Leave VR', action: 'leave' };
-  /** @type {VrMenuItem[]} */ const base = [{ label: 'Select mission', action: 'page:missions' }, { label: 'Hangar', action: 'page:hangar' }];
+  /** @type {VrMenuItem[]} */ const base = [{ label: 'Select mission', action: 'page:missions' }, { label: 'Hangar', action: 'page:hangar' },
+    { label: leaving ? 'Press again to leave' : 'Level builder', action: 'builder', detail: 'Leaves this mission and opens the level designer page. Press the big Build in VR button there.' }];
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#ffb547', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],

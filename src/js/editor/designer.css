@@ -92,6 +92,9 @@ main { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-w
 #playtest-host iframe { width: 100%; height: 100%; border: 0; }
 #viewport { flex: 1; min-height: 160px; overflow: hidden; }
 #viewport canvas { display: block; touch-action: none; }
+/* Shown only where VR is available: the way in must be easy to find in a headset's browser. */
+#build-vr { align-self: center; margin-top: -72px; margin-bottom: 20px; min-height: 52px; padding: 10px 34px; font-size: 20px; border-radius: 8px; box-shadow: 0 4px 18px #000a; z-index: 5; }
+#build-vr[hidden] { display: none; }
 .viewport-help { padding: 4px 12px; background: #1b2937; font-size: 11px; color: #92adbf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .validation { padding: 10px 14px; max-height: 190px; min-height: 66px; overflow-y: auto; border-top: 1px solid #344657; background: #17222f; }
 .validation.is-valid { min-height: 0; padding: 6px 14px; }

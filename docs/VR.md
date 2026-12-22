@@ -36,12 +36,14 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 
 | When | Choices |
 | --- | --- |
-| Paused | Resume · Restart mission · Select mission · Hangar · Comfort · Leave VR |
-| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Leave VR |
-| Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Leave VR |
+| Paused | Resume · Restart mission · Select mission · Hangar · Level builder · Comfort · Leave VR |
+| Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Level builder · Leave VR |
+| Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Level builder · Leave VR |
 | Comfort page | Vignette (Off / Gentle / Strong) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) |
 | Select mission page | Every campaign, team (flown solo) and practice mission with its briefing, medal and best time, and the difficulty |
 | Hangar pages | Ships (buy, choose), Workshop (buy and fit parts on the ship you fly), Upgrades. Buying takes two presses. Changes count from the next mission or restart |
+
+For 1.2 seconds after a mission ends the menu takes no choice, so a trigger still held from the fight can't start the next mission. **Level builder** asks for a second press, then leaves VR and opens the designer page: a browser ends the VR session when the page changes, so press **Build in VR** there.
 
 The full desktop debrief and leaderboard result are still on the desktop screen after you leave VR. So are paint, ship names and selling in the hangar, user-made levels, the daily challenge and the mission log.
 
@@ -60,7 +62,7 @@ The Comfort page changes how big the mine feels; the cabin, the ship's speed and
 
 ## Level building in VR
 
-Open a mine in the level designer (`/editor.html`) in the headset's browser, or on a PC with a headset connected, and press **Build in VR** (shown only where VR is available). You start at the player start, in the mine at full size, with real robot models.
+Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open the level designer (`/editor.html`), in the headset's browser or on a PC with a headset connected. Open a mine, then press the large **Build in VR** button under the 3D view. Both buttons are shown only where VR is available. You start at the player start, in the mine at full size, with real robot models.
 
 | Control | Action |
 | --- | --- |
@@ -81,7 +83,7 @@ Every change is an ordinary designer edit (`EditorDocument`), with the same rule
 
 ## Testing without a headset
 
-`tests/helpers/fake-headset.mjs` is a stand-in headset with two controllers, drawn through a projection layer as on the Quest. `tests/browser/vr-session.spec.js` uses it on the production build: main menu to a flown mission, and building in the designer. Test VR changes there too: the first version of the VR menus worked in development but went black in production, because the minifier broke one line. `npm run build` now also runs `scripts/check-bundle.mjs`, which fails on names that nothing defines.
+`tests/helpers/fake-headset.mjs` is a stand-in headset with two controllers, drawn through a projection layer as on the Quest. `tests/browser/vr-session.spec.js` uses it on the production build: main menu to a flown mission, the menus after a lost ship and a finished mission, and building in the designer. `window.headset.yaw` and `pitch` turn the head. Test VR changes there too: the first version of the VR menus worked in development but went black in production, because the minifier broke one line. `npm run build` now also runs `scripts/check-bundle.mjs`, which fails on names that nothing defines.
 
 ## Mixed online rooms
 

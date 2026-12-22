@@ -1317,8 +1317,10 @@ export default class Game {
       if (this.session.phase !== 'error') this.renderer?.render(this.scene, this.camera);
       this.vr?.afterWorldRender();
       const vrCabin = this.vr?.cockpitLayout() ?? null;
-      if (this.cockpit && (vrCabin || this.settings.values.cameraView === 'cockpit') && ['playing', 'paused'].includes(this.session.phase)) {
-        this.cockpit.update(this.gameState, this.spaceship, this.exploration, this.enemyManager.enemies,
+      const flying = ['playing', 'paused'].includes(this.session.phase);
+      // In a headset the cabin also carries the menus, so it stays through mission end and failure.
+      if (this.cockpit && (vrCabin || flying && this.settings.values.cameraView === 'cockpit')) {
+        if (flying) this.cockpit.update(this.gameState, this.spaceship, this.exploration, this.enemyManager.enemies,
           this.levelManager.interaction?.closedConnections ?? new Set(), this.session.timeMs, this.settings.values.headlights);
         this.cockpit.render(this.renderer, this.camera.aspect, vrCabin ? true : this.settings.values.showHUD, vrCabin);
       }
