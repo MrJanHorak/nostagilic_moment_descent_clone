@@ -144,6 +144,13 @@ export function fitsInside(room, local, radius) {
   return !corners || Math.abs(local[corners.u]) + Math.abs(local[corners.v]) + radius * Math.SQRT2 <= corners.limit + 1e-6;
 }
 
+/** Which local axis points up in the world, and which way along it.
+ * @param {import('../../../levelDocument.js').RoomDocument} room */
+export function upAxis(room) {
+  const up = inverseOrient([0, 1, 0], room), axis = up.findIndex(value => Math.abs(value) > 0.5);
+  return { axis, sign: Math.sign(up[axis]) };
+}
+
 /** The angled corners of an eight-sided room. It runs along local axis w; u, v and w are
  * right-handed. Inside, |u| + |v| stays below the limit; each corner takes `leg` off two walls.
  * @param {import('../../../levelDocument.js').RoomDocument} room */

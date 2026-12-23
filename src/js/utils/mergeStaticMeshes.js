@@ -10,8 +10,9 @@ function bake(source, matrix, color = null, keepColor = false) {
   if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
   if (!geometry.getAttribute('uv')) geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
   if (color) {
-    const colors = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
+    // Vertices with their own colors are tinted, the rest painted.
+    const colors = new Float32Array(count * 3), tint = color.toArray(), own = keepColor ? geometry.getAttribute('color') : null;
+    for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) colors[i * 3 + c] = tint[c] * (own?.getComponent(i, c) ?? 1);
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   }
   geometry.clearGroups();
@@ -27,7 +28,7 @@ export function mergedGeometry(root, meshes, colorOf = null) {
   const inverse = root.matrixWorld.clone().invert(), instance = new THREE.Matrix4();
   /** @type {THREE.BufferGeometry[]} */ const parts = [];
   for (const mesh of meshes) {
-    const local = inverse.clone().multiply(mesh.matrixWorld), color = colorOf?.(mesh) ?? null, own = !color && !Array.isArray(mesh.material) && mesh.material.vertexColors;
+    const local = inverse.clone().multiply(mesh.matrixWorld), color = colorOf?.(mesh) ?? null, own = !Array.isArray(mesh.material) && mesh.material.vertexColors;
     if (mesh instanceof THREE.InstancedMesh) for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, instance); parts.push(bake(mesh.geometry, local.clone().multiply(instance), color, own));
     } else parts.push(bake(mesh.geometry, local, color, own));

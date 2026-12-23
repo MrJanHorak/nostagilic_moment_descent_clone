@@ -1,5 +1,5 @@
 import { FACES, MATERIALS, WALL_THICKNESS } from './LevelContent.js';
-import { bevel, openingFrame, toLocal, toWorld } from './RoomMath.js';
+import { bevel, openingFrame, toLocal, toWorld, upAxis } from './RoomMath.js';
 
 /** The far edge of a corner piece is not quite a point, so all its faces stay well defined. */
 const TIP = 0.05;
@@ -52,7 +52,7 @@ export function cornerRuns(room, openings) {
  * @returns {import('../../../levelDocument.js').SolidDefinition[]} */
 export default function angledCorners(room, openings) {
   const corners = bevel(room); if (!corners) return [];
-  const { u, v, w, halfU, halfV, leg } = corners, faceAxis = u === 1 ? v : u;
+  const { u, v, w, halfU, halfV, leg } = corners, faceAxis = upAxis(room).axis === u ? v : u;
   return cornerRuns(room, openings).map(({ su, sv, from, to }, index) => {
     // The upright wall's paint carries on around the corner.
     const face = /** @type {import('../../../levelDocument.js').Face} */ (`${(faceAxis === u ? su : sv) > 0 ? 'positive' : 'negative'}${'XYZ'[faceAxis]}`), style = room.surfaces?.[face];

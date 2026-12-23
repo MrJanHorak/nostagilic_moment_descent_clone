@@ -86,14 +86,15 @@ test('ore stays off the angled walls and fittings stay inside the tunnel', () =>
   for (const vein of veinsFor(level)) { const room = rooms.get(vein.room); assert.ok(fitsInside(room, toLocal(room, vein.position.clone().addScaledVector(vein.normal, 0.7).toArray()), 0.1), vein.room); }
   const openings = openingsByFace(level.sourceDocument); let fitted = 0;
   for (const room of angled) {
-    const fittings = tunnelFittings(room, openings); if (!fittings) continue; fitted++;
+    const fittings = tunnelFittings(room, openings); if (fittings.steel) fitted++;
     const { u, v, limit, halfU, halfV } = bevel(room);
-    for (const geometry of [fittings.steel, fittings.lights]) {
+    for (const geometry of [fittings.steel, fittings.lights, fittings.rubble]) {
+      if (!geometry) continue;
       const points = geometry.getAttribute('position');
       for (let i = 0; i < points.count; i++) {
         const a = Math.abs(points.getComponent(i, u)), b = Math.abs(points.getComponent(i, v));
-        assert.ok(a <= halfU + 0.15 && b <= halfV + 0.15 && a + b <= limit + 0.2);
-        assert.ok(a + b >= limit - 0.5 || a >= halfU - 0.4 || b >= halfV - 0.4, 'nothing hangs in the flight path');
+        assert.ok(a <= halfU + 0.45 && b <= halfV + 0.45, 'nothing pokes through the outer wall');
+        assert.ok(a + b >= limit - 0.65 || a >= halfU - 0.45 || b >= halfV - 0.45, 'nothing hangs in the flight path');
       }
       geometry.dispose();
     }

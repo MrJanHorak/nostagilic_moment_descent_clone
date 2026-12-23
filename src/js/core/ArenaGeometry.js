@@ -42,7 +42,7 @@ export default function buildArena(level) {
     }
     for (const door of level.doors ?? []) if (door.sliding) buildSlidingDoor(group, colliders, door, materialFor);
     for (const door of level.doors ?? []) if (door.kind === 'force-field') buildForceField(group, colliders, door);
-    interiorDetails(group, level);
+    interiorDetails(group, level, materialFor);
     group.add(new THREE.HemisphereLight(0xe4f4ff, 0x394455, 2));
     for (const device of level.devices ?? []) {
       if (device.kind === 'reactor') { buildReactor(group, colliders, device); continue; }
