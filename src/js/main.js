@@ -231,6 +231,7 @@ export default class Game {
   }
 
   endSession() {
+    const browsing = this.session.phase === 'menu'; // From one menu to another, or into a mission.
     this.diagnostics.invalidateCapture?.('Session ended during capture');
     this.ghostMarker?.dispose(); this.ghostMarker = null;
     this.reactorDrama?.dispose(); this.reactorDrama = null;
@@ -247,7 +248,7 @@ export default class Game {
     this.exploration = null;
     this.inputManager?.clearKeys();
     this.releasePointerLock();
-    this.audioManager.stopAllSounds();
+    this.audioManager.stopAllSounds(browsing ? this.soundtrack.soundId : null);
     this.audioManager.setPaused(false);
     this.activeAnimations.length = 0;
     this.enemyManager?.resetLevel();

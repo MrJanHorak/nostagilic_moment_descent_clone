@@ -45,6 +45,9 @@ export default class Soundtrack {
 
   get audio() { return this.game.audioManager; }
 
+  /** The sound now playing as music, by its name in the audio manager. */
+  get soundId() { return this.current === 'fallback' ? 'backgroundMusic' : this.current; }
+
   /** The browser allows sound only after a click or key: the title music starts then. */
   unlock() {
     if (this.unlocked) return;
@@ -104,6 +107,7 @@ export default class Soundtrack {
     if (danger) this.dangerUntil = now + CALM_AFTER_MS;
     // The boss is gone: no need to wait for its music to run out.
     if (this.bossUntil > now && !(game.enemyManager?.enemies ?? []).some((/** @type {any} */ enemy) => enemy.isActive !== false && enemy.type?.name === 'boss')) this.bossUntil = -Infinity;
+    this.forget(); // The title track, once it has faded out.
     // Fetch the fight's music before it is needed.
     this.load('combat');
     if (game.mission?.definition?.escape || game.levelManager?.currentLevel?.enemySpawns?.some?.((/** @type {any} */ spawn) => spawn.enemyType === 'boss')) this.load('escape');

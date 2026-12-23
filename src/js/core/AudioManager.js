@@ -542,9 +542,10 @@ export default class AudioManager {
   }
 
   // Stop all sounds
-  stopAllSounds() {
+  /** @param {string | null} [except] a sound that plays on */
+  stopAllSounds(except = null) {
     Object.keys(this.sounds).forEach((id) => {
-      this.stopSound(id);
+      if (id !== except) this.stopSound(id);
     });
   }
 

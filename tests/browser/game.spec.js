@@ -573,6 +573,9 @@ test('production: blocked saving keeps live settings usable and reports the pers
 
 test('production: saved mixer preferences apply at startup, unmute without replacing loops, and preserve pause silence', async ({ page }, testInfo) => {
   // Observe only the native audio boundary. No game state or production diagnostics are injected.
+  // Without usable music files the generated loop plays everywhere, so loop counts do not depend on
+  // download speed or on fights changing the track (see soundtrack.spec.js for the real tracks).
+  await page.route('**/music/*.mp3', route => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'not music' }));
   await page.addInitScript(() => {
     const NativeContext = window.AudioContext;
     const contexts = [];
@@ -607,6 +610,8 @@ test('production: saved mixer preferences apply at startup, unmute without repla
     samples.push({ label, ...(await probe())[0] });
   };
   await page.goto('http://127.0.0.1:5184/');
+  await expect(page.locator('#loading-screen')).toHaveCount(0);
+  expect(await probe(), 'no audio before the first click').toEqual([]);
   await button(page, 'SETTINGS').click();
   const dialog = page.getByRole('dialog', { name: 'GAME SETTINGS' });
   const music = dialog.getByRole('slider', { name: /Music volume/ });
@@ -614,10 +619,11 @@ test('production: saved mixer preferences apply at startup, unmute without repla
   const mute = dialog.getByRole('checkbox', { name: 'Mute all audio' });
   await expect(music).toHaveValue('40'); await expect(effects).toHaveValue('60');
   await music.press('Home'); await effects.press('End'); await mute.check();
-  expect(await probe()).toEqual([]);
+  await expectMixer('title music follows the settings', { master: 0, effects: 1, music: 0, startedLoops: 1, activeLoops: 1 });
   await page.reload();
   await button(page, 'SETTINGS').click();
   await expect(music).toHaveValue('0'); await expect(effects).toHaveValue('100'); await expect(mute).toBeChecked();
+  await expectMixer('muted title', { master: 0, effects: 1, music: 0, startedLoops: 1, activeLoops: 1 });
   await dialog.getByRole('button', { name: 'Done', exact: true }).click();
   await chooseFlight(page);
   await expectMixer('muted startup', { master: 0, effects: 1, music: 0, startedLoops: 2, activeLoops: 2 });
@@ -647,7 +653,7 @@ test('production: saved mixer preferences apply at startup, unmute without repla
   await expect(dialog.getByRole('button', { name: 'Reset to defaults', exact: true })).toBeFocused();
   await testInfo.attach('audio-settings-small-viewport', { body: await page.screenshot(), contentType: 'image/png' });
   await page.keyboard.press('Escape'); await button(page, 'RETURN TO BASE').click();
-  await expectMixer('return to menu', { master: 1, effects: expect.closeTo(0.6, 5), music: expect.closeTo(0.4, 5), startedLoops: 4, activeLoops: 0 });
+  await expectMixer('return to menu', { master: 1, effects: expect.closeTo(0.6, 5), music: expect.closeTo(0.4, 5), startedLoops: 5, activeLoops: 1 });
   await testInfo.attach('audio-mixer-samples', { body: JSON.stringify(samples, null, 2), contentType: 'application/json' });
 });
 
