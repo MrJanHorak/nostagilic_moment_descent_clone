@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { clearanceScale, fitsInside, inverseOrient, openingFrame, toLocal, toWorld, worldSize } from './RoomMath.js';
+import { clampInside, fitsInside, inverseOrient, openingFrame, toLocal, toWorld, worldSize } from './RoomMath.js';
 import { WALL_THICKNESS } from './LevelContent.js';
 
 // Keep turns inside the convex room interior, clear of the portal's frame.
@@ -39,10 +39,8 @@ export default class RoomNavigation {
   destination(position, radius) {
     const id = this.roomAt(position), entry = id === null ? null : this.rooms.get(id);
     if (!entry || !Number.isFinite(radius) || radius <= 0) return null;
-    const scales = clearanceScale(entry.room), half = entry.room.size.map((size, axis) => size / 2 - WALL_THICKNESS - (radius + MARGIN) * scales[axis]);
-    if (half.some(value => value <= 0)) return null;
-    const local = toLocal(entry.room, position.toArray()).map((value, axis) => Math.max(-half[axis], Math.min(half[axis], value)));
-    return new Vector3(...toWorld(entry.room, /** @type {[number, number, number]} */ (local)));
+    const local = clampInside(entry.room, toLocal(entry.room, position.toArray()), radius + MARGIN);
+    return local && new Vector3(...toWorld(entry.room, local));
   }
 
   /** Shortest portal count, with stable document-order ties and body clearance.

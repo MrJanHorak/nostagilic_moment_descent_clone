@@ -5,6 +5,7 @@ import { openingFrame, portFrame, toWorld } from './RoomMath.js';
 import { LevelDocumentError, validateLevelDocument } from './validateLevelDocument.js';
 import buildArena from '../../ArenaGeometry.js';
 import compileOffsetRoom from './compileOffsetRoom.js';
+import angledCorners, { openingsByFace } from './AngledCorners.js';
 
 /** Compile validated data into the existing finite-world adapter. No mesh,
  * material or GPU resources are allocated here. Validation owns the snapshot.
@@ -13,10 +14,7 @@ export default function compileLevelDocument(input) {
   const result = validateLevelDocument(input);
   if (!result.valid) throw new LevelDocumentError(result.errors);
   const document = result.document, rooms = new Map(document.rooms.map(room => [room.id, room]));
-  /** @type {Map<string, {size: readonly [number, number], offset: readonly [number, number]}[]>} */ const openings = new Map();
-  for (const connection of document.connections) {
-    for (const endpoint of [connection.a, connection.b]) { const key = `${endpoint.roomId}/${endpoint.port}`, values = openings.get(key) ?? []; values.push({ size: connection.openingSize, offset: endpoint.offset ?? [0, 0] }); openings.set(key, values); }
-  }
+  const openings = openingsByFace(document);
   /** @type {import('../../../levelDocument.js').SolidDefinition[]} */ const solids = [];
   for (const room of document.rooms) {
     if (room.prefab === 'offset-corridor') { solids.push(...compileOffsetRoom(room, openings)); continue; }
@@ -36,6 +34,7 @@ export default function compileLevelDocument(input) {
       };
       wallOpenings(frame.width, frame.height, opening ?? [], rectangle);
     }
+    solids.push(...angledCorners(room, openings));
   }
   /** @param {import('../../../levelDocument.js').Placement} placement */
   const world = placement => {
@@ -80,10 +79,10 @@ export default function compileLevelDocument(input) {
     powerupSpawns: Object.freeze(document.entities.filter(entity => entity.kind === 'pickup').map(entity => Object.freeze({
       id: entity.id, powerupType: entity.type, position: Object.freeze(new THREE.Vector3(...world(entity))),
     }))),
-    ...((document.formatVersion === 16 || document.formatVersion === 17) && document.generators ? { generators: Object.freeze(document.generators.map(generator => Object.freeze({
+    ...((document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18) && document.generators ? { generators: Object.freeze(document.generators.map(generator => Object.freeze({
       id: generator.id, roomId: generator.roomId, position: Object.freeze(new THREE.Vector3(...world(generator))), enemyType: generator.enemyType,
       count: generator.count, intervalMs: generator.intervalSeconds * 1000, maxAlive: generator.maxAlive })) ) } : {}),
-    ...((document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17) && document.story ? { story: Object.freeze({
+    ...((document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18) && document.story ? { story: Object.freeze({
       messages: document.story.messages,
       logs: Object.freeze(document.story.logs.map(log => Object.freeze({ ...log, world: Object.freeze(world(log)) }))),
       survivors: Object.freeze(document.story.survivors.map(survivor => Object.freeze({ ...survivor, world: Object.freeze(world(survivor)) }))),

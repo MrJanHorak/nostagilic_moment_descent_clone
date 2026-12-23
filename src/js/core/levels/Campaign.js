@@ -1,4 +1,4 @@
-import signal from './documents/signal-breach.v13.json' with { type: 'json' };
+import signal from './documents/signal-breach.v18.json' with { type: 'json' };
 import vector from './documents/vector-foundry.v13.json' with { type: 'json' };
 import reactor from './documents/nightfall-reactor.v13.json' with { type: 'json' };
 import deepworks from './documents/asterion-deepworks.v13.json' with { type: 'json' };

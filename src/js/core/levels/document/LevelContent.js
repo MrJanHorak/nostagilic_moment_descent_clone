@@ -2,6 +2,9 @@ import { enemyTypes } from '../../../entities/EnemyTypes.js';
 
 export const PLAYER_RADIUS = 0.5;
 export const WALL_THICKNESS = 0.5;
+/** Angled corners (v18): how much of the narrower inside width each takes, and the most in metres. */
+export const BEVEL_SHARE = 0.28;
+export const BEVEL_MAX = 2.5;
 export const DEVICE_RADIUS = 0.75;
 export const EXIT_MARKER_MARGIN = 0.6;
 export const GRID = 0.5;

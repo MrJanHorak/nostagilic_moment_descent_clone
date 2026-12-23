@@ -1,5 +1,5 @@
 import { AUTHORED_PICKUPS, EXIT_MARKER_MARGIN, PLAYER_RADIUS, openingRules, enemyClearance } from './LevelContent.js';
-import { connectableFace, distance, fitsInside, openingFrame, toWorld } from './RoomMath.js';
+import { bevel, connectableFace, distance, fitsInside, openingFrame, toLocal, toWorld } from './RoomMath.js';
 import { overlappingPairs } from './RoomOverlap.js';
 import validateRelaySemantics from './validateRelaySemantics.js';
 import validateStorySemantics from './validateStorySemantics.js';
@@ -42,6 +42,13 @@ export default function validateSemantics(document, issue) {
     })) {
       issue(`${path}.openingSize`, 'clearance', 'Opening must fit both faces with wall/frame clearance'); continue;
     }
+    if (/** @type {const} */ ([[a, connection.a, frameA], [b, connection.b, frameB]]).some(([room, endpoint, frame]) => {
+      const corners = bevel(room); if (!corners || endpoint.port.slice(-1).toLowerCase() !== room.angledAlong) return false;
+      return [[-1, -1], [1, -1], [1, 1], [-1, 1]].some(([x, y]) => {
+        const point = [...frame.center]; point[frame.u] += x * width / 2; point[frame.v] += y * height / 2;
+        const local = toLocal(room, point); return Math.abs(local[corners.u]) + Math.abs(local[corners.v]) > corners.limit + 1e-6;
+      });
+    })) { issue(`${path}.openingSize`, 'clearance', 'Opening must stay clear of the angled corners at the end of an eight-sided room'); continue; }
     graph.get(a.id)?.add(b.id); graph.get(b.id)?.add(a.id);
   }
   for (const [i, j] of overlappingPairs(document.rooms)) issue(`$.rooms[${j}].position`, 'overlap', `Rooms ${document.rooms[i].id} and ${document.rooms[j].id} overlap`);
@@ -81,9 +88,9 @@ export default function validateSemantics(document, issue) {
   if (entities.get(document.mission.exitId)?.kind !== 'exit') issue('$.mission.exitId', 'reference', 'Mission exitId must identify an exit entity');
   if (document.entities.filter(entity => entity.kind === 'exit').length !== 1) issue('$.entities', 'exit', 'Exactly one exit is required');
   if (document.formatVersion !== 1) validateRelaySemantics(document, issue, ids, placements);
-  if (document.formatVersion === 16 || document.formatVersion === 17) for (const [index, generator] of (document.generators ?? []).entries()) {
+  if (document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18) for (const [index, generator] of (document.generators ?? []).entries()) {
     if (!document.rooms.some(room => room.id === generator.roomId)) issue(`$.generators[${index}].roomId`, 'reference', `Unknown generator room: ${generator.roomId}`);
     if (document.entities.some(entity => entity.id === generator.id) || document.devices.some(device => device.id === generator.id) || (document.generators ?? []).some((other, j) => j < index && other.id === generator.id)) issue(`$.generators[${index}].id`, 'duplicate-id', `Generator id ${generator.id} is already used`);
   }
-  if (document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17) validateStorySemantics(document, issue, ids, placements, reachable);
+  if (document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18) validateStorySemantics(document, issue, ids, placements, reachable);
 }
