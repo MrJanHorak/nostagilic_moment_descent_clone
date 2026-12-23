@@ -1,4 +1,4 @@
-import ring from './documents/foundry-ring.v14.json' with { type: 'json' };
+import ring from './documents/foundry-ring.v18.json' with { type: 'json' };
 import compileLevelDocument from './document/compileLevelDocument.js';
 import { toWorld } from './document/RoomMath.js';
 import * as THREE from 'three';

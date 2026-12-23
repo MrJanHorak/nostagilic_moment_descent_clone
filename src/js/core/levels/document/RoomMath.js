@@ -144,6 +144,13 @@ export function fitsInside(room, local, radius) {
   return !corners || Math.abs(local[corners.u]) + Math.abs(local[corners.v]) + radius * Math.SQRT2 <= corners.limit + 1e-6;
 }
 
+/** Which local axis points up in the world, and which way along it.
+ * @param {import('../../../levelDocument.js').RoomDocument} room */
+export function upAxis(room) {
+  const up = inverseOrient([0, 1, 0], room), axis = up.findIndex(value => Math.abs(value) > 0.5);
+  return { axis, sign: Math.sign(up[axis]) };
+}
+
 /** The angled corners of an eight-sided room. It runs along local axis w; u, v and w are
  * right-handed. Inside, |u| + |v| stays below the limit; each corner takes `leg` off two walls.
  * @param {import('../../../levelDocument.js').RoomDocument} room */
@@ -152,6 +159,22 @@ export function bevel(room) {
   const w = 'xyz'.indexOf(room.angledAlong), u = (w + 1) % 3, v = (w + 2) % 3;
   const halfU = room.size[u] / 2 - WALL_THICKNESS, halfV = room.size[v] / 2 - WALL_THICKNESS, leg = Math.min(BEVEL_MAX, 2 * BEVEL_SHARE * Math.min(halfU, halfV));
   return { u, v, w, halfU, halfV, leg, limit: halfU + halfV - leg };
+}
+
+/** The outer shape of a room before it is sloped or turned: a ring of corners at each end of the
+ * axis it runs along, the edges between them, and its faces (corners in order, seen from outside).
+ * @param {import('../../../levelDocument.js').RoomDocument} room
+ * @returns {{ points: [number, number, number][], edges: [number, number][], faces: number[][] }} */
+export function roomOutline(room) {
+  const { u, v, w, leg } = bevel(room) ?? { u: 0, v: 1, w: 2, leg: 0 }, a = room.size[u] / 2, b = room.size[v] / 2;
+  const ring = leg ? [[a, leg - b], [a, b - leg], [a - leg, b], [leg - a, b], [-a, b - leg], [-a, leg - b], [leg - a, -b], [a - leg, -b]] : [[a, -b], [a, b], [-a, b], [-a, -b]];
+  const count = ring.length, order = ring.map((_, i) => i);
+  const points = [-1, 1].flatMap(side => ring.map(([x, y]) => {
+    /** @type {[number, number, number]} */ const point = [0, 0, 0]; point[u] = x; point[v] = y; point[w] = side * room.size[w] / 2; return point;
+  }));
+  return { points,
+    edges: order.flatMap(i => /** @type {[number, number][]} */ ([[i, (i + 1) % count], [count + i, count + (i + 1) % count], [i, count + i]])),
+    faces: [[...order].reverse(), order.map(i => count + i), ...order.map(i => [i, (i + 1) % count, count + (i + 1) % count, count + i])] };
 }
 
 /** Pull a point inside the room, clear of its walls and angled corners by the margin.

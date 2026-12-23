@@ -49,8 +49,8 @@ class Hologram {
 
   /** @param {readonly number[][]} corners in order around the face @param {THREE.Color} color @param {number} alpha */
   face(corners, color, alpha) {
-    const [a, b, c, d] = corners.map(corner => this.vertex(corner, [0, 0, 0], color, alpha));
-    this.index.push(a, b, c, a, c, d);
+    const at = corners.map(corner => this.vertex(corner, [0, 0, 0], color, alpha));
+    for (let i = 2; i < at.length; i++) this.index.push(at[0], at[i - 1], at[i]);
   }
 
   /** A small eight-sided diamond. @param {readonly number[]} at @param {number} size @param {THREE.Color} color */
@@ -182,12 +182,12 @@ export default class VrMap {
     const bounds = new THREE.Box3(), document = map?.document;
     if (map && document) {
       for (const id of map.visited) {
-        const corners = map.outlines.get(id) ?? [], here = id === map.current, color = tint(here ? 'current' : 'room');
-        for (const corner of corners) bounds.expandByPoint(new THREE.Vector3(...corner));
-        for (let i = 0; i < corners.length; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) shape.line(corners[i], corners[i | bit], here ? EDGE * 1.6 : EDGE, color, here ? 0.95 : 0.6);
-        if (corners.length === 8) for (const [a, b] of [[1, 2], [2, 4], [4, 1]]) for (const side of [0, 7 - a - b]) {
-          shape.face([side, side | a, side | a | b, side | b].map(i => corners[i]), color, here ? 0.09 : 0.03);
-        }
+        const outline = map.outlines.get(id), here = id === map.current, color = tint(here ? 'current' : 'room');
+        if (!outline) continue;
+        const { points } = outline;
+        for (const corner of points) bounds.expandByPoint(new THREE.Vector3(...corner));
+        for (const [a, b] of outline.edges) shape.line(points[a], points[b], here ? EDGE * 1.6 : EDGE, color, here ? 0.95 : 0.6);
+        for (const face of outline.faces) shape.face(face.map(i => points[i]), color, here ? 0.09 : 0.03);
       }
       const doors = document.formatVersion === 1 ? [] : document.doors, fields = doors.filter(door => door.kind === 'force-field');
       for (const link of document.connections) {

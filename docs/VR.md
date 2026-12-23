@@ -90,7 +90,7 @@ Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open t
 | Right stick ↑ ↓ while carrying | Push away, pull closer |
 | A | On an item: delete it, or change it. Elsewhere: add something where the ray ends |
 | B · X | Undo · redo (B while carrying: put it back) |
-| Y | Menu: undo, redo, save to My Levels, save and fly it, world size, leave VR |
+| Y | Menu: the shape of the room you are in (square or eight-sided), undo, redo, save to My Levels, save and fly it, world size, leave VR |
 
 **Save and fly it** saves the mine and opens the main menu, which ends the VR session; the VR button there then reads *Fly “your mine” in VR* and starts it. The mine must be free of problems first.
 

@@ -1,4 +1,4 @@
-import document from './documents/crossfire-relay.v7.json' with { type: 'json' };
+import document from './documents/crossfire-relay.v18.json' with { type: 'json' };
 import compileLevelDocument from './document/compileLevelDocument.js';
 
 export default function createCrossfireRelay() {

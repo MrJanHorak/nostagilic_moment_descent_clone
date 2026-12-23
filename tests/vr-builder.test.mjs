@@ -142,3 +142,16 @@ test('VR building: turning and resizing the world keep the head in place', () =>
   builder.settings.values = { ...builder.settings.values, vrWorldSize: 'small' }; builder.rescale();
   assert.equal(builder.rig.scale.x, 1); assert.ok(head().distanceTo(before) < 1e-9);
 });
+
+test('VR building: the menu gives the room around you the next shape that fits, and undo takes it back', () => {
+  const { builder, model } = fakeBuilder();
+  builder.rig = new THREE.Group(); builder.camera = new THREE.PerspectiveCamera(); builder.rig.add(builder.camera);
+  builder.rig.position.fromArray(model.room('room-1').position); builder.rig.updateMatrixWorld(true);
+  const shown = () => builder.content('main').items.find(item => item.action === 'build:shape');
+  assert.equal(shown().value, 'Square');
+  const seen = []; do { builder.choose('build:shape'); seen.push(shown().value); assert.ok(model.validation.valid); } while (model.room('room-1').angledAlong && seen.length < 9);
+  assert.equal(seen.at(-1), 'Square'); assert.ok(seen.length > 1); assert.ok(seen[0].startsWith('Eight-sided'));
+  builder.choose('build:undo'); assert.ok(model.room('room-1').angledAlong);
+  builder.rig.position.set(900, 0, 0); builder.rig.updateMatrixWorld(true);
+  assert.equal(shown(), undefined, 'not in a room'); builder.reshape();
+});

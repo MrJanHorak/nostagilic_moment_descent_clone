@@ -3,15 +3,22 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import compileLevelDocument from '../core/levels/document/compileLevelDocument.js';
 import buildArena from '../core/ArenaGeometry.js';
-import { openingFrame, orient, portFrame, shear, toWorld } from '../core/levels/document/RoomMath.js';
+import { openingFrame, orient, portFrame, roomOutline, shear, toWorld } from '../core/levels/document/RoomMath.js';
 import { overlappingRoomIds } from '../core/levels/document/RoomOverlap.js';
 import validateSemantics from '../core/levels/document/validateSemantics.js';
 import resizeRoom from './ResizeRoom.js';
 import { boxCorners, BOX_FACES } from '../utils/BoxTopology.js';
-import { convexGeometry } from '../utils/ConvexSolid.js';
 import disposeObject from '../utils/disposeObject.js';
 import { snappedAngles, toLocal } from './EditorPicking.js';
 import { storyPlacements } from './StoryContent.js';
+
+/** The outer shape of a room, for its outline and for picking it.
+ * @param {import('../levelDocument.js').RoomDocument} room */
+function roomGeometry(room) {
+  const { points, faces } = roomOutline(room), corners = points.map(point => new THREE.Vector3(...shear(room, point)));
+  const geometry = new THREE.BufferGeometry().setFromPoints(faces.flatMap(face => face.slice(2).flatMap((corner, i) => [corners[face[0]], corners[face[i + 1]], corners[corner]])));
+  geometry.computeVertexNormals(); return geometry;
+}
 
 export default class EditorViewport {
   /** @param {HTMLElement} host @param {(id: string) => void} select
@@ -139,7 +146,7 @@ export default class EditorViewport {
       validateSemantics(candidate, (_path, _code, message) => { throw new Error(message); });
     } catch (reason) { error = reason instanceof Error ? reason.message : String(reason); }
     const resized = candidate.rooms.find(value => value.id === room.id); if (!resized) return;
-    const geometry = room.endOffset ? convexGeometry(boxCorners([0, 0, 0], resized.size).map(point => shear(resized, point))) : new THREE.BoxGeometry(...resized.size);
+    const geometry = roomGeometry(resized);
     proxy.geometry.dispose(); proxy.geometry = geometry;
     const edges = /** @type {THREE.LineSegments} */ (proxy.children[0]); edges.geometry.dispose(); edges.geometry = new THREE.EdgesGeometry(geometry);
     // Hide old solid walls while the snapped outlines, portals and content show
@@ -198,7 +205,7 @@ export default class EditorViewport {
     const overlappingIds = overlappingRoomIds(document.rooms);
     for (const room of document.rooms) {
       const overlaps = overlappingIds.has(room.id);
-      const box = room.endOffset ? convexGeometry(boxCorners([0, 0, 0], room.size).map(point => shear(room, point))) : new THREE.BoxGeometry(...room.size);
+      const box = roomGeometry(room);
       const proxy = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: overlaps, color: 0xff384b, transparent: true, opacity: 0.22, depthWrite: false }));
       proxy.position.fromArray(room.position); proxy.rotation.set((room.pitch ?? 0) * Math.PI / 180, room.yaw * Math.PI / 180, (room.roll ?? 0) * Math.PI / 180, 'YXZ'); proxy.userData.roomId = room.id; proxy.userData.overlaps = overlaps;
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: overlaps ? 0xff5f69 : room.id === this.selected ? 0xffc16e : 0x7d9aaf }));

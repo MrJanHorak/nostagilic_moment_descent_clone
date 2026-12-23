@@ -1,14 +1,14 @@
 import signal from './documents/signal-breach.v18.json' with { type: 'json' };
-import vector from './documents/vector-foundry.v13.json' with { type: 'json' };
-import reactor from './documents/nightfall-reactor.v13.json' with { type: 'json' };
-import deepworks from './documents/asterion-deepworks.v13.json' with { type: 'json' };
-import seal from './documents/the-seal.v14.json' with { type: 'json' };
-import witness from './documents/witness.v16.json' with { type: 'json' };
-import fabricator from './documents/fabricator.v16.json' with { type: 'json' };
-import movingDay from './documents/moving-day.v16.json' with { type: 'json' };
-import deadSignal from './documents/dead-signal.v16.json' with { type: 'json' };
-import breakerYard from './documents/breaker-yard.v16.json' with { type: 'json' };
-import coreOfTheMatter from './documents/core-of-the-matter.v17.json' with { type: 'json' };
+import vector from './documents/vector-foundry.v18.json' with { type: 'json' };
+import reactor from './documents/nightfall-reactor.v18.json' with { type: 'json' };
+import deepworks from './documents/asterion-deepworks.v18.json' with { type: 'json' };
+import seal from './documents/the-seal.v18.json' with { type: 'json' };
+import witness from './documents/witness.v18.json' with { type: 'json' };
+import fabricator from './documents/fabricator.v18.json' with { type: 'json' };
+import movingDay from './documents/moving-day.v18.json' with { type: 'json' };
+import deadSignal from './documents/dead-signal.v18.json' with { type: 'json' };
+import breakerYard from './documents/breaker-yard.v18.json' with { type: 'json' };
+import coreOfTheMatter from './documents/core-of-the-matter.v18.json' with { type: 'json' };
 import compileLevelDocument from './document/compileLevelDocument.js';
 
 // Act 1: missions 1–4. Act 2: The Seal (5) and missions 6–8, built by scripts/build-act2.mjs.

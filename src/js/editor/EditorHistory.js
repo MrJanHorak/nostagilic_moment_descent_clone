@@ -51,6 +51,7 @@ export function describeChange(before, after) {
   if (rooms.changed.length) {
     const old = before.rooms.find(room => room.id === rooms.changed[0].id), next = rooms.changed[0];
     const count = rooms.changed.length > 1 ? ` (${rooms.changed.length} rooms)` : '';
+    if (/** @type {{angledAlong?: string}} */ (old ?? {}).angledAlong !== /** @type {{angledAlong?: string}} */ (next).angledAlong) return `Shape ${next.id}`;
     if (JSON.stringify(old?.size) !== JSON.stringify(next.size)) return `Resize ${next.id}${count}`;
     if (old?.yaw !== next.yaw || old?.pitch !== next.pitch || old?.roll !== next.roll) return `Rotate ${next.id}`;
     if (JSON.stringify(old?.surfaces) !== JSON.stringify(next.surfaces)) return `Style ${next.id} walls`;

@@ -13,7 +13,7 @@ test('Act 2 missions 06–08 follow The Seal in the campaign, with story, genera
   for (const id of ACT2) {
     const document = campaignDocuments.find(value => value.id === id), level = campaign.find(value => value.id === id);
     assert.equal(validateLevelDocument(document).valid, true, id);
-    assert.equal(document.formatVersion, 16);
+    assert.equal(document.formatVersion, 18);
     assert.ok(level.generators.length >= 2, `${id} has fabricators`);
     assert.ok(level.enemySpawns.filter(enemy => enemy.enemyType === 'destroyer').length >= 1, `${id} has a destroyer`);
     assert.ok(level.story.messages.length >= 7 && level.story.logs.length >= 2 && level.story.survivors.length >= 1, `${id} story`);
