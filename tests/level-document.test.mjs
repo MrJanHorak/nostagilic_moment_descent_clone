@@ -201,7 +201,7 @@ function flyAxis(game, axis, target) {
 }
 
 test('document mission uses the real game path, flies its loop and hatch, completes once and restarts cleanly', t => {
-  const game = gameFixture(t), authored = serializeLevelDocument(sample);
+  const game = gameFixture(t), authored = serializeLevelDocument(game.levelManager.currentLevel.sourceDocument);
   assert.equal(game.enemyManager.enemies.length, 2); assert.equal(game.gameState.weaponInventory.pulse.ammo, 60);
   // Normal damage/objective path; navigation is real input and swept collision.
   for (const enemy of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(enemy, { power: 100 }, enemy.mesh.position);
@@ -217,12 +217,12 @@ test('document mission uses the real game path, flies its loop and hatch, comple
 });
 
 test('ten document-level restarts preserve spawn, immutable authoring data and wall resources', t => {
-  const game = gameFixture(t), baseline = game.scene.children.length, source = serializeLevelDocument(sample);
+  const game = gameFixture(t), baseline = game.scene.children.length, solids = game.levelManager.solidColliders.length, source = serializeLevelDocument(game.levelManager.currentLevel.sourceDocument);
   for (let i = 0; i < 10; i++) {
     const old = game.levelManager.levelSegments[0].children.find(child => child instanceof THREE.Mesh);
     let disposed = 0; old.geometry.addEventListener('dispose', () => disposed++);
     game.restartLevel(); game.updateSimulation(1 / 60);
-    assert.equal(disposed, 1); assert.equal(game.levelManager.solidColliders.length, 60);
+    assert.equal(disposed, 1); assert.equal(game.levelManager.solidColliders.length, solids);
     assert.equal(game.scene.children.length, baseline); assert.equal(serializeLevelDocument(game.levelManager.currentLevel.sourceDocument), source);
   }
 });

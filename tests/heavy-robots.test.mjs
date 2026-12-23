@@ -48,7 +48,8 @@ test('generators wake with a pilot in their room, keep to their interval and lim
 /** Twin Valves with a generator in the drop and the format raised to 16. */
 function generatorDocument() {
   const document = clone(teamDocuments[0]);
-  document.formatVersion = 16; document.id = 'generator-test';
+  document.formatVersion = 16; for (const room of document.rooms) delete room.angledAlong; // Newer than v16.
+  document.id = 'generator-test';
   document.generators = [{ id: 'drop-gen', roomId: 'kestrel-drop', position: [-8, 0, -8], enemyType: 'scout', count: 3, intervalSeconds: 2, maxAlive: 2 }];
   return document;
 }

@@ -96,8 +96,11 @@ test('relay hints respect reachability even when authoring order lists the locke
   assert.doesNotMatch(guide.describe(v(4, 0, 4), new Set(), new Set(['junction-lift', 'control-extraction'])), /Extraction relay/);
 });
 
+/** Sliding doors are groups; older doors are one mesh. */
+const firstMesh = object => { let found = null; object.traverse(child => { if (!found && child instanceof THREE.Mesh) found = child; }); return found; };
+
 test('real thrust traverses the lower loop, rotated supply cache, two relay gates and upper extraction; ten replays restore ownership', t => {
-  const game = fixture(t), source = serializeLevelDocument(game.levelManager.currentLevel.sourceDocument);
+  const game = fixture(t), source = serializeLevelDocument(game.levelManager.currentLevel.sourceDocument); const solids = game.levelManager.solidColliders.length;
   assert.equal(game.levelManager.currentLevelIndex, game.levelManager.levels.findIndex(level => level.id === 'deep-relay'));
   for (const enemy of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(enemy, { power: 100 }, enemy.mesh.position);
   assert.equal(game.mission.ready, false);
@@ -106,11 +109,12 @@ test('real thrust traverses the lower loop, rotated supply cache, two relay gate
   game.gameState.playerHealth = 50; game.gameState.weaponInventory.pulse.ammo = 40;
   route(game, [[0, 32], [0, 29], [0, 35], [0, 16]]);
   assert.equal(game.gameState.playerHealth, 75); assert.equal(game.gameState.weaponInventory.pulse.ammo, 60);
-  assert.equal(traceShot(v(16, 0, 0), v(16, 16, 0), { colliders: game.levelManager.solidColliders }).target.id, 'door:lift');
+  assert.equal(traceShot(v(16, 0, 0), v(16, 16, 0), { colliders: game.levelManager.solidColliders }).target.id.replace(/:-?1$/, ''), 'door:lift');
   route(game, [[0, 13], [2, 3]]); assert.equal(game.interact(), true);
+  for (let i = 0; i < 90; i++) game.updateSimulation(1 / 60); // The door slides open.
   assert.equal(game.levelManager.interaction.closedConnections.size, 1); assert.equal(game.mission.ready, false);
   route(game, [[2, 0], [0, 16], [1, 16], [1, 0], [1, 16], [2, -16], [2, 0], [2, -16]]);
-  assert.equal(traceShot(v(16, 16, -16), v(32, 16, -16), { colliders: game.levelManager.solidColliders }).target.id, 'door:extraction');
+  assert.equal(traceShot(v(16, 16, -16), v(32, 16, -16), { colliders: game.levelManager.solidColliders }).target.id.replace(/:-?1$/, ''), 'door:extraction');
   route(game, [[0, 12], [2, -13]]); assert.equal(game.interact(), true);
   assert.equal(game.mission.ready, true); route(game, [[2, -16], [0, 32], [0, 16], [0, 32], [2, -20]]);
   assert.equal(game.session.phase, 'completed'); assert.equal(game.gameState.score, 1400);
@@ -119,14 +123,14 @@ test('real thrust traverses the lower loop, rotated supply cache, two relay gate
   for (let cycle = 0; cycle < 10; cycle++) {
     const previous = game.levelManager.interaction, root = game.levelManager.levelSegments[0], counts = [];
     for (const door of game.levelManager.currentLevel.doors) {
-      const mesh = root.getObjectByName(door.id); counts.push(0);
+      const mesh = firstMesh(root.getObjectByName(door.id)); counts.push(0);
       const index = counts.length - 1; mesh.geometry.addEventListener('dispose', () => counts[index]++);
     }
     game.restartLevel(); game.updateSimulation(1 / 60);
     assert.deepEqual(counts, [1, 1]); assert.equal(previous.retired, true);
     assert.equal(game.levelManager.interaction.closedConnections.size, 2); assert.equal(game.mission.ready, false);
     assert.equal(game.mission.activatedDevices.size, 0); assert.equal(game.mission.defeats.size, 0);
-    assert.equal(game.enemyManager.enemies.length, 5); assert.equal(game.levelManager.solidColliders.length, 98);
+    assert.equal(game.enemyManager.enemies.length, 5); assert.equal(game.levelManager.solidColliders.length, solids);
     assert.equal(game.gameState.weaponInventory.pulse.ammo, 70); assert.equal(game.gameState.playerHealth, 100);
     assert.ok(game.spaceship.group.position.distanceTo(v(4, 0, 4)) < 1e-8);
     assert.equal(serializeLevelDocument(game.levelManager.currentLevel.sourceDocument), source);

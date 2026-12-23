@@ -208,14 +208,15 @@ test('R activates through the game/input path once, respects pause/settings and 
 });
 
 test('relay mission completes once and ten restarts restore the closed door, marker and objective', t => {
-  const game = gameFixture(t), source = serializeLevelDocument(sample);
+  const game = gameFixture(t), source = serializeLevelDocument(game.levelManager.currentLevel.sourceDocument);
   const baseline = game.levelManager.solidColliders.length;
   for (let cycle = 0; cycle < 10; cycle++) {
     const controller = game.levelManager.interaction, root = game.levelManager.levelSegments[0];
-    const door = root.getObjectByName('door:ceiling'); let disposed = 0; door.geometry.addEventListener('dispose', () => disposed++);
+    let door = null; root.getObjectByName('door:ceiling').traverse(child => { if (!door && child.geometry) door = child; }); let disposed = 0; door.geometry.addEventListener('dispose', () => disposed++);
     for (const enemy of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(enemy, { power: 100 }, enemy.mesh.position);
     assert.equal(game.mission.ready, false);
     game.spaceship.group.position.set(19, 0, 3); assert.equal(game.interact(), true); assert.equal(game.mission.ready, true);
+    for (let i = 0; i < 90; i++) game.updateSimulation(1 / 60); // The door slides open.
     game.pauseGame(); assert.equal(controller.closedConnections.size, 0); game.resumeGame();
     game.spaceship.group.position.set(16, 12, -4); game.updateSimulation(1 / 60);
     assert.equal(game.session.phase, 'completed'); assert.equal(game.gameState.score, 1150);

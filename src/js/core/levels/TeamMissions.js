@@ -1,5 +1,5 @@
-import twinValves from './documents/team-twin-valves.v15.json' with { type: 'json' };
-import deepFreight from './documents/team-deep-freight.v15.json' with { type: 'json' };
+import twinValves from './documents/team-twin-valves.v18.json' with { type: 'json' };
+import deepFreight from './documents/team-deep-freight.v18.json' with { type: 'json' };
 import compileLevelDocument from './document/compileLevelDocument.js';
 
 /** Missions designed for a team (Phase 4): linked relays split the pilots up.
