@@ -271,6 +271,7 @@ export default class OnlineMatch {
       const pilot = gameState.pilot(state.id);
       if (pilot) {
         pilot.health = state.hp; pilot.currentWeapon = state.weapon;
+        if (was === true && !state.alive && pilot.ship) game.audioManager?.playSound?.('explosion', { at: pilot.ship.group.position, volume: 1.2 });
         if (was === true && !state.alive && pilot.ship) game.enemyManager?.effectsManager?.createExplosion?.(pilot.ship.group.position.clone(), 0xffaa33, true, 3);
       }
     }

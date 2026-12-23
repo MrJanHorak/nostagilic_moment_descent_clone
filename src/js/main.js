@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import AudioManager from './core/AudioManager.js';
+import MineSoundscape from './core/MineSoundscape.js';
 import GameState from './core/GameState.js';
 import InputManager from './core/InputManager.js';
 import LevelManager from './core/LevelManager.js';
@@ -1342,6 +1343,7 @@ export default class Game {
       // After ShipView has posed the camera: the escape drama may shake it for this frame.
       this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
         remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });
+      (this.soundscape ??= new MineSoundscape(this)).frame(performance.now());
       this.levelManager.visibility?.update(this.vr?.cullingCamera() ?? this.camera);
       this.vr?.lowPower.skipUnseen();
       this.renderer?.info?.reset();

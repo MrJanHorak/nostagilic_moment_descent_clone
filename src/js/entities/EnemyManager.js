@@ -678,7 +678,7 @@ class EnemyManager {
       const scout = enemy.type.name === 'scout' ? updateScoutAttack(enemy, aim.position, PLAYER_RADIUS,
         this.levelManager?.solidColliders ?? [], currentTime, delta, visible) : null;
       if (scout?.warning && this.audioManager?.initialized) {
-        try { this.audioManager.playSound('enemyCharge', { volume: 0.18 }); }
+        try { this.audioManager.playSound('enemyCharge', { at: enemy.mesh.position, volume: 0.4 }); }
         catch (error) { console.warn('Unable to play scout warning:', error); }
       }
       if (!this.isCurrent(generation, sessionId) || this.gameState.session.phase !== 'playing') return;
@@ -880,7 +880,7 @@ class EnemyManager {
     const event = advanceFighterAttack(enemy.fighterAttack, now, eligible, enemy.fireRate);
     presentFighterAttack(enemy, now); enemy.mesh.updateMatrixWorld(true); fitEnemyCollider(enemy);
     if (event === 'charge' && this.audioManager?.initialized) {
-      try { this.audioManager.playSound('enemyCharge', { volume: 0.22 * Math.max(0.25, 1 - distance / 30) }); }
+      try { this.audioManager.playSound('enemyCharge', { at: enemy.mesh.position, volume: 0.45 }); }
       catch (error) { console.warn('Unable to play enemy warning:', error); }
     } else if (event === 'fire') {
       const authored = !!this.levelManager?.currentLevel?.sourceDocument;
@@ -901,7 +901,7 @@ class EnemyManager {
     const event = advanceBomberAttack(state, now, eligible, enemy.fireRate);
     presentBomberAttack(enemy, now);
     if (event === 'charge' && this.audioManager?.initialized) {
-      try { this.audioManager.playSound('enemyCharge', { volume: 0.25 * Math.max(0.25, 1 - distance / 30), pitch: 0.6 }); }
+      try { this.audioManager.playSound('enemyCharge', { at: enemy.mesh.position, volume: 0.5, pitch: 0.6 }); }
       catch (error) { console.warn('Unable to play bomber warning:', error); }
     } else if (event === 'fire') {
       enemy.lastFireTime = now;
@@ -948,9 +948,7 @@ class EnemyManager {
     this.effectsManager.createExplosion(enemy.mesh.position.clone(), 0xff9500, true, 0.45 + enemy.type.size); // A Destroyer goes up bigger than a scout.
     if (!this.isCurrent(generation, sessionId)) return true;
     if (this.audioManager?.initialized) {
-      const distance = this.playerTransform?.position.distanceTo(enemy.mesh.position) ?? 20;
-      const volume = Math.min(0.8, 10 / Math.max(1, distance));
-      try { this.audioManager.playSound('explosion', { volume }); }
+      try { this.audioManager.playSound('explosion', { at: enemy.mesh.position, volume: 1.2 }); }
       catch (error) { console.warn('Unable to play explosion sound:', error); }
     }
     if (!this.isCurrent(generation, sessionId)) return true;

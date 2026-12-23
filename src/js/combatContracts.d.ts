@@ -192,7 +192,7 @@ export interface CombatWorld {
 }
 export interface CombatAudio {
   readonly initialized: boolean;
-  playSound(id: string, options?: { volume?: number; pitch?: number }): unknown;
+  playSound(id: string, options?: { volume?: number; pitch?: number; at?: { x: number; y: number; z: number } }): unknown;
 }
 export interface CombatEffects {
   createExplosion(position: Vector3, color: ColorRepresentation, explosive?: boolean, radius?: number): void;

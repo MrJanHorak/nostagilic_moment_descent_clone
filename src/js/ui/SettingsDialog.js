@@ -76,6 +76,8 @@ export default class SettingsDialog {
           <input id="music-volume" type="range" min="0" max="100" step="1">
           <label for="effects-volume">Effects volume <output id="effects-volume-value" for="effects-volume"></output></label>
           <input id="effects-volume" type="range" min="0" max="100" step="1">
+          <label for="sound-output">3D sound for</label><select id="sound-output" aria-describedby="sound-output-hint"><option value="headphones">Headphones</option><option value="speakers">Speakers</option></select>
+          <p id="sound-output-hint" class="settings-hint">Headphones also tell behind from in front and above from below. A VR headset always uses that.</p>
           <label><input id="mute-audio" type="checkbox" aria-describedby="mute-hint"> Mute all audio</label>
           <p id="mute-hint" class="settings-hint">Mute keeps your volume levels. Audio stays silent while the game is paused.</p>
         </section>
@@ -93,6 +95,7 @@ export default class SettingsDialog {
     const music = dialog.querySelector('input#music-volume');
     const effects = dialog.querySelector('input#effects-volume');
     const mute = dialog.querySelector('input#mute-audio');
+    const soundOutput = dialog.querySelector('select#sound-output');
     const cameraView = dialog.querySelector('select#camera-view');
     const headlights = dialog.querySelector('input#ship-headlights');
     const showHUD = dialog.querySelector('input#show-flight-hud');
@@ -106,7 +109,7 @@ export default class SettingsDialog {
     const done = dialog.querySelector('button.settings-done');
     if (!(sensitivity instanceof HTMLInputElement) || !(invert instanceof HTMLInputElement) ||
       !(music instanceof HTMLInputElement) || !(effects instanceof HTMLInputElement) ||
-      !(mute instanceof HTMLInputElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !(hitCues instanceof HTMLInputElement) || !(ghost instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
+      !(mute instanceof HTMLInputElement) || !(soundOutput instanceof HTMLSelectElement) || !(cameraView instanceof HTMLSelectElement) || !(headlights instanceof HTMLInputElement) || !(showHUD instanceof HTMLInputElement) || !(hitCues instanceof HTMLInputElement) || !(ghost instanceof HTMLInputElement) || !musicOutput || !effectsOutput ||
       !output || !status || !(reset instanceof HTMLButtonElement) || !(done instanceof HTMLButtonElement) ||
       !(difficulty instanceof HTMLSelectElement) || !difficultyHint) {
       throw new Error('Settings dialog controls are missing');
@@ -118,7 +121,7 @@ export default class SettingsDialog {
       invert.checked = this.settings.values.invertY;
       music.value = String(Math.round(this.settings.values.musicVolume * 100));
       effects.value = String(Math.round(this.settings.values.effectsVolume * 100));
-      mute.checked = this.settings.values.muted;
+      mute.checked = this.settings.values.muted; soundOutput.value = this.settings.values.soundOutput;
       cameraView.value = this.settings.values.cameraView; headlights.checked = this.settings.values.headlights; showHUD.checked = this.settings.values.showHUD;
       hitCues.checked = this.settings.values.hitCues;
       ghost.checked = this.settings.values.ghost;
@@ -136,6 +139,7 @@ export default class SettingsDialog {
     music.addEventListener('input', () => { this.settings.update({ musicVolume: Number(music.value) / 100 }); refresh(); });
     effects.addEventListener('input', () => { this.settings.update({ effectsVolume: Number(effects.value) / 100 }); refresh(); });
     mute.addEventListener('change', () => { this.settings.update({ muted: mute.checked }); refresh(); });
+    soundOutput.addEventListener('change', () => { this.settings.update({ soundOutput: soundOutput.value }); refresh(); });
     cameraView.addEventListener('change', () => { this.settings.update({ cameraView: cameraView.value }); refresh(); });
     headlights.addEventListener('change', () => { this.settings.update({ headlights: headlights.checked }); refresh(); });
     showHUD.addEventListener('change', () => { this.settings.update({ showHUD: showHUD.checked }); refresh(); });

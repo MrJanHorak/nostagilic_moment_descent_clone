@@ -59,6 +59,10 @@ The explored mine floats in the cabin as a glowing model you can lean around. It
 
 In the biggest mine (48 rooms, 7,000 triangles) the map made no measurable difference to drawing time on a desktop's integrated graphics (December 22, 2026). Not yet measured on a Quest.
 
+## Sound
+
+Sounds have a place in the mine: robots' shots, warnings and engines, explosions, doors and other pilots. In a headset the direction follows your head as well as the ship. See [SOUND.md](SOUND.md).
+
 ## World size
 
 The Comfort page changes how big the mine feels; the cabin, the ship's speed and collisions stay the same. *Large* (default) makes rooms feel twice their desktop size, *Medium* about 1.4 times, *Small* the desktop size. It is saved as `vrWorldSize`. If the ship feels too small for the rooms, try Medium. In the smaller sizes, leaning far can put your eyes through a nearby wall.

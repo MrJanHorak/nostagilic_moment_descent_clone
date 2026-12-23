@@ -287,7 +287,7 @@ class ProjectileManager {
     bomb.warning = warning;
     this.presentBomb(projectile, 0);
     if (this.audioManager?.initialized) {
-      try { this.audioManager.playSound('enemyCharge', { volume: 0.2, pitch: 0.7 }); }
+      try { this.audioManager.playSound('enemyCharge', { at: projectile.mesh.position, volume: 0.45, pitch: 0.7 }); }
       catch (error) { console.warn('Unable to play bomb arming sound:', error); }
     }
   }
@@ -317,7 +317,7 @@ class ProjectileManager {
     if (this.session && this.session.phase !== 'playing') return;
     effectsManager?.createExplosion(center, 0xff8833, true, bomb.radius);
     if (this.audioManager?.initialized) {
-      try { this.audioManager.playSound('explosion', { volume: 0.5 }); }
+      try { this.audioManager.playSound('explosion', { at: center, volume: 1.1 }); }
       catch (error) { console.warn('Unable to play bomb explosion:', error); }
     }
     if (!gameState || gameState.isGameOver) return;
@@ -329,6 +329,14 @@ class ProjectileManager {
       this.damageBody(gameState, body, damage, { splash: true, from: center.clone(), color: 0xff8833, cause: 'bomb blasts' });
       if (gameState.isGameOver) return;
     }
+  }
+
+  /** A robot's shot, heard from where it was fired. @private @param {THREE.Vector3} at @param {string} type */
+  enemyShotSound(at, type) {
+    if (!this.audioManager?.initialized) return;
+    const pitch = { laser: 1.25, plasma: 0.7, heavylaser: 0.85, missile: 0.55, bomb: 0.5 }[type] ?? 1;
+    try { this.audioManager.playSound('enemyShot', { at, volume: 0.7, pitch }); }
+    catch (error) { console.warn('Unable to play enemy shot:', error); }
   }
 
   /** Launch an area-denial bomb from a bomber toward a fixed point (where the player was).
@@ -360,6 +368,7 @@ class ProjectileManager {
     };
     this.scene.add(mesh);
     this.enemyProjectiles.push(projectile);
+    this.enemyShotSound(mesh.position, 'bomb');
     return projectile;
   }
 
@@ -687,6 +696,11 @@ class ProjectileManager {
         break;
     }
 
+    // Another pilot's shot is heard from their ship.
+    if (remote && pilot.ship && this.audioManager?.initialized) {
+      this.audioManager.playSound('shoot', { at: pilot.ship.group.position, volume: 0.7, pitch: { pulse: 1, laser: 1.2, missile: 0.8, plasma: 1.4 }[currentWeapon] });
+    }
+
     // Play appropriate weapon sound based on weapon type
     if (audio && audio.initialized) {
       switch (currentWeapon) {
@@ -771,6 +785,7 @@ class ProjectileManager {
       timestamp: this.now(), ownerManager: this, launchOrigin: mesh.position.clone(), remote: true };
     this.scene.add(mesh);
     this.enemyProjectiles.push(projectile);
+    this.enemyShotSound(mesh.position, kind);
     return projectile;
   }
 
@@ -882,6 +897,7 @@ class ProjectileManager {
     // Add to scene and projectiles array
     this.scene.add(projectileMesh);
     this.enemyProjectiles.push(projectile);
+    this.enemyShotSound(projectileMesh.position, projectileType);
 
     return projectile;
   }
