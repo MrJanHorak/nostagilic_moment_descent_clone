@@ -66,8 +66,8 @@ test('survey discovers only entered rooms, retains visits and starts fresh per s
       map.update(position);
       assert.equal(map.current, room.id);
       assert(map.visited.has(room.id));
-      const corners = map.outlines.get(room.id);
-      assert.equal(corners.length, 8);
+      const corners = map.outlines.get(room.id).points;
+      assert.equal(corners.length, room.angledAlong ? 16 : 8);
       assert(corners.flat().every(Number.isFinite));
     }
     assert.equal(map.visited.size, document.rooms.length);

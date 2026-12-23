@@ -31,7 +31,7 @@ const corners = map => { const { position } = map.rooms.geometry.attributes; ret
 test('the 3D map shows only entered rooms, and grows as more are entered', t => {
   const { game, map } = flying(t), survey = game.exploration;
   map.toggle(); map.update(game, true, 0);
-  const known = () => [...survey.visited].flatMap(id => survey.outlines.get(id)).map(corner => new THREE.Vector3(...corner));
+  const known = () => [...survey.visited].flatMap(id => survey.outlines.get(id).points).map(corner => new THREE.Vector3(...corner));
   const inside = () => new THREE.Box3().setFromPoints(known()).expandByScalar(0.01);
   assert.equal(survey.visited.size, 1); assert.ok(corners(map).length > 0);
   for (const point of corners(map)) assert.ok(inside().containsPoint(point), 'nothing outside the first room');
@@ -53,7 +53,7 @@ test('every campaign mine fits, whole, with its doors and devices', t => {
     const { position, offset } = map.rooms.geometry.attributes;
     for (const array of [position.array, offset.array]) assert.ok(array.every(Number.isFinite), level.id);
     assert.ok(Math.max(...map.rooms.geometry.index.array) < position.count);
-    for (const room of survey.document.rooms) for (const corner of survey.outlines.get(room.id)) assert.ok(shown(map, new THREE.Vector3(...corner)).distanceTo(map.model.position) < 0.171, level.id);
+    for (const room of survey.document.rooms) for (const corner of survey.outlines.get(room.id).points) assert.ok(shown(map, new THREE.Vector3(...corner)).distanceTo(map.model.position) < 0.171, level.id);
   }
 });
 

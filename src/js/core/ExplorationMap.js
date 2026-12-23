@@ -1,5 +1,5 @@
 import RoomNavigation from './levels/document/RoomNavigation.js';
-import { openingFrame, toWorld } from './levels/document/RoomMath.js';
+import { openingFrame, roomOutline, toWorld } from './levels/document/RoomMath.js';
 
 /** Session-local discovery; the authored document is never modified. */
 export default class ExplorationMap {
@@ -10,9 +10,8 @@ export default class ExplorationMap {
     /** @type {Set<string>} */ this.visited = new Set();
     /** @type {Set<string>} */ this.completedDevices = new Set();
     /** @type {string | null} */ this.current = null;
-    this.outlines = new Map(document.rooms.map(room => [room.id,
-      Array.from({ length: 8 }, (_, i) => toWorld(room, /** @type {[number, number, number]} */ (
-        room.size.map((size, axis) => size * ((i >> axis & 1) ? 0.5 : -0.5)))))]));
+    /** Each room's outer shape, with its corners placed in the world. */
+    this.outlines = new Map(document.rooms.map(room => { const shape = roomOutline(room); return [room.id, { ...shape, points: shape.points.map(point => toWorld(room, point)) }]; }));
   }
   /** @param {import('three').Vector3} position */
   update(position) {
@@ -35,7 +34,7 @@ export function drawExploration(ctx, map, position, forward, closed, width, heig
   }
   const project = (/** @type {readonly number[]} */ p) => [p[0] * 0.86 - p[2] * 0.5, p[0] * 0.25 + p[2] * 0.43 - p[1]];
   const rooms = map.document.rooms.filter(room => map.visited.has(room.id));
-  const points = rooms.flatMap(room => map.outlines.get(room.id) ?? []).map(project);
+  const points = rooms.flatMap(room => map.outlines.get(room.id)?.points ?? []).map(project);
   const minX = Math.min(...points.map(p => p[0])), maxX = Math.max(...points.map(p => p[0]));
   const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
   const scale = Math.min((width - 56) / Math.max(1, maxX - minX), (height - 56) / Math.max(1, maxY - minY));
@@ -46,12 +45,10 @@ export function drawExploration(ctx, map, position, forward, closed, width, heig
   const line = (/** @type {number[]} */ a, /** @type {number[]} */ b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
   ctx.lineWidth = 1.2;
   for (const room of rooms) {
-    const corners = map.outlines.get(room.id) ?? [];
+    const shape = map.outlines.get(room.id); if (!shape) continue;
+    const corners = shape.points.map(screen);
     ctx.strokeStyle = room.id === map.current ? '#81f5df' : '#326c7c';
-    for (let i = 0; i < 8; i++) for (let axis = 0; axis < 3; axis++) {
-      const j = i ^ (1 << axis);
-      if (i < j) line(screen(corners[i]), screen(corners[j]));
-    }
+    for (const [a, b] of shape.edges) line(corners[a], corners[b]);
   }
   for (const link of map.document.connections) {
     if (!map.visited.has(link.a.roomId) || !map.visited.has(link.b.roomId)) continue;
