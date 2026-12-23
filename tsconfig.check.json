@@ -155,6 +155,7 @@
     "src/js/core/MineSounds.js",
     "src/js/core/SoundField.js",
     "src/js/core/MineSoundscape.js",
+    "src/js/core/Soundtrack.js",
     "src/js/effects/ReactorDrama.js",
     "src/js/core/Hangar.js",
     "src/js/core/ShipCatalog.js",

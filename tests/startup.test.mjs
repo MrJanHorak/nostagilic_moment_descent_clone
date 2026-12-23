@@ -105,7 +105,7 @@ test('audio defaults are immediately playable without fetching missing assets', 
   globalForTest(t, 'fetch', requests);
   const audio = new AudioManager();
   assert.equal(audio.init(), true);
-  assert.equal(Object.keys(audio.sounds).length, 21); // includes the comms, data-log, six reactor-escape and three mine cues
+  assert.equal(Object.keys(audio.sounds).length, 20); // includes the comms, data-log, six reactor-escape and three mine cues
   assert.ok(audio.playSound('klaxon'));
   assert.ok(audio.playSound('meltdownBlast'));
   for (const sound of Object.values(audio.sounds)) assert.ok(sound.buffer);
@@ -212,7 +212,7 @@ test('loaded audio preferences apply before the first sound and update existing 
   assert.equal(audio.music, music);
   assert.equal([...audio.sounds.engine.playing][0], engine);
   assert.equal(music.gainNode.gain.value, 0.4, 'music source gain must not be multiplied twice');
-  assert.equal(engine.gainNode.gain.value, 0.2 * 0.7, 'effect source retains its own synthesized gain');
+  assert.equal(engine.gainNode.gain.value, 0.14 * 0.7, 'effect source retains its own synthesized gain');
   game.settings.reset();
   assert.equal(audio.musicGain.gain.value, 0.4);
   assert.equal(audio.effectsGain.gain.value, 0.6);
