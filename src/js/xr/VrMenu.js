@@ -7,7 +7,7 @@ import { VR_COMFORT_LEVELS, VR_ROLL_SPEEDS, VR_TURNS, VR_WORLD_SIZES } from '../
  * in VR, so these choices are drawn on a panel in the cockpit and picked with a stick
  * and the trigger. The desktop screens still open underneath for after VR. */
 
-/** @typedef {'resume' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder' | 'turn' | 'daily'
+/** @typedef {'resume' | 'map' | 'restart' | 'next' | 'comfort' | 'world' | 'roll' | 'level' | 'leave' | 'back' | 'difficulty' | 'builder' | 'turn' | 'daily'
  *   | `page:${import('./VrPages.js').VrPage}` | `mission:${number}` | `hull:${string}` | `bay:${string}` | `part:${string}` | `upgrade:${string}` | `build:${string}` | `own:${string}`} VrMenuAction */
 /** `value` is drawn at the right; `detail` explains the item while it is in focus.
  * @typedef {{ label: string, action: VrMenuAction, value?: string, detail?: string }} VrMenuItem */
@@ -72,12 +72,13 @@ export function vrMenuContent({ phase, objective = '', hasNext = false, leaving 
   if (online) {
     const room = `ONLINE · Room ${online}`;
     if (phase === 'paused') return { title: 'PAUSED', color: '#f59e0b', lines: [`${room} · The match keeps running`, ...(objective ? [objective] : [])],
-      items: [{ label: 'Resume', action: 'resume' }, comfort, leave] };
+      items: [{ label: 'Resume', action: 'resume' }, { label: 'Mine map', action: 'map' }, comfort, leave] };
     if (phase === 'completed' || phase === 'dead') return { title: phase === 'completed' ? 'MISSION COMPLETE' : 'MISSION FAILED', color: phase === 'completed' ? '#45ff96' : '#ff5d55',
       lines: [room, 'The next round starts automatically'], items: [leave] };
   }
   if (phase === 'paused') return { title: 'PAUSED', color: '#f59e0b', lines: objective ? [objective] : [],
-    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' }, ...base, comfort, leave] };
+    items: [{ label: 'Resume', action: 'resume' }, { label: 'Restart mission', action: 'restart' },
+      { label: 'Mine map', action: 'map', detail: 'The mine so far as a model you can turn and zoom. In flight, click the right stick for a small one.' }, ...base, comfort, leave] };
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
     const time = typeof rating?.timeMs === 'number' ? [`Time ${clock(rating.timeMs)}`] : [];

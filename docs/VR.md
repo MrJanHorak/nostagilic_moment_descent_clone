@@ -27,7 +27,7 @@ Fly a mission seated in a VR headset through WebXR, alone or in an online room w
 | Right trigger | Fire |
 | A · B | Activate relay · next weapon |
 | X · Y | Headlights · pause / resume |
-| Right stick click | Map on / off, to the left of the line of sight |
+| Right stick click | 3D map on / off, to the left of the line of sight. While paused: a large one to study |
 | In the VR menu | Either stick ↑ ↓ to choose (hold to run through a list) · trigger or A to select · B back a page · Y resumes from pause |
 
 The ship aims where its nose points; looking around with your head does not turn the ship.
@@ -38,7 +38,7 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 
 | When | Choices |
 | --- | --- |
-| Paused | Resume · Restart mission · Select mission · Hangar · Level builder · Comfort · Leave VR |
+| Paused | Resume · Restart mission · Mine map · Select mission · Hangar · Level builder · Comfort · Leave VR |
 | Mission complete | Medal, time and the first debrief lines; then Next mission (when there is one) · Fly it again · Select mission · Hangar · Level builder · Leave VR |
 | Ship lost | What did the most damage (or the meltdown); then Try again · Select mission · Hangar · Level builder · Leave VR |
 | Comfort page | Vignette (Off / Gentle / Strong) · Turning (Smooth / Snap 30°) · Roll (Slow / Normal / Off) · Auto-level (On / Off) · World size (Large / Medium / Small) |
@@ -49,6 +49,15 @@ HTML menus can't be seen in a headset, so a panel at eye height takes over whene
 For 1.2 seconds after a mission ends the menu takes no choice, so a trigger still held from the fight can't start the next mission. **Level builder** asks for a second press, then leaves VR and opens the designer page: a browser ends the VR session when the page changes, so press **Build in VR** there.
 
 The full desktop debrief and leaderboard result are still on the desktop screen after you leave VR. So are paint, ship names and selling in the hangar, sharing levels online and the mission log.
+
+## 3D map
+
+The explored mine floats in the cabin as a glowing model you can lean around. It shows what the desktop's M key shows: entered rooms (yours is green), passages between them (orange when shut), force fields and their relays (purple) and reactors (red). Rooms you have not entered stay hidden.
+
+- **In flight** (right stick click): about 35 cm wide, to the left. It turns with the ship, so ahead on the model is ahead of you, and leans towards you so a flat mine does not look like a line.
+- **Paused** (right stick click, or *Mine map* in the menu): about 60 cm wide, in place of the menu. The right stick turns and tilts it, the left stick zooms in on your ship; B goes back to the menu, Y flies on. Online, the match keeps running meanwhile.
+
+In the biggest mine (48 rooms, 7,000 triangles) the map made no measurable difference to drawing time on a desktop's integrated graphics (December 22, 2026). Not yet measured on a Quest.
 
 ## World size
 
@@ -131,7 +140,7 @@ Page address options, for headset testing:
 | Controller mapping | `src/js/xr/XrControllers.js` | `xr-standard` gamepads, mapped to the same analog flight values as a standard gamepad; merged in `InputManager.updateMovement` |
 | Menu | `src/js/xr/VrMenu.js` | `vrMenuContent` decides the choices from the session phase; `VrMenu` draws and navigates them |
 | Menu pages | `src/js/xr/VrPages.js` | Mission select and hangar, on the same `Hangar`, progress and settings objects as the desktop screens |
-| Map | `src/js/xr/VrMap.js` | `drawExploration` on a panel, 4 times a second |
+| Map | `src/js/xr/VrMap.js` | One mesh and one shader; edges keep their thickness in metres at every zoom. Checked 4 times a second, rebuilt only when something new is known |
 | Vignette and hit cue | `src/js/xr/VrComfort.js` | Head-locked ring, a child of the cockpit camera, drawn over everything |
 | Auto-level | `src/js/xr/VrAutoLevel.js` | Asks for roll through the ordinary flight input, so the server and run recordings need nothing new |
 | Smooth motion | `src/js/xr/PoseSmoother.js`, `SimulationStepper.alpha` | The simulation stays at 60 Hz. The ship, robots, shots and offline wingmates are drawn between their last two steps (one step of visual delay) so 72–120 Hz headsets do not judder, then the exact poses are restored before anything reads them. Online, other ships already move smoothly from snapshots |

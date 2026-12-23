@@ -3,7 +3,7 @@ import { fakeHeadset } from '../helpers/fake-headset.mjs';
 
 // The production build in a stand-in headset: three.js runs a real session, both eyes are
 // drawn and the controllers work. A crash here is a black headset for the player.
-const TRIGGER = 0, LOWER = 4, UPPER = 5;
+const TRIGGER = 0, STICK = 3, LOWER = 4, UPPER = 5;
 
 /** @param {import('@playwright/test').Page} page */
 function watch(page) {
@@ -61,15 +61,26 @@ test.describe('VR session on a standalone headset', () => {
     await expect(page.locator('#build-in-vr')).toBeHidden();
     await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page, 10);
     expect(await page.evaluate(() => window.game.session.phase)).toBe('playing');
-    /** The menu's own pixels: the view with it, against the view without it. */
-    const menuDrawn = () => page.evaluate(async () => {
-      const { mesh } = window.game.vr.menu, before = window.headset.pixels();
+    /** One part's own pixels: the view with it, against the view without it. */
+    const drawn = part => page.evaluate(async name => {
+      const mesh = name === 'menu' ? window.game.vr.menu.mesh : window.game.vr.map.rooms, before = window.headset.pixels();
       if (!mesh.visible) return 0;
       const { layers } = mesh, mask = layers.mask; layers.mask = 0; await window.headset.frames(3);
       const after = window.headset.pixels(); layers.mask = mask; await window.headset.frames(3);
       let changed = 0; for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1]) + Math.abs(before[i + 2] - after[i + 2]) > 24) changed++;
       return changed / (before.length / 4);
-    });
+    }, part);
+    const menuDrawn = () => drawn('menu');
+    // The right stick click floats the small map in flight; paused, a large one replaces the menu.
+    await page.evaluate(index => window.headset.tap('right', index), STICK); await frames(page, 30);
+    expect(await page.evaluate(() => window.game.vr.map.mesh.visible)).toBe(true);
+    const small = await drawn('map'); expect(small, 'the 3D map is drawn in flight').toBeGreaterThan(0.0005);
+    await page.evaluate(index => window.headset.tap('left', index), UPPER); await frames(page);
+    await page.evaluate(index => window.headset.tap('right', index), STICK); await frames(page, 30);
+    expect(await page.evaluate(() => [window.game.vr.map.studying, window.game.vr.menu.mesh.visible])).toEqual([true, false]);
+    expect(await drawn('map'), 'larger while paused').toBeGreaterThan(small);
+    await page.evaluate(index => window.headset.tap('left', index), UPPER); await frames(page);
+    expect(await page.evaluate(() => window.game.session.phase)).toBe('playing');
     for (const [phase, end] of [['dead', () => window.game.die()], ['completed', () => { window.game.mission.completed = true; window.game.completeSession(); }]]) {
       await page.evaluate(end); await frames(page, 5);
       expect(await page.evaluate(() => window.game.session.phase)).toBe(phase);
