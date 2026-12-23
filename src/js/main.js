@@ -25,7 +25,8 @@ import { SOLO_LINK_SCALE } from './core/RelayController.js';
 import RobotGenerators from './entities/RobotGenerators.js';
 import { parTimeMs, rateMission } from './core/MissionRating.js';
 import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
-import Hangar, { creditsForRun, upgradeEffects } from './core/Hangar.js';
+import Hangar, { creditItems, creditsForRun, dailyBonus, upgradeEffects } from './core/Hangar.js';
+import SalvageField from './core/SalvageField.js';
 import { STOCK_HULL, shipStats, stockFit } from './core/ShipCatalog.js';
 import RunRecorder from './core/RunRecorder.js';
 import { RunStats, debrief } from './core/MissionDebrief.js';
@@ -216,6 +217,7 @@ export default class Game {
     this.diagnostics.invalidateCapture?.('Session ended during capture');
     this.ghostMarker?.dispose(); this.ghostMarker = null;
     this.reactorDrama?.dispose(); this.reactorDrama = null;
+    this.salvage?.dispose(); this.salvage = null;
     this.stepper.reset();
     this.session.end(); // Invalidate callbacks before touching entities or UI.
     this.mission = null;
@@ -305,7 +307,8 @@ export default class Game {
         this.lastArmorHint = this.session.timeMs;
         this.uiManager?.showMessage('DESTROYER FRONT ARMOR · Flank it: the rear plate takes double damage', 2400, '#ffce77');
       };
-      this.enemyManager.onEnemyDefeated = (id, cause) => {
+      this.enemyManager.onEnemyDefeated = (id, cause, wreck) => {
+        if (this.session.phase === 'playing' && wreck) this.salvage?.wreck(wreck.type, wreck.position);
         if (this.session.phase === 'playing') this.story?.enemyDefeated(id);
         if (this.session.phase === 'playing') this.mission?.recordDefeat(id, cause);
       };
@@ -344,6 +347,7 @@ export default class Game {
           const door = this.levelManager.interaction?.hitDoor(collider);
           if (door) this.uiManager.showMessage(door.concealed ? 'Hidden passage opening' : 'Door opening', 1800, '#ffce77');
           if (door?.concealed) this.runStats?.secretFound();
+          if (!door) this.salvage?.shotAt(position);
         },
       });
       if (this.levelManager.currentLevel?.kind === 'arena' && !endless) {
@@ -390,6 +394,17 @@ export default class Game {
         ? new RunRecorder({ missionId: level.id, seed: this.session.rng.seed, difficulty: this.gameState.difficulty.id,
           ship: daily ? 'stock' : this.shipRules ?? 'hangar', daily: daily?.dayKey ?? null })
         : null;
+      // Wreck scrap and ore for credits: solo missions only (online play pays none).
+      this.salvage = !endless && !this.online && !this.anarchy && !this.coop && !this.dedicated && level.sourceDocument ? new SalvageField({
+        scene: this.scene, level, colliders: () => this.levelManager.solidColliders,
+        onTake: (kind, value, aboard) => {
+          this.uiManager.showMessage(`${kind === 'ore' ? 'ORE' : 'SCRAP'} +${value} · ${aboard} aboard, paid at the exit`, 1500, '#ffd27a');
+          if (this.audioManager.initialized) this.audioManager.playSound('powerup', { volume: 0.25 });
+        },
+        // Once per visit to the page.
+        onSpot: this.oreHintShown ? null : () => { this.oreHintShown = true; this.uiManager.showMessage('ORE IN THE ROCK · Shoot it loose, then fly close to take it aboard', 3200, '#ffd27a'); },
+        onBreak: position => this.enemyManager.effectsManager?.createExplosion?.(position, 0xffc23d, false, 0.4),
+      }) : null;
       // Debrief stats for every mission attempt; a personal-best ghost for solo authored runs.
       this.runStats = !endless && !this.anarchy ? new RunStats({ secretsTotal: level.doors?.filter(door => door.concealed && door.activation === 'shot').length ?? 0 }) : null;
       this.ghostKey = this.runRecorder ? ghostKey(level.id, this.gameState.difficulty.id, daily ? `daily-${daily.dayKey}` : this.shipRules ?? 'hangar') : null;
@@ -562,11 +577,17 @@ export default class Game {
     const kills = Object.values(this.gameState.enemyKills).reduce((sum, value) => sum + value, 0);
     const hangar = (this.hangar ??= new Hangar());
     const kind = !authored || this.online ? 'other' : hangar.markCleared(/** @type {string} */ (ratedLevel.id)) ? 'first' : 'replay';
-    this.lastCredits = this.online ? null : { earned: hangar.earn(creditsForRun({ kills, rescued: this.lastStorySummary?.rescued ?? 0,
-      logs: this.lastStorySummary?.logsFound ?? 0, medal: this.lastRating?.medal ?? null, kind })), total: this.hangar.credits };
     // Daily challenge: keep the best run of the day and the streak.
     this.lastDaily = this.daily && this.currentLevelIndex === this.daily.levelIndex
       ? { challenge: this.daily, ...(this.dailyRecords ??= new DailyRecords()).record(this.daily.dayKey, { timeMs: this.session.timeMs, medal: this.lastRating?.medal ?? null }) } : null;
+    if (this.online) this.lastCredits = null;
+    else {
+      /** @type {import('./core/Hangar.js').CreditRun} */
+      const run = { kills, rescued: this.lastStorySummary?.rescued ?? 0, logs: this.lastStorySummary?.logsFound ?? 0, secrets: this.runStats?.secretsFound ?? 0,
+        salvage: this.salvage?.aboard ?? 0, medal: this.lastRating?.medal ?? null, kind };
+      const daily = this.lastDaily?.record.runs === 1 ? dailyBonus(this.lastDaily.streak) : 0;
+      this.lastCredits = { earned: hangar.earn(creditsForRun(run) + daily), total: hangar.credits, items: creditItems(run), kind, daily };
+    }
     // Signed-in pilots: send the new records to the account.
     void this.account?.syncNow();
     const showResults = () => {
@@ -956,6 +977,7 @@ export default class Game {
     this.projectileManager.updateProjectiles(delta);
     if (this.session.phase !== 'playing') return;
     this.powerUpManager.update(delta);
+    this.salvage?.update(delta, this.spaceship.group.position, this.gameState.localPilot.loadout?.pickupRadius ?? 1);
     if (!this.online) this.regenerateShields(delta);
     if (!this.online) this.updateAnarchy();
     if (this.session.phase !== 'playing') return;

@@ -42,3 +42,18 @@ Five distinct targeted browser scenarios pass across completed runs: Signal Brea
 The final automated overhead route fired sixteen pulse shots and one laser shot, sampled a minimum of 65% shields and completed in 152.63 simulation seconds. This single controlled-clock route includes steering stops; it is not a human balance measurement or a direct/overhead difficulty comparison. Human playtests and fresh hardware/hosted/full-suite verification remain separate.
 
 Next: play Crossfire's direct and upper routes with and without salvaging the laser, record shields/shots/supply use, then finish a distinct bomber attack with warning, blast occlusion and recovery. Develop destroyer flanking weaknesses and boss phases before increasing the roster; sniper/support additions remain proposed.
+
+## Salvage for credits (December 22, 2026)
+
+Solo missions in rooms-and-corridors mines carry salvage that pays credits at the exit. Dying, restarting or leaving loses what is aboard. Online play and endless mode have none.
+
+| Source | Pays |
+| --- | --- |
+| Wreck scrap: scout, fighter, bomber, destroyer, boss | 4, 6, 8, 12, 30 |
+| Ore vein (two shots on bare rock, then fly close) | 9 |
+| Hidden passage opened by a shot | 30 |
+| First finish of the day's challenge | 60, plus 15 for each day in a row, up to 150 |
+
+- Up to eight veins a mine, always in the same places. The salvage magnet doubles the pull range.
+- Salvage pays at most 150 a mission. Replays pay half and player-made levels a quarter; the daily bonus is always whole. Robots from generators leave no scrap.
+- `SalvageField.js` only watches the simulation: it blocks no shot and draws no session random number, so leaderboard replays are unaffected.

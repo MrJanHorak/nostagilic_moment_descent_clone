@@ -177,7 +177,7 @@ export default function openHangar(hangar, { onClose = () => {}, tab = 'ships' }
   const back = el('button', { id: 'hangar-close', class: 'gp-btn dk-btn dk-sm', text: 'BACK' });
   panel.append(
     el('div', { class: 'gp-head' }, [el('h2', { text: 'KESTREL HANGAR' }), credits]),
-    el('p', { class: 'gp-muted', text: 'Credits come from finished missions: robots, rescued miners, data logs and medals all pay, and replays pay half. Everything sells back for its full price. The ship you fly, its parts and engineering upgrades apply in single-player missions. The daily challenge and online matches use the stock Kestrel (in your Kestrel’s paint) until loadouts come online.' }),
+    el('p', { class: 'gp-muted', text: 'Credits come from finished missions: robots, rescued miners, data logs, hidden passages and medals all pay, and so do scrap from wrecks and ore shot out of the rock. Replays pay half. The first daily challenge finish each day adds a bonus that grows with your streak. Everything sells back for its full price. The ship you fly, its parts and engineering upgrades apply in single-player missions. The daily challenge and online matches use the stock Kestrel (in your Kestrel’s paint) until loadouts come online.' }),
     tabs,
     el('div', { class: 'gp-body' }, [el('div', { class: 'gp-preview' }, [stage, shipName, shipRole, stats]), content]),
     el('div', { class: 'gp-foot' }, [status, back]),

@@ -148,6 +148,7 @@
     "src/js/core/LeaderboardRules.js",
     "src/js/core/RunRecorder.js",
     "src/js/core/MissionDebrief.js",
+    "src/js/core/SalvageField.js",
     "src/js/core/PersonalBestGhost.js",
     "src/js/core/EscapeTension.js",
     "src/js/core/AlarmSounds.js",

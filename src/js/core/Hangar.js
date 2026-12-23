@@ -37,14 +37,33 @@ export function upgradeEffects(levels) {
   };
 }
 
-/** Credits for one finished mission.
- * @param {{kills?: number, rescued?: number, logs?: number, medal?: string | null, kind?: 'first' | 'replay' | 'other'}} run */
-export function creditsForRun({ kills = 0, rescued = 0, logs = 0, medal = null, kind = 'first' }) {
-  const medalBonus = medal === 'gold' ? 120 : medal === 'silver' ? 50 : 0;
-  const total = 50 + 10 * kills + 40 * rescued + 20 * logs + medalBonus;
+/** The most salvage one mission pays for, before the replay share. */
+export const MAX_SALVAGE = 150;
+
+/** @typedef {{kills?: number, rescued?: number, logs?: number, secrets?: number, salvage?: number, medal?: string | null, kind?: 'first' | 'replay' | 'other'}} CreditRun */
+
+/** What a finished mission pays for, item by item, before the replay share. @param {CreditRun} run @returns {[string, number][]} */
+export function creditItems({ kills = 0, rescued = 0, logs = 0, secrets = 0, salvage = 0, medal = null }) {
+  return /** @type {[string, number][]} */ ([['contract', 50], ['robots', 10 * kills], ['miners', 40 * rescued], ['logs', 20 * logs], ['secrets', 30 * secrets],
+    ['salvage', Math.min(MAX_SALVAGE, salvage)], [`${medal} medal`, medal === 'gold' ? 120 : medal === 'silver' ? 50 : 0]]).filter(([, amount]) => amount > 0);
+}
+
+/** Credits for one finished mission. @param {CreditRun} run */
+export function creditsForRun(run) {
+  const kind = run.kind ?? 'first', total = creditItems(run).reduce((sum, [, amount]) => sum + amount, 0);
   // Replays pay half and player-made levels a quarter, so nothing is worth farming.
   return Math.round(total * (kind === 'first' ? 1 : kind === 'replay' ? 0.5 : 0.25));
 }
+
+/** One line on where a mission's credits came from. @param {{ items: [string, number][], kind: 'first' | 'replay' | 'other', daily: number }} credits */
+export function creditBreakdown({ items, kind, daily }) {
+  const share = kind === 'replay' ? ' (replay: half pay)' : kind === 'other' ? ' (player-made level: quarter pay)' : '';
+  return `${items.map(([label, amount]) => `${label} ${amount}`).join(' · ')}${share}${daily ? ` · daily bonus ${daily}` : ''}`;
+}
+
+/** Extra for the first finish of a day's challenge: 60, and 15 more for each day in a row, up to a week.
+ * @param {number} streak days in a row, today included */
+export const dailyBonus = streak => 60 + 15 * (Math.min(7, Math.max(1, Math.floor(streak) || 1)) - 1);
 
 /** Clean ships, parts and paint from any saved value: only known items, every ship fitted legally.
  * @param {any} raw @returns {GarageRecord} */

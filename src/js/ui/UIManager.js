@@ -22,6 +22,7 @@ import MissionLogPanel from './MissionLogPanel.js';
 import { optionalSummary } from '../core/MissionStatus.js';
 import { MEDAL_ICONS, MEDAL_LABELS } from '../core/MissionRating.js';
 import { DailyRecords, dayKey } from '../core/DailyChallenge.js';
+import { creditBreakdown, dailyBonus } from '../core/Hangar.js';
 import Hangar from '../core/Hangar.js';
 import openHangar from './HangarPanel.js';
 import { createKey, installTheme, setKeyLabel, styleKey } from './Theme.js';
@@ -603,7 +604,8 @@ class UIManager {
         const dailyStatus = document.createElement('p');
         dailyStatus.id = 'daily-challenge-status'; dailyStatus.className = 'dk-status';
         dailyStatus.textContent = [today ? `Best today ${formatMissionTime(today.timeMs)}${today.medal ? ` ${MEDAL_ICONS[/** @type {'gold'} */ (today.medal)]}` : ''}` : 'Not flown today',
-          streak ? `streak ${streak} day${streak === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ');
+          streak ? `streak ${streak} day${streak === 1 ? '' : 's'}` : '',
+          today ? '' : `first finish pays +${dailyBonus(streak + 1)} credits`].filter(Boolean).join(', ');
         // Today's server board, when a game server is set.
         const dailyBoard = document.createElement('p');
         dailyBoard.id = 'daily-leaderboard'; dailyBoard.className = 'dk-daily-note';
@@ -1231,7 +1233,7 @@ class UIManager {
     // Debrief: ghost comparison, combat, what hurt you, secrets, and one next goal.
     if (this.game?.lastDebrief?.length) lines.push(...this.game.lastDebrief.slice(0, -1));
     const credits = this.game?.lastCredits;
-    if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`);
+    if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`, creditBreakdown(credits));
     const rating = this.game?.lastRating;
     if (rating) {
       lines.unshift(`Par ${formatMissionTime(rating.parMs)}`);
