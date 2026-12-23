@@ -25,6 +25,7 @@ import { DailyRecords, dayKey } from '../core/DailyChallenge.js';
 import { creditBreakdown, dailyBonus } from '../core/Hangar.js';
 import Hangar from '../core/Hangar.js';
 import openHangar from './HangarPanel.js';
+import { createDeviceNotice } from './DeviceNotice.js';
 import { createKey, installTheme, setKeyLabel, styleKey } from './Theme.js';
 
 /** How long each attempt shows control hints in the bottom guide. */
@@ -530,6 +531,8 @@ class UIManager {
           .dk-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 16px; border-top: 1px solid var(--dk-edge);
             color: var(--dk-dim); font: 400 13px/1.3 var(--dk-font); }
           .dk-controls span { white-space: nowrap; }
+          .dk-about { margin-left: auto; color: #9fd8e6; } .dk-about:focus-visible { outline: 2px solid var(--dk-cyan, #22d3ee); outline-offset: 3px; }
+          .dk-device-note { margin: 0; padding: 12px 16px; border: 1px solid #f59e0b; background: rgba(245, 158, 11, 0.12); color: #ffe2b0; font: 500 17px/1.4 var(--dk-font); }
           .dk-controls kbd { display: inline-block; min-width: 1.4em; padding: 2px 6px; margin-right: 4px; border: 1px solid #2f6276; border-bottom-width: 2px;
             border-radius: 3px; background: #0c1e27; color: var(--dk-ink); font: 600 12px/1.2 var(--dk-font); text-align: center; }
           @media (max-width: 760px) {
@@ -585,7 +588,11 @@ class UIManager {
         item.append(label);
         controls.append(item);
       }
-      menu.append(head, body, controls);
+      const about = document.createElement('a');
+      about.id = 'about-link'; about.className = 'dk-about'; about.href = '/about.html'; about.target = '_blank'; about.rel = 'noopener'; about.textContent = 'Privacy and credits';
+      controls.append(about);
+      const deviceNotice = createDeviceNotice();
+      menu.append(head, ...(deviceNotice ? [deviceNotice] : []), body, controls);
       startScreen.append(menu);
       document.body.appendChild(startScreen);
       this.startScreen = startScreen;

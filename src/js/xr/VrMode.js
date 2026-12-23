@@ -11,6 +11,7 @@ import VrLowPower from './VrLowPower.js';
 import VrMap from './VrMap.js';
 import VrSplash from './VrSplash.js';
 import VrPages from './VrPages.js';
+import { STANDALONE_BROWSER } from './standaloneBrowser.js';
 import { wrapText } from './wrapText.js';
 import VrMenu, { nextComfort, nextRoll, nextTurn, nextWorldSize, vrComfortContent, vrMenuContent } from './VrMenu.js';
 import { XR_SNAP_ANGLE, XrButtonTracker, XrMenuStick, XrSnapTurn, handsBusy, readXrFlight } from './XrControllers.js';
@@ -43,8 +44,8 @@ const PANEL_WIDTH = 1024, PANEL_HEIGHT = 288;
 const PANEL_REFRESH_MS = 200;
 /** A mission often ends with the trigger held: its menu takes no choice for this long (ms). */
 export const END_MENU_HOLD_MS = 1200;
-/** Browsers of standalone headsets (phone-class GPUs): these get the low-power profile. */
-export const STANDALONE_BROWSER = /OculusBrowser|Quest|Pico|Wolvic/i;
+/** These get the low-power profile. */
+export { STANDALONE_BROWSER };
 
 /** Low-power profile and diagnostics from the page address: `vrscale` (0.5–1.5) sets the
  * headset render resolution, `vrstats` shows frame timing, `vrlowpower=0|1` forces the

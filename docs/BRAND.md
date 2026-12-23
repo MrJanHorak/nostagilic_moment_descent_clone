@@ -19,6 +19,7 @@ Set as `--dk-*` variables in `src/js/ui/Theme.js`. Small text uses lighter steel
 
 ## Pictures
 - `public/brand/title-card.webp`: the loading screen, on the desktop (`index.html`, `src/js/ui/LoadingScreen.js`) and in VR (`src/js/xr/VrSplash.js`).
+- `public/brand/link-preview.jpg`: the title card cropped to 1200 × 630, shown when someone shares a link to the game (tags in `index.html`; change the addresses there if the site moves).
 - `public/brand/emblem.svg`: a drawn version of the emblem for the main menu and the browser tab.
 
 **Direction:** gritty, retro-industrial; worn metal, one-point perspective, amber emergency lights, cyan glows, light scanlines. Keep the emblem and lettering out of unrelated scenes.

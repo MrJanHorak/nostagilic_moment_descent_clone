@@ -173,6 +173,8 @@
     "src/js/xr/XrControllers.js",
     "src/js/xr/PoseSmoother.js",
     "src/js/xr/VrMode.js",
+    "src/js/xr/standaloneBrowser.js",
+    "src/js/ui/DeviceNotice.js",
     "src/js/xr/VrMenu.js",
     "src/js/xr/VrComfort.js",
     "src/js/xr/VrPilotMarker.js",
