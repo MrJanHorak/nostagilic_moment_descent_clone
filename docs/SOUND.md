@@ -30,6 +30,7 @@ A sound played with `at` (`AudioManager.playSound(id, { at, moving })`) gets a p
 - A track is fetched when first needed (1.3 to 2.3 MB each, 9.5 MB in all). Until it is ready the one before plays on. If none can be loaded, the old generated loop plays.
 - Music is decoded at 32 kHz to save memory (24 to 41 MB a track), and tracks the current part of the game does not use are dropped.
 - **Replacing a track:** each file is a quarter second of the loop's end, one whole loop, then half a second of its start. The loop points are inside the file, so MP3 padding is never heard. Set its length in `TRACKS`.
+- The title track plays on through the menus and fades into the mission's track.
 - Pausing, results and failure screens have no music.
 
 ## Measured (December 22, 2026, desktop browser)
