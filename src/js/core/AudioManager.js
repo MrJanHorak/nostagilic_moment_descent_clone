@@ -50,11 +50,11 @@ export default class AudioManager {
       this.musicGain.connect(this.masterGain);
       this.musicGain.gain.value = this.musicVolume;
 
-      // No recorded sound files ship with this prototype. Generate the defaults
-      // synchronously so the first click works without failed fetches or a race.
+      // Effects are generated here, so the first click works without failed fetches or a
+      // race. Music comes from files (Soundtrack.js), with a generated loop as its spare.
       for (const id of [
         'shoot', 'explosion', 'powerup', 'playerDamage', 'gameOver',
-        'engine', 'backgroundMusic', 'menuSelect', 'healSound', 'enemyCharge', 'commsIn', 'logFound',
+        'engine', 'menuSelect', 'healSound', 'enemyCharge', 'commsIn', 'logFound',
         // Reactor escape: klaxon, alarm pulse, countdown tick, rumble, tremor and meltdown.
         ...Object.keys(ALARM_SOUNDS),
         // Robot shots, robot engines and doors.
@@ -384,7 +384,8 @@ export default class AudioManager {
     return buffer;
   }
   /** Play a sound. `at` places it in the mine, so it has a direction and fades with distance
-   * (null when out of earshot); `moving` keeps following that point; `fadeIn` is in seconds. */
+   * (null when out of earshot); `moving` keeps following that point. `fadeIn`, `offset` and the
+   * loop points are in seconds. */
   playSound(id, options = {}) {
     // Muting silences the mixer without losing loops or their current position.
     if (!this.initialized || this.isPaused) {
@@ -400,6 +401,9 @@ export default class AudioManager {
       at: null,
       moving: false,
       fadeIn: 0,
+      offset: 0,
+      loopStart: 0,
+      loopEnd: 0,
     };
 
     const settings = { ...defaults, ...options };
@@ -433,6 +437,7 @@ export default class AudioManager {
     const source = this.context.createBufferSource();
     source.buffer = this.sounds[id].buffer;
     source.loop = settings.loop;
+    if (settings.loopEnd > 0) { source.loopStart = settings.loopStart; source.loopEnd = settings.loopEnd; }
     source.playbackRate.value = settings.pitch;
 
     // Create gain node for individual volume control
@@ -499,7 +504,7 @@ export default class AudioManager {
     this.sounds[id].playing.add(sourceInfo);
 
     // Start playback
-    source.start();
+    source.start(0, settings.offset);
 
     // If this is music, store reference
     if (settings.isMusic) {

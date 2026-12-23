@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import AudioManager from './core/AudioManager.js';
 import MineSoundscape from './core/MineSoundscape.js';
+import Soundtrack from './core/Soundtrack.js';
 import GameState from './core/GameState.js';
 import InputManager from './core/InputManager.js';
 import LevelManager from './core/LevelManager.js';
@@ -57,6 +58,7 @@ export default class Game {
     this.stepper = new SimulationStepper();
     this.scene = new THREE.Scene();
     this.audioManager = new AudioManager();
+    this.soundtrack = new Soundtrack(this);
     this.gameState = new GameState();
     this.settings = new UserSettings(undefined, values => {
       this.audioManager.applyPreferences(values);
@@ -124,6 +126,7 @@ export default class Game {
       this.levelManager.loadLevel(0); // Static flight arena preview; no live session yet.
       if (!this.uiManager.createStartScreen()) throw new Error('Unable to create the start screen');
       this.initVr();
+      this.initMenuMusic();
       this.startLoop();
     } catch (error) {
       this.diagnostics.reportError(error, 'Initialization');
@@ -166,6 +169,18 @@ export default class Game {
     });
   }
 
+  /** Browsers allow sound only after a click or key. A hidden page falls silent at the title screen. */
+  initMenuMusic() {
+    const start = () => this.soundtrack.unlock();
+    for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, start, { capture: true, once: true });
+    document.addEventListener('visibilitychange', () => {
+      const { context } = this.audioManager;
+      if (!context) return;
+      if (!document.hidden) context.resume?.()?.catch?.(() => {});
+      else if (this.session.phase === 'menu') context.suspend?.()?.catch?.(() => {});
+    });
+  }
+
   initVr() {
     this.vr = new VrMode(this);
     void this.vr.detect();
@@ -203,8 +218,9 @@ export default class Game {
       });
     }
     this.audioManager.context.resume().catch((error) => console.warn('Audio could not resume.', error));
-    this.audioManager.playSound('backgroundMusic', { isMusic: true, loop: true, volume: 0.4 });
-    this.audioManager.playSound('engine', { loop: true, volume: 0.2 });
+    this.soundtrack.startMission();
+    // Under the music, not over it.
+    this.audioManager.playSound('engine', { loop: true, volume: 0.14 });
   }
 
   releasePointerLock() {
@@ -1344,6 +1360,7 @@ export default class Game {
       this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
         remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });
       (this.soundscape ??= new MineSoundscape(this)).frame(performance.now());
+      this.soundtrack.frame(performance.now());
       this.levelManager.visibility?.update(this.vr?.cullingCamera() ?? this.camera);
       this.vr?.lowPower.skipUnseen();
       this.renderer?.info?.reset();
