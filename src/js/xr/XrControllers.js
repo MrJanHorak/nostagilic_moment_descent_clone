@@ -24,7 +24,7 @@ export const XR_LAYOUT = Object.freeze([
   ['Left stick click (hold)', 'Fusion boost'],
   ['Right stick', 'Turn and pitch'],
   ['Right grip + right stick ← →', 'Roll'],
-  ['Right stick click', 'Map on / off'],
+  ['Right stick click', '3D map on / off; while paused, a large one to turn and zoom'],
   ['Right trigger', 'Fire'],
   ['A · B', 'Activate relay · next weapon'],
   ['X · Y', 'Headlights · pause / resume'],

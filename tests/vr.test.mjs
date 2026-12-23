@@ -162,7 +162,7 @@ test('several moving things are smoothed at once; new ones and finished ones are
 
 test('the VR menu offers the right choices for pause, a finished mission and a lost ship', () => {
   const paused = vrMenuContent({ phase: 'paused', objective: 'RELAYS 1/2', comfort: 'strong' });
-  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'page:missions', 'page:hangar', 'builder', 'page:comfort', 'leave']);
+  assert.deepEqual(paused?.items.map(item => item.action), ['resume', 'restart', 'map', 'page:missions', 'page:hangar', 'builder', 'page:comfort', 'leave']);
   const comfort = vrComfortContent({ vrComfort: 'strong', vrAutoLevel: false });
   assert.deepEqual(comfort.items.map(item => item.action), ['comfort', 'turn', 'roll', 'level', 'world', 'back']);
   assert.deepEqual(comfort.items.map(item => item.value), ['Strong', 'Smooth', 'Slow', 'Off', 'Large', undefined]);
@@ -182,7 +182,7 @@ test('menu focus moves one step per stick push and wraps', () => {
   assert.equal(menu.selected(), 'resume');
   const push = (/** @type {number} */ y) => menu.move(stick.move(hands(pad(), pad({ stick: [0, y] }))));
   push(1); push(1); assert.equal(menu.selected(), 'restart', 'holding the stick down moves once');
-  push(0); push(1); assert.equal(menu.selected(), 'page:missions');
+  push(0); push(1); assert.equal(menu.selected(), 'map');
   push(0); push(-1); push(0); push(-1); push(0); push(-1); assert.equal(menu.selected(), 'leave', 'up from the top wraps to the bottom');
   menu.show(vrMenuContent({ phase: 'dead' }));
   assert.equal(menu.selected(), 'restart', 'a new menu starts at its first choice');
@@ -293,7 +293,7 @@ test('the client sends its head pose a few times a second and draws other VR pil
 
 test('online, the VR menu offers no restart or next mission: the server runs the match', () => {
   const paused = vrMenuContent({ phase: 'paused', online: 'ABCD', objective: 'Hold the relay' });
-  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'page:comfort', 'leave']);
+  assert.deepEqual(paused.items.map(item => item.action), ['resume', 'map', 'page:comfort', 'leave']);
   assert.match(paused.lines[0], /Room ABCD/);
   assert.deepEqual(vrMenuContent({ phase: 'completed', online: 'ABCD', hasNext: true }).items.map(item => item.action), ['leave']);
   assert.deepEqual(vrMenuContent({ phase: 'dead', online: 'ABCD' }).items.map(item => item.action), ['leave']);

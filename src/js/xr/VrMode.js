@@ -271,7 +271,7 @@ export default class VrMode {
     this.updateMenu();
     const flying = this.game.session.phase === 'playing';
     this.reticle.visible = flying;
-    this.panel.mesh.visible = !this.menu.content;
+    this.panel.mesh.visible = !this.menu.content && !this.map.studying;
     this.updateReticle();
     this.updatePanel();
     const now = globalThis.performance?.now?.() ?? Date.now();
@@ -325,15 +325,23 @@ export default class VrMode {
     if (page === 'missions') this.menu.focusOn(this.pages.nextMissionAction());
   }
 
+  /** Study the map in place of the pause menu, or go back to the menu. @param {boolean} on */
+  studyMap(on) {
+    if (on && (this.game.session.phase !== 'paused' || this.pages.page)) return;
+    this.map.study(on, this.game.spaceship.group.quaternion); this.updateMenu();
+    if (!on) this.menu.focusOn('map');
+  }
+
   /** The pause / mission end menu, refreshed from the session each frame. */
   updateMenu() {
     const { game } = this, phase = game.session.phase;
     // A new attempt or a change of phase starts at the first screen again.
     const key = `${game.session.id}|${phase}`;
     if (key !== this.pageKey) {
-      this.pageKey = key; this.pages.close(); this.leaving = false;
+      this.pageKey = key; this.pages.close(); this.leaving = false; this.map.study(false);
       this.menuOpensAt = ['completed', 'dead'].includes(phase) ? (globalThis.performance?.now?.() ?? Date.now()) + END_MENU_HOLD_MS : 0;
     }
+    if (this.map.studying) { this.menu.show(null); return; } // The model takes the menu's place.
     if (this.pages.page) {
       this.menu.show(this.pages.page === 'comfort' ? vrComfortContent(game.settings.values) : this.pages.content());
       return;
@@ -355,6 +363,7 @@ export default class VrMode {
     if (action === 'page:missions') this.openPage('missions');
     else if (action.startsWith('mission:')) { if (!game.online) { this.pages.close(); game.selectLevel(Number(action.slice(8))); this.smoother.reset(); } }
     else if (action === 'resume') game.resumeGame();
+    else if (action === 'map') this.studyMap(true);
     else if (action === 'restart' && !game.online) { this.pages.close(); game.restartLevel(); this.smoother.reset(); }
     else if (action === 'next' && !game.online) this.flyNext();
     else if (action === 'builder') { if (confirmed && !game.online) { this.exit(); globalThis.location?.assign('/editor.html'); } }
@@ -415,15 +424,20 @@ export default class VrMode {
       : neutralFlight();
     this.snap(hands);
     this.levelShip(hands);
-    const step = this.menuStick.move(hands);
+    const step = this.menuStick.move(hands), studying = this.map.studying;
+    if (studying) this.map.steer(hands, this.lastFrameAt === undefined ? 0 : ((globalThis.performance?.now?.() ?? Date.now()) - this.lastFrameAt) / 1000);
     for (const action of this.buttons.presses(hands)) {
       if (game.session.phase === 'playing') {
         if (action === 'pause') game.togglePause(); else if (action === 'map') this.map.toggle(); else input?.performAction(action);
         continue;
       }
+      if (this.map.studying) {
+        if (action === 'pause') game.resumeGame(); else if (action !== 'headlights') this.studyMap(false);
+        continue;
+      }
       // In a menu: trigger or A picks the focused item; B goes back a page; Y resumes from pause.
       if (action === 'weaponNext') { this.pages.back(); continue; }
-      if (action === 'map') { this.map.toggle(); continue; }
+      if (action === 'map') { this.studyMap(true); continue; }
       if (action === 'pause' && game.session.phase === 'paused') { game.resumeGame(); continue; }
       if (action === 'fire' || action === 'interact') {
         this.updateMenu();
@@ -431,7 +445,7 @@ export default class VrMode {
         return;
       }
     }
-    if (game.session.phase !== 'playing') { this.updateMenu(); if (step) this.pages.disarm(); this.menu.move(step); }
+    if (game.session.phase !== 'playing') { this.updateMenu(); if (step && !studying) { this.pages.disarm(); this.menu.move(step); } }
   }
 
   /** Snap turn: the ship turns at once, like mouse look on the desktop. @param {XrHand[]} hands */
