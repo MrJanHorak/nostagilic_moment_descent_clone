@@ -86,6 +86,7 @@
     "src/js/core/levels/document/validateRelaySemantics.js",
     "src/js/core/levels/document/compileLevelDocument.js",
     "src/js/core/levels/document/compileOffsetRoom.js",
+    "src/js/core/levels/document/AngledCorners.js",
     "src/js/core/ArenaGeometry.js",
     "src/js/core/levels/MineLink.js",
     "src/js/core/levels/RelayGate.js",

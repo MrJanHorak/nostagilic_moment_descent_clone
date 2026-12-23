@@ -1,4 +1,4 @@
-import { WALL_THICKNESS } from './LevelContent.js';
+import { BEVEL_MAX, BEVEL_SHARE, WALL_THICKNESS } from './LevelContent.js';
 import { boxCorners } from '../../../utils/BoxTopology.js';
 
 /** @param {import('../../../levelDocument.js').Vec3} value @param {number} yaw
@@ -139,7 +139,38 @@ export function roomsOverlap(a, b) {
  * @param {import('../../../levelDocument.js').Vec3} local @param {number} radius */
 export function fitsInside(room, local, radius) {
   const scales = clearanceScale(room);
-  return local.every((value, axis) => Math.abs(value) + radius * scales[axis] <= room.size[axis] / 2 - WALL_THICKNESS + 1e-6);
+  if (!local.every((value, axis) => Math.abs(value) + radius * scales[axis] <= room.size[axis] / 2 - WALL_THICKNESS + 1e-6)) return false;
+  const corners = bevel(room);
+  return !corners || Math.abs(local[corners.u]) + Math.abs(local[corners.v]) + radius * Math.SQRT2 <= corners.limit + 1e-6;
+}
+
+/** The angled corners of an eight-sided room. It runs along local axis w; u, v and w are
+ * right-handed. Inside, |u| + |v| stays below the limit; each corner takes `leg` off two walls.
+ * @param {import('../../../levelDocument.js').RoomDocument} room */
+export function bevel(room) {
+  if (!room.angledAlong) return null;
+  const w = 'xyz'.indexOf(room.angledAlong), u = (w + 1) % 3, v = (w + 2) % 3;
+  const halfU = room.size[u] / 2 - WALL_THICKNESS, halfV = room.size[v] / 2 - WALL_THICKNESS, leg = Math.min(BEVEL_MAX, 2 * BEVEL_SHARE * Math.min(halfU, halfV));
+  return { u, v, w, halfU, halfV, leg, limit: halfU + halfV - leg };
+}
+
+/** Pull a point inside the room, clear of its walls and angled corners by the margin.
+ * @param {import('../../../levelDocument.js').RoomDocument} room @param {readonly number[]} local @param {number} margin
+ * @returns {[number, number, number] | null} null when nothing that size fits */
+export function clampInside(room, local, margin) {
+  const scales = clearanceScale(room), half = room.size.map((size, axis) => size / 2 - WALL_THICKNESS - margin * scales[axis]);
+  if (half.some(value => value <= 0)) return null;
+  const point = /** @type {[number, number, number]} */ (local.map((value, axis) => Math.max(-half[axis], Math.min(half[axis], value))));
+  const corners = bevel(room);
+  if (!corners) return point;
+  const { u, v, limit } = corners, reach = limit - margin * Math.SQRT2;
+  if (reach <= 0) return null;
+  const over = Math.abs(point[u]) + Math.abs(point[v]) - reach;
+  if (over <= 0) return point;
+  // Straight away from the angled wall; whatever one side cannot give, the other does.
+  const less = Math.min(Math.abs(point[u]), Math.max(over / 2, over - Math.abs(point[v])));
+  point[u] -= Math.sign(point[u]) * less; point[v] -= Math.sign(point[v]) * (over - less);
+  return point;
 }
 
 /** @param {import('../../../levelDocument.js').Vec3} a @param {import('../../../levelDocument.js').Vec3} b */

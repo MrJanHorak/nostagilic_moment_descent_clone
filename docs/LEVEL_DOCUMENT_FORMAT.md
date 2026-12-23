@@ -10,7 +10,7 @@ All base fields below are required. Later version sections describe optional fie
 
 | Field | Contents |
 | --- | --- |
-| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, or `12` for destructible reactors; unknown versions are rejected |
+| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, `12` for destructible reactors, up to `18` for eight-sided rooms (see the version sections below); unknown versions are rejected |
 | `id`, `name` | Stable document identity and display name |
 | `rooms` | Room/prefab definitions |
 | `connections` | Named face ports and an opening size; v1/v2 use centered ports, v3 supports offsets |
@@ -328,3 +328,14 @@ Added November 25, 2026. The mission may name a `choice`: `{ "deviceIds": [a, b]
 - The game reads the choice from `RelayController.chosenId`. The campaign's final mission uses it to pick its ending. Online, the server makes the lock for the whole team.
 - Older versions reject `choice`. Everything else is the same as version 16.
 
+## Version 18: eight-sided rooms (trial)
+
+A room can set `angledAlong` to `"x"`, `"y"` or `"z"`: the local axis its tunnel runs along. Its four long corners are filled with solid wedges, so it becomes eight-sided with a flat floor, ceiling and walls. Rooms without the field stay square, and older versions reject it.
+
+- **Size:** each wedge takes 28% of the narrower inside width, at most 2.5 m, off both walls it touches.
+- **Doorways** stay rectangular. One in a side wall cuts a gap in any wedge it reaches; one in an end wall must stay clear of the wedges, or validation reports `clearance`.
+- **Placements** must clear the wedges too. Sloped corridors cannot use the field.
+- **Looks:** passages up to 12 m wide also get steel ribs, pipes and amber strip lights. These have no collision.
+- **Not yet:** the level builder keeps the field but has no control for it, and the maps still draw square outlines.
+
+Signal Breach (`signal-breach.v18.json`) is the only mission using it. Its three tunnels and two shafts are 10 m wide instead of 8 m, so the 6 m doorways stay clear. `AngledCorners.js` makes the wedges, `RoomMath.bevel` holds the measurements and `tests/angled-rooms.test.mjs` covers both.

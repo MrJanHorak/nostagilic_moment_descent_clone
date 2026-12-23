@@ -106,7 +106,7 @@ function inspectJSON(input, reader) {
 /** @param {unknown} value @param {string} path @param {Reader} reader @param {boolean} modern @param {boolean} oriented @param {boolean} shaped @param {boolean} expanded @param {number} version
  * @returns {import('../../../levelDocument.js').RoomDocument | null} */
 function readRoom(value, path, reader, modern, oriented, shaped, expanded, version) {
-  const object = reader.object(value, path, ['id', 'prefab', 'position', 'size', 'yaw', 'materialPreset', ...(modern ? ['surfaces'] : []), ...(oriented ? ['pitch', 'roll'] : []), ...(shaped ? ['endOffset'] : []), ...(version >= 14 ? ['label'] : [])]);
+  const object = reader.object(value, path, ['id', 'prefab', 'position', 'size', 'yaw', 'materialPreset', ...(modern ? ['surfaces'] : []), ...(oriented ? ['pitch', 'roll'] : []), ...(shaped ? ['endOffset'] : []), ...(version >= 14 ? ['label'] : []), ...(version >= 18 ? ['angledAlong'] : [])]);
   if (!object) return null;
   const id = reader.text(object.id, `${path}.id`, 64, true);
   const prefab = reader.choice(object.prefab, shaped ? /** @type {const} */ (['box-room', 'straight-corridor', 'offset-corridor']) : /** @type {const} */ (['box-room', 'straight-corridor']), `${path}.prefab`);
@@ -116,7 +116,9 @@ function readRoom(value, path, reader, modern, oriented, shaped, expanded, versi
   const roll = oriented && 'roll' in object ? reader.choice(object.roll, /** @type {const} */ ([0, 90, 180, 270]), `${path}.roll`) : undefined;
   const materialPreset = reader.choice(object.materialPreset, /** @type {const} */ (['industrial-blue', 'industrial-red', 'industrial-green']), `${path}.materialPreset`);
   const label = version >= 14 && 'label' in object ? reader.text(object.label, `${path}.label`, ROOM_LABEL_LIMIT) : undefined;
-  if (!id || !prefab || !position || !size || yaw === null || !materialPreset || label === null) return null;
+  const angledAlong = version >= 18 && 'angledAlong' in object ? reader.choice(object.angledAlong, /** @type {const} */ (['x', 'y', 'z']), `${path}.angledAlong`) : undefined;
+  if (angledAlong && prefab === 'offset-corridor') reader.issue(`${path}.angledAlong`, 'shape', 'Sloped corridors cannot have angled corners');
+  if (!id || !prefab || !position || !size || yaw === null || !materialPreset || label === null || angledAlong === null) return null;
   const maxSize = expanded ? 256 : 64;
   if (size.some(dimension => dimension < 4 || dimension > maxSize)) reader.issue(`${path}.size`, 'size', `Room dimensions must be between 4 and ${maxSize}`);
   if (!expanded && prefab !== 'box-room' && (size[0] > 8 || size[1] > 8 || size[2] < Math.max(size[0], size[1]))) {
@@ -147,7 +149,7 @@ function readRoom(value, path, reader, modern, oriented, shaped, expanded, versi
       if (color !== null && pattern) surfaces[face] = { color, pattern };
     }
   }
-  return { id, prefab, position, size, yaw, materialPreset, ...(pitch !== undefined && pitch !== null ? { pitch } : {}), ...(roll !== undefined && roll !== null ? { roll } : {}), ...(endOffset ? { endOffset } : {}), ...(Object.keys(surfaces).length ? { surfaces } : {}), ...(label ? { label } : {}) };
+  return { id, prefab, position, size, yaw, materialPreset, ...(pitch !== undefined && pitch !== null ? { pitch } : {}), ...(roll !== undefined && roll !== null ? { roll } : {}), ...(endOffset ? { endOffset } : {}), ...(Object.keys(surfaces).length ? { surfaces } : {}), ...(label ? { label } : {}), ...(angledAlong ? { angledAlong } : {}) };
 }
 
 /** @param {unknown} value @param {string} path @param {Reader} reader @param {boolean} modern @param {boolean} expanded @param {number} version
@@ -301,7 +303,7 @@ function readLevelDocument(input, semantics) {
   if (reader.errors.length) return { valid: false, errors: reader.errors };
   const root = reader.object(input, '$', ['formatVersion', 'id', 'name', 'rooms', 'connections', 'playerSpawn', 'entities', 'mission', 'combat', 'devices', 'doors', 'story', 'generators']);
   if (!root) return { valid: false, errors: reader.errors };
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–17 is supported');
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–18 is supported');
   const version = Number(root.formatVersion), expanded = version >= 6, limits = documentLimits(expanded ? 6 : 1);
   const shaped = root.formatVersion === 5 || expanded, oriented = root.formatVersion === 4 || shaped, modern = root.formatVersion === 3 || oriented, relay = root.formatVersion === 2 || modern;
   if (!relay) for (const key of ['devices', 'doors']) if (key in root) reader.issue(`$.${key}`, 'field', 'Devices and doors require formatVersion 2');
@@ -374,7 +376,7 @@ function readLevelDocument(input, semantics) {
   /** @type {import('../../../levelDocument.js').LevelDocument} */
   const document = relay
     ? version >= 13
-      ? { ...base, formatVersion: version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
+      ? { ...base, formatVersion: version >= 18 ? 18 : version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
         ...(escape ? { escape } : {}), ...(linkedRelays.length ? { linkedRelays } : {}), ...(choice ? { choice } : {}) }, ...(story ? { story } : {}), ...(generators.length ? { generators } : {}) }
       : { ...base, formatVersion: version === 12 ? 12 : version === 11 ? 11 : version === 10 ? 10 : version === 9 ? 9 : version === 8 ? 8 : version === 7 ? 7 : expanded ? 6 : shaped ? 5 : oriented ? 4 : modern ? 3 : 2, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId, ...(escape ? { escape } : {}) } }
     : { ...base, formatVersion: 1, mission: { type: 'clear-and-exit', requiredEnemyIds, exitId } };
