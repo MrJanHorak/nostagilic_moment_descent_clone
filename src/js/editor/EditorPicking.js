@@ -1,5 +1,5 @@
 import { GRID, WALL_THICKNESS, PLAYER_RADIUS, DEVICE_RADIUS, AUTHORED_PICKUPS, EXIT_MARKER_MARGIN, LOG_RADIUS, SURVIVOR_RADIUS, enemyClearance } from '../core/levels/document/LevelContent.js';
-import { clearanceScale, portFrame } from '../core/levels/document/RoomMath.js';
+import { bevel, clearanceScale, portFrame } from '../core/levels/document/RoomMath.js';
 import { Euler, Quaternion } from 'three';
 export { toLocal } from '../core/levels/document/RoomMath.js';
 
@@ -42,5 +42,13 @@ export function placementPosition(room, point, kind, enemyType = 'scout', exitRa
   const scales = clearanceScale(room);
   const half = room.size.map((size, axis) => Math.floor((size / 2 - WALL_THICKNESS - radius * scales[axis]) / GRID) * GRID);
   if (half.some(value => value < 0)) throw new Error('This item is too large for the selected room.');
-  return /** @type {[number, number, number]} */ (point.map((value, axis) => Math.max(-half[axis], Math.min(half[axis], Math.round(value / GRID) * GRID))));
+  const position = /** @type {[number, number, number]} */ (point.map((value, axis) => Math.max(-half[axis], Math.min(half[axis], Math.round(value / GRID) * GRID))));
+  const corners = bevel(room);
+  if (corners) {
+    const { u, v, limit } = corners, reach = limit - radius * Math.SQRT2;
+    if (reach < 0) throw new Error('This item is too large for the selected room.');
+    // Step away from the angled wall along the grid.
+    while (Math.abs(position[u]) + Math.abs(position[v]) > reach) { const axis = Math.abs(position[u]) > Math.abs(position[v]) ? u : v; position[axis] -= Math.sign(position[axis]) * GRID; }
+  }
+  return position;
 }

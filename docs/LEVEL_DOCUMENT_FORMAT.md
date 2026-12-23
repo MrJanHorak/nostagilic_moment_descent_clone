@@ -336,6 +336,7 @@ A room can set `angledAlong` to `"x"`, `"y"` or `"z"`: the local axis its tunnel
 - **Doorways** stay rectangular. One in a side wall cuts a gap in any wedge it reaches; one in an end wall must stay clear of the wedges, or validation reports `clearance`.
 - **Placements** must clear the wedges too. Sloped corridors cannot use the field.
 - **Looks:** fallen rock lies along the floor. Passages up to 12 m wide also get rusted steel ribs, pipes, cables and amber strip lights. None of it has collision, and the same mine always looks the same.
-- **Not yet:** the level builder keeps the field but has no control for it, and the maps still draw square outlines.
+- **In the builder:** Shape in the Room panel, Room shape… in the right-click menu, or Shape of this room in the headset menu. A tunnel under 12 units wide grows by up to 2 when its doorways need the space, and its neighbours stay joined. New rooms start square.
+- **Maps:** both maps draw the eight-sided outline (`RoomMath.roomOutline`).
 
 Every mission uses it. `node scripts/angle-missions.mjs` writes the `.v18.json` files from the older square ones (Signal Breach was done by hand); rooms people built, such as control rooms, reactors and offices, stay square. Tunnels that were 8 m wide are now 9.5 m (10 m in Signal Breach), so the 6 m doorways stay clear. The practice mines also gain sliding doors with this format. `AngledCorners.js` makes the wedges, `RoomMath.bevel` holds the measurements and `tests/angled-rooms.test.mjs` covers both.

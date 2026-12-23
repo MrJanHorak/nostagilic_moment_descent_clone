@@ -6,6 +6,7 @@ import { faceLabel, placementPosition } from './EditorPicking.js';
 import { FACES, MATERIALS, ROOM_LABEL_LIMIT, STORY_LIMITS, SURFACE_PATTERNS, openingRules } from '../core/levels/document/LevelContent.js';
 import { connectableFace, portFrame, openingFrame, toWorld } from '../core/levels/document/RoomMath.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
+import { roomShapes, shapeOf } from './RoomShape.js';
 import { GENERATOR_FIELDS } from './RelayRulesDialog.js';
 
 /** @param {import('./EditorPicking.js').ViewportTarget} target
@@ -129,6 +130,10 @@ export default function openContextActions(target, { model, viewport, menu, comm
     { label: room.label ? `Rename room (${room.label})…` : 'Name this room…', action: () => menu.form('Name this room', `${room.id} · shown in lists, story triggers and the pilot's guide. Leave empty to remove the name.`, [
       { id: 'label', label: 'Room name', value: room.label ?? '', maxLength: ROOM_LABEL_LIMIT },
     ], values => commit(() => model.setRoomLabel(room.id, values.label)), 'Save name') },
+    { label: 'Room shape…', disabled: room.prefab === 'offset-corridor', reason: room.prefab === 'offset-corridor' ? 'Sloped corridors stay square.' : undefined,
+      action: () => menu.form('Room shape', `${room.id} · Eight-sided rooms look like dug tunnels and caverns. Narrow ones grow a little when their doorways need the space.`, [
+        { id: 'shape', label: 'Shape', value: shapeOf(room), options: roomShapes(room) },
+      ], values => commit(() => { model.setRoomShape(room.id, /** @type {import('./RoomShape.js').RoomShape} */ (values.shape)); }), 'Apply shape') },
     { label: 'Playtest from this room', action: () => document.getElementById('playtest-here')?.click() },
     { label: 'Resize room…', action: () => openResizeDialog(room.id, model, viewport, menu, commit) },
     { label: 'Snap connections', disabled: !used.size, reason: !used.size ? 'This room has no existing connection to realign.' : undefined, action: () => commit(() => model.snapConnections(room.id)) },

@@ -10,6 +10,7 @@ import VrMenu, { nextWorldSize } from '../xr/VrMenu.js';
 import { XR_BUTTONS, XrButtonTracker, XrMenuStick, handPads, pressed, readXrFlight, stick } from '../xr/XrControllers.js';
 import { VR_WORLD_SCALES } from '../xr/worldScale.js';
 import { wrapText } from '../xr/wrapText.js';
+import { roomShapes, shapeOf } from './RoomShape.js';
 import { placementPosition } from './EditorPicking.js';
 
 /** Level building in a headset: float through the open mine at full size, and carry,
@@ -400,9 +401,10 @@ export default class VrBuilder {
         ...(fixed ? [] : [{ label: 'Delete', action: /** @type {const} */ ('build:delete') }]),
         { label: 'Back', action: 'back' }] };
     }
-    const problems = model.validation.valid ? 0 : model.validation.errors.length;
+    const problems = model.validation.valid ? 0 : model.validation.errors.length, here = this.roomHere();
     return { title: model.document.name || 'LEVEL', color, lines: [problems ? `${problems} problem${problems === 1 ? '' : 's'} to fix on the page` : 'Ready to play', ...(this.status ? [this.status] : [])], items: [
       { label: 'Keep building', action: 'back' },
+      ...(here ? [{ label: 'Shape of this room', value: roomShapes(here).find(shape => shape.value === shapeOf(here))?.label ?? '', action: /** @type {const} */ ('build:shape') }] : []),
       { label: 'Undo', value: model.undoLabel || 'Nothing', action: 'build:undo' }, { label: 'Redo', value: model.redoLabel || 'Nothing', action: 'build:redo' },
       { label: 'Save to My Levels', action: 'build:save' },
       { label: 'Save and fly it', value: problems ? 'Fix problems first' : '', action: 'build:fly' },
@@ -419,6 +421,7 @@ export default class VrBuilder {
       this.rescale();
     } else if (action === 'build:undo') this.status = edit.history('undo');
     else if (action === 'build:redo') this.status = edit.history('redo');
+    else if (action === 'build:shape') this.reshape();
     else if (action === 'build:fly') this.status = model.validation.valid ? edit.fly() : 'This mine cannot be flown yet';
     else if (action === 'build:save') this.status = edit.save();
     else if (action.startsWith('build:add:')) { this.add(PLACEABLE[Number(action.slice(10))]); this.open(''); return; }
@@ -433,6 +436,22 @@ export default class VrBuilder {
       }
     }
     if (this.page) this.open(this.page);
+  }
+
+  /** The room the builder is floating in. */
+  roomHere() { return this.rig && this.camera ? roomAt(this.edit.model().document, this.camera.getWorldPosition(new THREE.Vector3()).toArray()) : null; }
+
+  /** The next shape that fits the room around you. */
+  reshape() {
+    const model = this.edit.model(), room = this.roomHere(); if (!room) return;
+    const shapes = roomShapes(room), now = shapes.findIndex(shape => shape.value === shapeOf(room)); let problem = 'Sloped corridors stay square';
+    for (let step = 1; step < shapes.length; step++) {
+      const shape = shapes[(now + step) % shapes.length]; let wider = 0;
+      const refused = this.edit.run(() => { wider = model.setRoomShape(room.id, shape.value); });
+      if (refused) { problem = refused; continue; }
+      this.status = `${shape.label}${wider ? `, ${wider} wider for its doorways` : ''}`; return;
+    }
+    this.status = problem;
   }
 
   /** A new world size, with the head staying where it is in the mine. */

@@ -350,6 +350,30 @@ export default class EditorDocument {
     });
   }
 
+  /** Make a room eight-sided along one of its own axes, or square again (''). Eight-sided rooms upgrade
+   * a draft to format 18. A narrow one grows by up to 2 units when its doorways need the space.
+   * @param {string} roomId @param {import('./RoomShape.js').RoomShape} shape @returns {number} how much wider it became */
+  setRoomShape(roomId, shape) {
+    const original = this.room(roomId);
+    if ((original.angledAlong ?? '') === shape) return 0;
+    if (!shape) { this.change(draft => { delete draft.rooms.find(room => room.id === roomId)?.angledAlong; }); return 0; }
+    if (original.prefab === 'offset-corridor') throw new Error('Sloped corridors stay square.');
+    let problem = /** @type {unknown} */ (null);
+    for (const extra of [0, 0.5, 1, 1.5, 2]) {
+      const size = original.size.map((value, axis) => 'xyz'[axis] !== shape && value < 12 ? value + extra : value);
+      if (extra && size.every((value, axis) => value === original.size[axis])) break;
+      try {
+        this.checked(candidate => {
+          if (extra) candidate.resizeRoom(roomId, size);
+          modernize(candidate.document); Object.assign(candidate.document, { formatVersion: Math.max(18, candidate.document.formatVersion) });
+          candidate.room(roomId).angledAlong = shape;
+        });
+        return extra;
+      } catch (error) { problem ??= error; } // The first problem is the one about the room as it is.
+    }
+    throw problem;
+  }
+
   /** @param {string} roomId */
   room(roomId) {
     const room = this.document.rooms.find(value => value.id === roomId);

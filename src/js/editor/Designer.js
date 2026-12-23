@@ -4,6 +4,7 @@ import doorDialog from './DoorDialog.js';
 import escapeDialog from './EscapeDialog.js';
 import { generatorsDialog, relayRulesDialog } from './RelayRulesDialog.js';
 import storyDialog from './StoryDialog.js';
+import { roomShapes, shapeOf } from './RoomShape.js';
 import { storyPlacements } from './StoryContent.js';
 import EditorDocument, { createDocument } from './EditorDocument.js';
 import EditorViewport from './EditorViewport.js';
@@ -82,6 +83,7 @@ host.innerHTML = `
         <button id="tab-room" role="tab" aria-controls="inspector-room">Room</button><button id="tab-wall" role="tab" aria-controls="inspector-wall">Wall</button><button id="tab-content" role="tab" aria-controls="inspector-content">Content</button><button id="tab-connections" role="tab" aria-controls="inspector-connections">Connections</button>
       </div><button id="all-properties" aria-pressed="false">All properties</button></div>
       <section><h2>Room properties</h2><p id="selection" class="summary"></p><div class="tool-row"><button id="resize-room">Resize and keep connections…</button><button id="snap-connections" title="Realign an existing connection after a manual move or an older resize">Snap connections</button><button id="playtest-here" title="Start a playtest in this room instead of at the player spawn">Playtest from this room</button></div><p id="stretch-status" role="status" class="hint"></p>
+        <label>Shape<select id="room-shape" title="Eight-sided rooms look like dug tunnels and caverns. Narrow ones grow a little when their doorways need the space."></select></label>
         <form id="properties">
           <fieldset><legend>Local dimensions</legend><div class="vector" id="size"></div></fieldset>
           <fieldset><legend>World position</legend><div class="vector" id="position"></div></fieldset>
@@ -319,7 +321,7 @@ function refresh(rebuild = true) {
   input('name').value = model.document.name;
   const saveState = saveStateLabel({ dirty: model.dirty, draftSaved: lastDraftSaved, draftAvailable: !!drafts.storage, lastExportAt: exportLog.get(model.document.id), now: Date.now() });
   element('save-state').textContent = saveState.text; element('save-state').dataset.tone = saveState.tone;
-  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
+  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 18 ? ' · Eight-sided rooms' : model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
   element('room-count').textContent = `${model.document.rooms.length} / ${EXPANDED_LIMITS.rooms}`;
   button('undo').disabled = !model.past.length; button('redo').disabled = !model.future.length;
   button('undo').title = model.undoLabel ? `Undo: ${model.undoLabel} (Ctrl+Z)` : 'Nothing to undo';
@@ -330,6 +332,7 @@ function refresh(rebuild = true) {
     node.onclick = event => { if ((event.shiftKey || event.ctrlKey || event.metaKey) && toggleGroup(room.id, 'room')) { refresh(false); return; } group.clear(); selectedId = room.id; selectionKind = 'room'; selectedFace = null; if (inspector !== 'all') setInspector('room'); refresh(false); }; return node;
   }));
   input('room-label').value = room.label ?? '';
+  select('room-shape').replaceChildren(...roomShapes(room).map(shape => new Option(shape.label, shape.value))); select('room-shape').value = shapeOf(room); select('room-shape').disabled = room.prefab === 'offset-corridor';
   element('selection').textContent = `${roomTitle(room)} · ${room.prefab === 'box-room' ? 'room' : room.prefab === 'offset-corridor' ? 'shaped corridor' : 'corridor'} · ${room.size.join(' × ')}`;
   for (const [index, axis] of ['X', 'Y', 'Z'].entries()) {
     input(`position-${axis}`).value = String(room.position[index]); input(`position-${axis}`).step = model.document.formatVersion >= 6 ? '0.25' : '0.5'; input(`size-${axis}`).value = String(room.size[index]); input(`size-${axis}`).max = '256';
@@ -562,6 +565,12 @@ element('properties').onsubmit = event => {
     yaw: Number(select('yaw').value), pitch: Number(select('pitch').value), roll: Number(select('roll').value), materialPreset: select('material').value,
     ...(model.room(selectedId).prefab === 'offset-corridor' ? { endOffset: [Number(input('shape-side').value), Number(input('shape-rise').value)] } : {}),
   }));
+};
+select('room-shape').onchange = () => {
+  let wider = 0;
+  perform(() => { wider = model.setRoomShape(selectedId, /** @type {import('./RoomShape.js').RoomShape} */ (select('room-shape').value)); });
+  if (wider) element('notice').textContent = `Made ${wider} wider, so its doorways clear the angled corners.`;
+  select('room-shape').value = shapeOf(model.room(selectedId)); // A refused shape goes back.
 };
 input('room-label').onchange = () => perform(() => model.setRoomLabel(selectedId, input('room-label').value));
 input('name').onchange = () => perform(() => {

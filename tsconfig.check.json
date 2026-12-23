@@ -27,6 +27,7 @@
     "src/js/editor/SaveState.js",
     "src/js/editor/ContextActions.js",
     "src/js/editor/StoryContent.js",
+    "src/js/editor/RoomShape.js",
     "src/js/editor/EditorHistory.js",
     "src/js/editor/PlaytestStart.js",
     "src/js/editor/Tutorial.js",

@@ -6,7 +6,10 @@ import compileLevelDocument from '../src/js/core/levels/document/compileLevelDoc
 import { validateLevelDocument } from '../src/js/core/levels/document/validateLevelDocument.js';
 import RoomNavigation from '../src/js/core/levels/document/RoomNavigation.js';
 import { cornerRuns, openingsByFace } from '../src/js/core/levels/document/AngledCorners.js';
-import { bevel, fitsInside, toLocal, toWorld } from '../src/js/core/levels/document/RoomMath.js';
+import { bevel, fitsInside, roomOutline, toLocal, toWorld } from '../src/js/core/levels/document/RoomMath.js';
+import EditorDocument from '../src/js/editor/EditorDocument.js';
+import { placementPosition } from '../src/js/editor/EditorPicking.js';
+import { roomShapes } from '../src/js/editor/RoomShape.js';
 import { tunnelFittings } from '../src/js/core/InteriorDetails.js';
 import { veinsFor } from '../src/js/core/SalvageField.js';
 import buildArena from '../src/js/core/ArenaGeometry.js';
@@ -109,4 +112,44 @@ test('the shape needs format 18, and end doorways must clear the corners', () =>
   assert.ok(validateLevelDocument(wide).errors.some(error => error.message.includes('angled corners')));
   assert.equal(validateLevelDocument(file(13)).valid, true, 'square levels still load');
   assert.equal(compileLevelDocument(file(13)).solids.some(solid => solid.vertices), false);
+});
+
+test('level builder: a tunnel takes the shape, grows for its doorway, keeps its neighbours joined, and goes back', () => {
+  const model = new EditorDocument(), hall = model.attachRoom('room-1', 'negativeZ', 'straight-corridor');
+  model.attachRoom(hall, 'negativeZ', 'box-room'); model.attachRoom('room-1', 'positiveY', 'straight-corridor');
+  assert.ok(model.validation.valid); const steps = model.past.length, square = JSON.stringify(model.document);
+  const wider = model.setRoomShape(hall, 'z');
+  assert.ok(wider > 0 && wider <= 2); assert.equal(model.room(hall).size[0], 8 + wider); assert.equal(model.room(hall).size[2], 16);
+  assert.ok(model.validation.valid); assert.equal(model.document.formatVersion, 18); assert.equal(model.past.length, steps + 1, 'one undo step');
+  assert.equal(model.undoLabel, `Shape ${hall}`); assert.equal(model.setRoomShape(hall, 'z'), 0); assert.equal(model.past.length, steps + 1);
+  model.undo(); assert.equal(JSON.stringify(model.document), square); model.redo();
+  model.setRoomShape(hall, ''); assert.equal(model.room(hall).angledAlong, undefined); assert.ok(model.validation.valid);
+  const slope = model.attachRoom('room-1', 'positiveX', 'offset-corridor');
+  assert.throws(() => model.setRoomShape(slope, 'z'), /Sloped/); assert.deepEqual(roomShapes(model.room(slope)).map(shape => shape.value), ['']);
+  // Named by where they run in the world: this shaft is a corridor on its end.
+  const shaft = model.document.rooms.find(room => room.pitch === 90);
+  assert.equal(roomShapes(shaft).find(shape => shape.value === 'z').label, 'Eight-sided, up and down');
+});
+
+test('level builder: items put against an angled corner settle inside it', () => {
+  const model = new EditorDocument(); model.setRoomShape('room-1', 'z');
+  for (const kind of ['health', 'relay', 'log', 'survivor']) for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const at = placementPosition(model.room('room-1'), [x * 50, y * 50, 0], kind);
+    assert.ok(Math.sign(at[0]) === x && Math.sign(at[1]) === y);
+    const copy = new EditorDocument(); copy.document = structuredClone(model.document); copy.placeAt('room-1', [x * 50, y * 50, 0], kind);
+    assert.deepEqual(copy.validation.errors ?? [], [], `${kind} ${at}`);
+  }
+});
+
+test('room outlines: closed, facing out, and inside the room box, for square and eight-sided rooms', () => {
+  const base = { id: 'r', prefab: 'box-room', position: [0, 0, 0], size: [12, 10, 20], yaw: 0, materialPreset: 'industrial-blue' };
+  for (const angledAlong of [undefined, 'x', 'y', 'z']) {
+    const { points, edges, faces } = roomOutline({ ...base, ...(angledAlong ? { angledAlong } : {}) });
+    assert.equal(points.length, angledAlong ? 16 : 8); assert.equal(points.length - edges.length + faces.length, 2, 'a closed solid');
+    for (const point of points) assert.ok(point.every((value, axis) => Math.abs(value) <= base.size[axis] / 2 + 1e-9));
+    for (const face of faces) {
+      const [a, b, c] = face.map(i => new THREE.Vector3(...points[i]));
+      assert.ok(b.clone().sub(a).cross(c.clone().sub(b)).dot(a) > 0, `${angledAlong} faces out`);
+    }
+  }
 });
