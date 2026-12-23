@@ -17,7 +17,11 @@ Kestrel Salvage is a browser-based six-degree-of-freedom shooter in the traditio
 
 The campaign has **11 missions across three acts**: Signal Breach, Vector Foundry, Nightfall Reactor, Asterion Deepworks, The Seal, Witness, Fabricator, Moving Day, Dead Signal, Breaker Yard and Core of the Matter. Its story includes radio messages, collectible logs, miner rescues and a final choice. Mission progress, best results and collected records are saved in browser storage.
 
-**Pilot accounts:** sign in with an email address from the main menu to keep campaign progress, hangar credits and upgrades, and daily records on every computer. Play without an account works as before, with progress kept in the browser. Signed-in progress is also kept in the browser, so offline play continues and syncs when the connection returns. Accounts need the game server (see `deploy/gcp/README.md`).
+**You need** a computer with a keyboard and mouse or a game controller, or a WebXR headset. There are no touch controls, so phones and tablets can open the menu but not fly.
+
+**Pilot accounts (currently off on the public site):** progress is kept in your browser. The game also supports optional email accounts that sync campaign progress, the hangar and daily records between computers; the main menu shows a sign-in button only when the game server has them switched on (see `deploy/gcp/README.md`).
+
+What the game stores is described in [Privacy and credits](https://kestrel-salvage.netlify.app/about.html).
 
 - **Single player:** Continue the campaign, select a mission or try the practice and prototype levels. Earn credits for the hangar and buy ship upgrades. Four difficulty settings adjust the challenge.
 - **Online co-op:** Create or join a room for up to four pilots. Share the invite link from the waiting room, see who has joined, and start when the host is ready. Fly campaign missions or the two dedicated team missions, Twin Valves and Deep Freight. Teams share lives and can revive teammates, send quick messages and mark targets.
@@ -25,7 +29,7 @@ The campaign has **11 missions across three acts**: Signal Breach, Vector Foundr
 - **Daily challenge:** Each UTC day selects an authored mission and modifier. The challenge uses the stock ship and saves local results and streaks.
 - **My Levels:** Play, import, export and organize custom missions and user campaigns. With a configured game server, players can also share and browse levels online.
 
-Online play requires a separate running game server. The website alone does not host matches. See [Online setup](#online-setup) and the [co-op](docs/COOP.md) and [Anarchy](docs/ANARCHY.md) guides.
+The public site is connected to a game server. If you host your own copy, online play needs its own server. See [Online setup](#online-setup) and the [co-op](docs/COOP.md) and [Anarchy](docs/ANARCHY.md) guides.
 
 ## Default controls
 
@@ -53,7 +57,7 @@ The first click captures the mouse. Keyboard bindings can be changed in **Settin
 
 Scouts lunge and retreat; fighters reposition and fire in telegraphed bursts; bombers threaten an area; destroyers have directional armor; and bosses change phases. Defeated robots can drop weapon salvage. Laser shots can penetrate, while missile and plasma blasts have falloff and are blocked by walls. Missions also use relays, doors, force fields, generators, lava and timed reactor escapes.
 
-Mission medals consider time, rescues and logs. Single-player completions award hangar credits for shield, damage, ammunition and thruster upgrades. Online play and daily challenges use a stock ship. Server leaderboards are **unverified** and mission boards mix difficulty levels and upgrades; times are not necessarily directly comparable. See [mission ratings and sharing](docs/PHASE_5.md) and [daily challenges and hangar](docs/PHASE_6.md).
+Mission medals consider time, rescues and logs. Single-player completions award hangar credits for shield, damage, ammunition and thruster upgrades. Online play and daily challenges use a stock ship. Leaderboards are separate for each difficulty and ship type. The server replays a run to check its time where it can; runs with an upgraded hangar ship stay unverified. See [mission ratings and sharing](docs/PHASE_5.md) and [daily challenges and hangar](docs/PHASE_6.md).
 
 ## Level designer
 
