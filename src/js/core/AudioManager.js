@@ -3,6 +3,8 @@ import createMissionMusic from './MissionMusic.js';
 import createAttackWarningSound from './AttackWarningSound.js';
 import { createCommsSound, createLogSound } from './CommsSound.js';
 import { ALARM_SOUNDS } from './AlarmSounds.js';
+import { MINE_SOUNDS } from './MineSounds.js';
+import SoundField from './SoundField.js';
 export default class AudioManager {
   constructor() {
     this.sounds = {};
@@ -19,6 +21,8 @@ export default class AudioManager {
     this.masterGain = null;
     this.effectsGain = null;
     this.musicGain = null;
+    /** Places sounds in the mine; follows the effects volume. @type {SoundField | null} */
+    this.field = null;
 
     // Initialize on demand to comply with browser autoplay policies
     this.initialized = false;
@@ -40,6 +44,7 @@ export default class AudioManager {
       this.effectsGain = this.context.createGain();
       this.effectsGain.connect(this.masterGain);
       this.effectsGain.gain.value = this.effectsVolume;
+      this.field = new SoundField(this.context, this.effectsGain);
 
       this.musicGain = this.context.createGain();
       this.musicGain.connect(this.masterGain);
@@ -52,6 +57,8 @@ export default class AudioManager {
         'engine', 'backgroundMusic', 'menuSelect', 'healSound', 'enemyCharge', 'commsIn', 'logFound',
         // Reactor escape: klaxon, alarm pulse, countdown tick, rumble, tremor and meltdown.
         ...Object.keys(ALARM_SOUNDS),
+        // Robot shots, robot engines and doors.
+        ...Object.keys(MINE_SOUNDS),
       ]) {
         this.createSynthesizedSound(id);
       }
@@ -69,6 +76,7 @@ export default class AudioManager {
       this.masterGain = null;
       this.effectsGain = null;
       this.musicGain = null;
+      this.field = null;
       this.sounds = {};
       this.initialized = false;
       return false;
@@ -187,8 +195,9 @@ export default class AudioManager {
         buffer = this.createSynthesizedGameOverSound();
         break;
       default:
-        // Reactor escape sounds, else a generic beep for any unhandled sound types.
-        buffer = id in ALARM_SOUNDS ? ALARM_SOUNDS[/** @type {keyof typeof ALARM_SOUNDS} */ (id)](ctx) : this.createGenericBeepSound();
+        // Reactor escape and mine sounds, else a generic beep for any unhandled sound types.
+        buffer = id in ALARM_SOUNDS ? ALARM_SOUNDS[/** @type {keyof typeof ALARM_SOUNDS} */ (id)](ctx)
+          : id in MINE_SOUNDS ? MINE_SOUNDS[/** @type {keyof typeof MINE_SOUNDS} */ (id)](ctx) : this.createGenericBeepSound();
         break;
     }
 
@@ -374,7 +383,8 @@ export default class AudioManager {
 
     return buffer;
   }
-  // Play a sound with various options
+  /** Play a sound. `at` places it in the mine, so it has a direction and fades with distance
+   * (null when out of earshot); `moving` keeps following that point; `fadeIn` is in seconds. */
   playSound(id, options = {}) {
     // Muting silences the mixer without losing loops or their current position.
     if (!this.initialized || this.isPaused) {
@@ -387,6 +397,9 @@ export default class AudioManager {
       loop: false,
       pitch: 1.0,
       isMusic: false,
+      at: null,
+      moving: false,
+      fadeIn: 0,
     };
 
     const settings = { ...defaults, ...options };
@@ -429,7 +442,15 @@ export default class AudioManager {
     // Connect to appropriate output
     const output = settings.isMusic ? this.musicGain : this.effectsGain;
     source.connect(gainNode);
-    gainNode.connect(output);
+    let voice = null;
+    if (settings.at && this.field?.available) {
+      voice = this.field.place(gainNode, settings.at, { level: settings.volume, moving: settings.moving, stop: () => sourceInfo.stop() });
+      if (!voice) return null;
+    } else gainNode.connect(output);
+    if (settings.fadeIn > 0) {
+      gainNode.gain.setValueAtTime(0, this.context.currentTime);
+      gainNode.gain.linearRampToValueAtTime(settings.volume, this.context.currentTime + settings.fadeIn);
+    }
 
     // Keep track of playing instances
     if (!this.sounds[id].playing) {
@@ -437,6 +458,13 @@ export default class AudioManager {
     }
 
     const sound = this.sounds[id];
+    const finish = () => {
+      clearTimeout(sourceInfo.fadeTimer);
+      sound.playing.delete(sourceInfo);
+      sourceInfo.ended = true;
+      if (voice) this.field?.release(voice);
+      if (this.music === sourceInfo) this.music = null;
+    };
     // Store source info
     const sourceInfo = {
       source,
@@ -454,18 +482,16 @@ export default class AudioManager {
           } catch (e) {
             // Already stopped
           }
-          sound.playing.delete(sourceInfo);
+          finish();
         }, duration * 1000);
       },
       stop: () => {
-        clearTimeout(sourceInfo.fadeTimer);
         try {
           source.stop();
         } catch (e) {
           // Already stopped
         }
-        sound.playing.delete(sourceInfo);
-        if (this.music === sourceInfo) this.music = null;
+        finish();
       },
     };
 
@@ -481,13 +507,7 @@ export default class AudioManager {
     }
 
     // Cleanup when finished
-    source.onended = () => {
-      clearTimeout(sourceInfo.fadeTimer);
-      sound.playing.delete(sourceInfo);
-      if (this.music === sourceInfo) {
-        this.music = null;
-      }
-    };
+    source.onended = finish;
 
     return sourceInfo;
   }

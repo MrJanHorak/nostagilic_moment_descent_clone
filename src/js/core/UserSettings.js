@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mouseSensitivity: 1, invertY: false, musicVolume: 0.4, effectsVolume: 0.6, muted: false,
   cameraView: 'cockpit', headlights: true, showHUD: true, difficulty: DEFAULT_DIFFICULTY,
   hitCues: true, ghost: true, vrComfort: 'gentle', vrWorldSize: 'large', vrRoll: 'slow', vrTurn: 'smooth', vrAutoLevel: true,
+  soundOutput: 'headphones',
 });
 /** VR comfort vignette levels, weakest first. */
 export const VR_COMFORT_LEVELS = /** @type {const} */ (['off', 'gentle', 'strong']);
@@ -46,6 +47,7 @@ function normalize(source, fallback = DEFAULT_SETTINGS) {
     vrRoll: 'vrRoll' in record && VR_ROLL_SPEEDS.includes(/** @type {any} */ (record.vrRoll)) ? /** @type {any} */ (record.vrRoll) : fallback.vrRoll,
     vrTurn: 'vrTurn' in record && VR_TURNS.includes(/** @type {any} */ (record.vrTurn)) ? /** @type {any} */ (record.vrTurn) : fallback.vrTurn,
     vrAutoLevel: 'vrAutoLevel' in record && typeof record.vrAutoLevel === 'boolean' ? record.vrAutoLevel : fallback.vrAutoLevel,
+    soundOutput: 'soundOutput' in record && (record.soundOutput === 'headphones' || record.soundOutput === 'speakers') ? record.soundOutput : fallback.soundOutput,
   });
 }
 

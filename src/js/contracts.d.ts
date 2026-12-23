@@ -26,6 +26,8 @@ export interface UserPreferences {
   readonly vrRoll: 'slow' | 'normal' | 'off';
   readonly vrTurn: 'smooth' | 'snap';
   readonly vrAutoLevel: boolean;
+  /** How placed sounds reach the ears: `headphones` also places them behind, above and below. */
+  readonly soundOutput: 'headphones' | 'speakers';
 }
 export type SettingsStorage = Pick<Storage, 'getItem' | 'setItem'>;
 export type SettingsSaveStatus = 'ready' | 'saved' | 'unavailable';
