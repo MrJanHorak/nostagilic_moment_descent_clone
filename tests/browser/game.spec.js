@@ -394,6 +394,7 @@ test('development: Deep Relay lower loop, cache, chained hatches, exit and repla
   await expect(page.locator('#arena-guide')).toContainText('R: activate Lift power relay');
   await page.keyboard.press('r');
   await expect(page.locator('#arena-guide')).toContainText('Relays 1/2');
+  for (let tick = 0; tick < 20; tick++) await page.clock.fastForward(100); // The lift door slides open.
   await expect(page.locator('#arena-guide')).toContainText('ceiling hatch to Green Upper Lift'); await record('lift-open');
   await fly([[2, 0], [0, 16], [1, 16]]);
   await expect(page.locator('#arena-guide')).toContainText('Location: Green Upper Lift');
@@ -402,6 +403,7 @@ test('development: Deep Relay lower loop, cache, chained hatches, exit and repla
   await expect(page.locator('#arena-guide')).toContainText('R: activate Extraction relay');
   await page.keyboard.press('r');
   await expect(page.locator('#arena-guide')).toContainText('Relays 2/2');
+  for (let tick = 0; tick < 20; tick++) await page.clock.fastForward(100); // The extraction door slides open.
   await expect(page.locator('#arena-guide')).toContainText('EXIT READY'); await record('extraction-open');
   await fly([[2, -16], [0, 32], [2, -20]]);
   await expect(page.getByRole('heading', { name: 'MISSION COMPLETE', exact: true })).toBeVisible();

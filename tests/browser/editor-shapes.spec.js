@@ -134,13 +134,13 @@ test('development: designer shaped corridor authors and flies a combined ramp/di
 test('designer shapes: a room turns eight-sided from the panel, exports as v18, undoes, and goes back from the menu', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
   await page.locator('#rooms button').first().click(); await page.getByRole('tab', { name: 'Room', exact: true }).click();
-  const shape = page.getByRole('combobox', { name: 'Shape', exact: true }); await expect(shape).toHaveValue('');
+  const shape = page.locator('#room-shape'); await expect(page.getByRole('combobox', { name: 'Shape', exact: true })).toBeVisible(); await expect(shape).toHaveValue('');
   await shape.selectOption({ label: 'Eight-sided, along Z' }); await expect(shape).toHaveValue('z');
   await expect(page.locator('#format-version')).toContainText('Format 18'); await page.screenshot({ path: testInfo.outputPath('eight-sided.png') });
   const saved = JSON.parse(await saveJSON(page, testInfo, 'eight-sided.json')); expect(saved.formatVersion).toBe(18); expect(saved.rooms[0].angledAlong).toBe('z');
   await page.locator('#undo').click(); await expect(shape).toHaveValue(''); await page.locator('#redo').click(); await expect(shape).toHaveValue('z');
   const wall = await projectedPoint(page, [{ position: [0, 0, 0], size: saved.rooms[0].size, yaw: 0 }], [0, 1, -7.5]); await page.mouse.click(wall.x, wall.y, { button: 'right' });
   await page.getByRole('menuitem', { name: 'Room shape…', exact: true }).click();
-  const form = page.getByRole('dialog', { name: 'Room shape', exact: true }); await form.getByLabel('Shape', { exact: true }).selectOption('');
+  const form = page.getByRole('dialog', { name: 'Room shape', exact: true }); await form.getByRole('combobox', { name: 'Shape', exact: true }).selectOption('');
   await form.getByRole('button', { name: 'Apply shape', exact: true }).click(); await expect(shape).toHaveValue('');
 });
