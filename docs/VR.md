@@ -79,26 +79,30 @@ The Comfort page changes how big the mine feels; the cabin, the ship's speed and
 
 ## Level building in VR
 
-Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open the level designer (`/editor.html`), in the headset's browser or on a PC with a headset connected. Open a mine, then press the large **Build in VR** button under the 3D view. Both buttons are shown only where VR is available. You start at the player start, in the mine at full size, with real robot models.
+Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open the level designer (`/editor.html`), in the headset's browser or on a PC with a headset connected. Pick a starter world, then press the large **Build in VR** button under the 3D view. Both buttons are shown only where VR is available. You start at the player start, in the mine at full size, with real robot models.
+
+**To add a hallway:** point at a wall. It lights up and its name appears. Pull the trigger, choose **Hallway** (its outline shows through the wall) and pull the trigger again. The doorway is cut for you. Fly in and do the same on its far wall to go on.
 
 | Control | Action |
 | --- | --- |
+| Right trigger on a wall, floor or ceiling | Menu: hallway, room, cavern, ramps and bends (shafts on a floor or ceiling), a hallway straight to the room it faces, and its doorway |
+| Right trigger on a doorway's frame or a door | Menu: open, shoot to open, opens with a relay, force field, hidden door, wall it up |
+| Right trigger on an item (hold) | Carry it; let go to place it |
+| Right stick ↑ ↓ while carrying | Push away, pull closer |
+| A | On an item: delete it, or change it. Elsewhere: place a robot or item where the ray ends |
+| B · X | Undo · redo (B while carrying: put it back) |
 | Left stick (hold in: faster) | Fly where you look, through walls |
 | Left trigger · left grip | Up · down |
 | Right stick ← → | Turn in 30° steps |
-| Right trigger (hold) | Carry what you point at; let go to place it |
-| Right stick ↑ ↓ while carrying | Push away, pull closer |
-| A | On an item: delete it, or change it. Elsewhere: add something where the ray ends |
-| B · X | Undo · redo (B while carrying: put it back) |
-| Y | Menu: the shape of the room you are in (square or eight-sided), undo, redo, save to My Levels, save and fly it, world size, leave VR |
+| Y | Menu: change the room you are in (size, shape, delete), undo, redo, save to My Levels, save and fly it, world size, start from another world, leave VR |
 
 **Save and fly it** saves the mine and opens the main menu, which ends the VR session; the VR button there then reads *Fly “your mine” in VR* and starts it. The mine must be free of problems first.
 
-Items can be carried into another room. They keep to the half-unit grid and stop at the walls; one that does not fit turns red and goes back when you let go. Robots, pickups, relays, reactors, data logs, miners, the player start and the exit can be moved. Rooms, walls, doors, robot generators and texts are still edited on the page.
+Items can be carried into another room. They keep to the half-unit grid and stop at the walls; one that does not fit turns red and goes back when you let go. Robots, pickups, relays, reactors, data logs, miners, the player start and the exit can be moved. Wall colours, exact opening sizes, robot generators and texts are still edited on the page.
 
 Every change is an ordinary designer edit (`EditorDocument`), with the same rules, undo steps and draft saving, so you can carry on at the desk. Drafts and My Levels are kept per browser: to build on a mine from another device, use Export JSON and Import JSON.
 
-`src/js/editor/VrBuilder.js` holds all of it. During development, `/editor.html?vrpreview` exposes `window.vrBuilder`, which runs without a headset if given a stand-in session.
+`src/js/editor/VrBuilder.js` draws it; `src/js/editor/QuickBuild.js` decides what fits where, for the headset and the page's build bar alike. Building rooms and doors in VR (December 24) has been tried only with the stand-in headset below, **not yet in a real one**. During development, `/editor.html?vrpreview` exposes `window.vrBuilder`, which runs without a headset if given a stand-in session.
 
 ## Testing without a headset
 

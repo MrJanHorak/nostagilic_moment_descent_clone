@@ -27,7 +27,7 @@ async function chooseRoom(page, id) {
 }
 
 test('designer validation: an issue selects the affected item or room despite an unrelated content selection', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Attach room', exact: true }).click();
   await page.getByRole('combobox', { name: 'Content kind', exact: true }).selectOption('health');
   await page.getByRole('button', { name: 'Add content', exact: true }).click();
@@ -59,7 +59,7 @@ test('designer validation: an issue selects the affected item or room despite an
 });
 
 test('designer validation: spawn and misaligned passage errors open the precise properties and can be repaired', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Attach room', exact: true }).click();
   const before = await exportDocument(page, testInfo, 'before-spawn-and-passage.json');
   const spawnX = JSON.parse(before).playerSpawn.position[0];

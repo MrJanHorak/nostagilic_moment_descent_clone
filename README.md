@@ -61,7 +61,7 @@ Mission medals consider time, rescues and logs. Single-player completions award 
 
 ## Level designer
 
-Choose **Level Designer** from the menu or open `/editor.html` when running the development server. Create connected rooms, place mission content, validate, and playtest in the game runtime. Drafts and the My Levels library are stored in the browser; export JSON for a portable backup. The editor supports linked team relays, choice relays and robot generators; generator locations are managed through the list rather than drawn as markers.
+Choose **Level Designer** from the menu or open `/editor.html` when running the development server. Pick a starter world or an empty room, click a wall to add hallways and rooms, click the floor to place robots and items, and playtest in the game runtime. In a headset, build the same way with the trigger. Drafts and the My Levels library are stored in the browser; export JSON for a portable backup. The editor supports linked team relays, choice relays and robot generators; generator locations are managed through the list rather than drawn as markers.
 
 Start with the [editor tutorial](docs/LEVEL_EDITOR_TUTORIAL.md), [My Levels guide](docs/USER_LEVELS.md), and [level document format](docs/LEVEL_DOCUMENT_FORMAT.md).
 

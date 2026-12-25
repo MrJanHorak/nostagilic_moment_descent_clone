@@ -268,15 +268,15 @@ export default class EditorDocument {
     });
     return id;
   }
-  /** @param {string} roomId @param {Face} face @param {number[]} point @param {Room['prefab']} prefab @param {number[]} [endOffset] */
-  attachAt(roomId, face, point, prefab, endOffset) {
+  /** @param {string} roomId @param {Face} face @param {number[]} point @param {Room['prefab']} prefab @param {number[]} [endOffset] @param {readonly number[]} [size] */
+  attachAt(roomId, face, point, prefab, endOffset, size) {
     let id = '';
     if (occupied(this.document, roomId, face)) {
-      this.checked(candidate => { id = candidate.attachRoom(roomId, face, prefab, endOffset, point); });
+      this.checked(candidate => { id = candidate.attachRoom(roomId, face, prefab, endOffset, point, size); });
       return id;
     }
     this.checked(candidate => {
-      id = candidate.attachRoom(roomId, face, prefab, endOffset);
+      id = candidate.attachRoom(roomId, face, prefab, endOffset, undefined, size);
       const connection = candidate.document.connections[candidate.document.connections.length - 1];
       const source = portFrame(candidate.room(roomId), face), world = toWorld(candidate.room(roomId), /** @type {[number, number, number]} */ (point));
       const offsets = [source.u, source.v].map((axis, index) => {
@@ -436,24 +436,24 @@ export default class EditorDocument {
     });
   }
   /** Attach creates room + connection atomically, including vertical hatches.
-   * @param {string} roomId @param {Face} face @param {Room['prefab']} prefab @param {number[]} [endOffset] @param {number[]} [point] @returns {string} */
-  attachRoom(roomId, face, prefab, endOffset = [0, 8], point) {
+   * @param {string} roomId @param {Face} face @param {Room['prefab']} prefab @param {number[]} [endOffset] @param {number[]} [point] @param {readonly number[]} [size] local width, height, length @returns {string} */
+  attachRoom(roomId, face, prefab, endOffset = [0, 8], point, size = prefab === 'box-room' ? [16, 12, 16] : [8, 8, 16]) {
     if (this.document.rooms.length >= EXPANDED_LIMITS.rooms) throw new Error('Room limit reached (256).');
     const source = this.room(roomId);
     if (!connectableFace(source, face)) throw new Error('Sloped side faces stay solid. Continue from a corridor end face.');
     if (!FACES.includes(face)) throw new Error('Choose a wall.');
     if (occupied(this.document, roomId, face) && !point) {
-      const frame = portFrame(source, face), span = prefab === 'box-room' ? 16 : 8;
+      const frame = portFrame(source, face), span = Math.max(size[0], prefab === 'box-room' ? size[2] : 0);
       const offsets = [0, ...Array.from({ length: 16 }, (_, i) => (i % 2 ? -1 : 1) * Math.ceil((i + 1) / 2) * span)];
       for (const u of offsets) for (const v of offsets) {
-        if (Math.abs(u) + span / 2 > frame.width / 2 || Math.abs(v) + (prefab === 'box-room' ? 6 : 4) > frame.height / 2) continue;
+        if (Math.abs(u) + span / 2 > frame.width / 2 || Math.abs(v) + size[1] / 2 > frame.height / 2) continue;
         const world = [...frame.center]; world[frame.u] += u; world[frame.v] += v;
-        try { return this.attachRoom(roomId, face, prefab, endOffset, toLocal(source, world)); } catch { /* Try the next clear rectangle without changing history. */ }
+        try { return this.attachRoom(roomId, face, prefab, endOffset, toLocal(source, world), size); } catch { /* Try the next clear rectangle without changing history. */ }
       }
       throw new Error('No clear space for another attachment on this wall. Enlarge it, or right-click a free area to place precisely.');
     }
     const frame = portFrame(source, face), id = nextId(this.document, 'room');
-    /** @type {Room} */ const room = { id, prefab, position: [0, 0, 0], size: prefab === 'box-room' ? [16, 12, 16] : [8, 8, 16], yaw: 0, materialPreset: source.materialPreset };
+    /** @type {Room} */ const room = { id, prefab, position: [0, 0, 0], size: /** @type {[number, number, number]} */ ([...size]), yaw: 0, materialPreset: source.materialPreset };
     // Corridors run along the selected world axis, including vertical shafts.
     if (prefab === 'straight-corridor' && frame.axis === 0) room.yaw = 90;
     if (prefab === 'straight-corridor' && frame.axis === 1) room.pitch = 90;
@@ -481,6 +481,27 @@ export default class EditorDocument {
       draft.connections.push(point ? { id: nextId(draft, 'connection'), ...sharedOpening(source, face, room, opposite, false, toWorld(source, /** @type {[number, number, number]} */ (point))) } : connectionFor(draft, source, face, room, opposite));
       const result = validateLevelDocument(draft);
       if (!result.valid) throw new Error(result.errors.map(error => `${error.path}: ${error.message}`).join('\n'));
+    });
+    return id;
+  }
+  /** Dig a straight tunnel across the gap to a wall that faces this one, with a doorway at each end.
+   * @param {string} roomId @param {Face} face @param {string} targetId @param {Face} targetFace @returns {string} the tunnel */
+  tunnelTo(roomId, face, targetId, targetFace) {
+    let id = '';
+    this.checked(candidate => {
+      modernize(candidate.document); const draft = candidate.document;
+      Object.assign(draft, { formatVersion: Math.max(7, draft.formatVersion) });
+      if (draft.rooms.length >= EXPANDED_LIMITS.rooms) throw new Error('Room limit reached (256).');
+      const source = candidate.room(roomId), target = candidate.room(targetId), area = faceOverlap(source, face, target, targetFace), { axis, u, v, center, direction } = area.source;
+      if (area.gap < 4) throw new Error('There is no gap to dig through here.');
+      id = nextId(draft, 'room');
+      /** @type {[number, number, number]} */ const position = [...center];
+      position[axis] += direction * area.gap / 2;
+      for (const [index, across] of [u, v].entries()) position[across] = Math.round((area.ranges[index].min + area.ranges[index].max) / 2 / GRID) * GRID;
+      draft.rooms.push({ id, prefab: 'straight-corridor', position, size: [8, 8, area.gap], yaw: axis === 0 ? 90 : 0, ...(axis === 1 ? { pitch: 90 } : {}), materialPreset: source.materialPreset });
+      const tunnel = candidate.room(id), facing = (/** @type {number} */ sign) => /** @type {Face} */ (FACES.find(port => { const frame = portFrame(tunnel, port); return frame.axis === axis && frame.direction === sign; }));
+      draft.connections.push({ id: nextId(draft, 'connection'), ...sharedOpening(source, face, tunnel, facing(-direction), false, position) });
+      draft.connections.push({ id: nextId(draft, 'connection'), ...sharedOpening(tunnel, facing(direction), target, targetFace, false, position) });
     });
     return id;
   }

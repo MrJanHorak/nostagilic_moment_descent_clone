@@ -102,11 +102,11 @@ test.describe('VR session on a standalone headset', () => {
       Object.defineProperty(this, 'levelManager', { value, writable: true, configurable: true, enumerable: true });
       (window.owners ??= []).push(this);
     } }));
-    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html');
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
     await page.getByRole('button', { name: 'Build in VR', exact: true }).click();
     await page.waitForFunction(() => window.headset.session?.frames > 5);
     await page.evaluate(index => window.headset.tap('left', index), UPPER);
-    for (let step = 0; step < 4; step++) { // Down to "Save and fly it".
+    for (let step = 0; step < 5; step++) { // Down to "Save and fly it".
       await page.evaluate(() => { window.headset.hand('left').axes[3] = 1; }); await frames(page);
       await page.evaluate(() => { window.headset.hand('left').axes[3] = 0; }); await frames(page);
     }
@@ -124,9 +124,25 @@ test.describe('VR session on a standalone headset', () => {
     expect(errors).toEqual([]);
   });
 
-  test('designer: build in VR, add an item, undo, and leave with the page intact', async ({ page }, info) => {
+  test('designer: in VR, a trigger on a wall adds a hallway, and undo takes it back', async ({ page }) => {
     const errors = watch(page);
     await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html');
+    await page.getByRole('dialog', { name: 'Build a mine' }).getByRole('button', { name: 'Empty room', exact: true }).click();
+    await page.getByRole('button', { name: 'Build in VR', exact: true }).click();
+    await page.waitForFunction(() => window.headset.session?.frames > 5);
+    // The start faces the forward wall: the trigger opens its menu, and again builds the first choice.
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page);
+    await expect(page.locator('#rooms button')).toHaveCount(1);
+    await page.evaluate(index => window.headset.tap('right', index), TRIGGER); await frames(page);
+    await expect(page.locator('#rooms button')).toHaveCount(2); await expect(page.locator('#validation-title')).toContainText('Valid level');
+    expect(await lit(page), 'still drawn').toBeGreaterThan(0.5);
+    await page.evaluate(index => window.headset.tap('right', index), UPPER); await expect(page.locator('#rooms button')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('designer: build in VR, add an item, undo, and leave with the page intact', async ({ page }, info) => {
+    const errors = watch(page);
+    await page.addInitScript(fakeHeadset); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
     await page.getByRole('button', { name: 'Build in VR', exact: true }).click();
     await page.waitForFunction(() => window.headset.session?.frames > 5);
     expect(await lit(page), 'the mine is drawn').toBeGreaterThan(0.5);

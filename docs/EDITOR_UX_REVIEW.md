@@ -31,3 +31,22 @@ Covered by `tests/editor-polish.test.mjs` (6 unit tests) and the second test in 
 
 - Group moves preview only the primary room while dragging; the other rooms jump into place on release. Items in a group do follow during the drag.
 - Validation messages from the core validator still name rooms by ID, not by label.
+
+## Third pass, December 24: easier to start, easier to build
+
+A fresh look with one question: can someone who has never seen the editor add a hallway without help? Not easily. Clicking a wall showed its colour and pattern; building was only in a right-click menu of about 25 items, or behind **Build tools**. In VR, rooms and doors could not be built at all.
+
+| Problem | Change |
+| --- | --- |
+| The only beginning was one empty box | A start screen with five starter worlds, an empty room, **Continue**, My Levels, two missions to study and Import JSON (`StartScreen.js`, `StarterWorlds.js`) |
+| Building was hidden behind right-click | A build bar under the view offers the next step for whatever is picked, with an outline before you press (`BuildBar.js`). The right-click menu is unchanged, as **All tools…** |
+| Off-centre clicks gave crooked doorways | Quick builds centre the doorway, except on walls 24 units or wider |
+| Closing a loop took a dialog about alignment and gaps | **Hallway to …** digs across to the wall this one faces |
+| Solid cutaway always hid the same three sides, so right, rear and ceiling walls could not be clicked | It hides whichever walls are between you and the room |
+| A new piece could land outside the view | The camera steps back when it does, and framing fills the view |
+| **Export JSON** was the bright button | **Playtest level** is |
+| Picking another mine over an unfinished one blocked autosave until the banner was answered | The unfinished one moves to My Levels |
+
+`QuickBuild.js` holds what can be built where, shared with VR. The starters come from `scripts/build-starter-worlds.mjs`; `tests/starter-worlds.test.mjs` proves each can be finished as it is. Browser tests open `/editor.html?start=blank` to skip the start screen.
+
+**Still open:** the panel on the right leads with exact numbers and is a lot for a newcomer; it could fold away until asked for. Watch the *for creators* step of the [playtest kit](PLAYTEST_KIT.md) before deciding.

@@ -1,0 +1,520 @@
+{
+ "id": "custom-mine",
+ "name": "The Shaft",
+ "rooms": [
+  {
+   "id": "top-landing",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22,
+    12,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 10451766,
+     "pattern": "hazard"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Top landing",
+   "angledAlong": "z"
+  },
+  {
+   "id": "middle-gallery",
+   "prefab": "box-room",
+   "position": [
+    0,
+    -40,
+    0
+   ],
+   "size": [
+    30,
+    14,
+    30
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Middle gallery",
+   "angledAlong": "z"
+  },
+  {
+   "id": "pump-room",
+   "prefab": "box-room",
+   "position": [
+    44,
+    -40,
+    0
+   ],
+   "size": [
+    18,
+    12,
+    18
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Pump room"
+  },
+  {
+   "id": "underground-lake",
+   "prefab": "box-room",
+   "position": [
+    0,
+    -84,
+    0
+   ],
+   "size": [
+    32,
+    18,
+    32
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 2194618,
+     "pattern": "water"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Underground lake",
+   "angledAlong": "z"
+  },
+  {
+   "id": "lift-bay",
+   "prefab": "box-room",
+   "position": [
+    0,
+    -84,
+    -46
+   ],
+   "size": [
+    18,
+    12,
+    18
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 10451766,
+     "pattern": "hazard"
+    }
+   },
+   "label": "Lift bay"
+  },
+  {
+   "id": "upper-shaft",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    -19.5,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    27
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "pitch": 90,
+   "label": "Upper shaft",
+   "angledAlong": "z"
+  },
+  {
+   "id": "pump-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    25,
+    -40,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    20
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-green",
+   "label": "Pump tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "lower-shaft",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    -61,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "pitch": 90,
+   "label": "Lower shaft",
+   "angledAlong": "z"
+  },
+  {
+   "id": "lift-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    -84,
+    -26.5
+   ],
+   "size": [
+    9.5,
+    9.5,
+    21
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "label": "Lift tunnel",
+   "angledAlong": "z"
+  }
+ ],
+ "connections": [
+  {
+   "id": "upper-shaft-in",
+   "a": {
+    "roomId": "top-landing",
+    "port": "negativeY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "upper-shaft",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "upper-shaft-out",
+   "a": {
+    "roomId": "upper-shaft",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "middle-gallery",
+    "port": "positiveY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "pump-tunnel-in",
+   "a": {
+    "roomId": "middle-gallery",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "pump-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "pump-tunnel-out",
+   "a": {
+    "roomId": "pump-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "pump-room",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "lower-shaft-in",
+   "a": {
+    "roomId": "middle-gallery",
+    "port": "negativeY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "lower-shaft",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "lower-shaft-out",
+   "a": {
+    "roomId": "lower-shaft",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "underground-lake",
+    "port": "positiveY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "lift-tunnel-in",
+   "a": {
+    "roomId": "underground-lake",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "lift-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "lift-tunnel-out",
+   "a": {
+    "roomId": "lift-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "lift-bay",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  }
+ ],
+ "playerSpawn": {
+  "roomId": "top-landing",
+  "position": [
+   0,
+   0,
+   7
+  ],
+  "rotation": [
+   0,
+   0,
+   0,
+   1
+  ]
+ },
+ "entities": [
+  {
+   "id": "gallery-scout",
+   "roomId": "middle-gallery",
+   "position": [
+    -9,
+    1,
+    -9
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "pump-scout",
+   "roomId": "pump-room",
+   "position": [
+    -3,
+    1,
+    -5
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "lake-bomber",
+   "roomId": "underground-lake",
+   "position": [
+    9,
+    2,
+    -9
+   ],
+   "kind": "enemy",
+   "type": "bomber"
+  },
+  {
+   "id": "gallery-ammo",
+   "roomId": "middle-gallery",
+   "position": [
+    -9,
+    -3,
+    9
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "lake-health",
+   "roomId": "underground-lake",
+   "position": [
+    -10,
+    -2,
+    8
+   ],
+   "kind": "pickup",
+   "type": "health"
+  },
+  {
+   "id": "exit",
+   "roomId": "lift-bay",
+   "position": [
+    0,
+    0,
+    -4
+   ],
+   "kind": "exit",
+   "radius": 1.5
+  }
+ ],
+ "combat": {
+  "pulseDamage": 10,
+  "initialPulseAmmo": 100,
+  "maxPulseAmmo": 250
+ },
+ "formatVersion": 18,
+ "devices": [
+  {
+   "id": "pump-relay",
+   "label": "Shaft field switch",
+   "roomId": "pump-room",
+   "position": [
+    4,
+    0,
+    0
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "shaft-field",
+   "connectionId": "lower-shaft-in",
+   "deviceId": "pump-relay",
+   "kind": "force-field"
+  }
+ ],
+ "mission": {
+  "type": "relay-clear-and-exit",
+  "requiredEnemyIds": [],
+  "requiredDeviceIds": [
+   "pump-relay"
+  ],
+  "exitId": "exit"
+ }
+}

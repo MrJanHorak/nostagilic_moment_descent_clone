@@ -1,0 +1,659 @@
+{
+ "id": "custom-mine",
+ "name": "Crossroads",
+ "rooms": [
+  {
+   "id": "great-hall",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    40,
+    22,
+    40
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Great hall",
+   "angledAlong": "z"
+  },
+  {
+   "id": "gate",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    46
+   ],
+   "size": [
+    18,
+    12,
+    18
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    },
+    "positiveZ": {
+     "color": 10451766,
+     "pattern": "hazard"
+    }
+   },
+   "label": "Gate"
+  },
+  {
+   "id": "west-wing",
+   "prefab": "box-room",
+   "position": [
+    -52,
+    0,
+    0
+   ],
+   "size": [
+    22,
+    14,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "West wing",
+   "angledAlong": "z"
+  },
+  {
+   "id": "east-wing",
+   "prefab": "box-room",
+   "position": [
+    52,
+    0,
+    0
+   ],
+   "size": [
+    22,
+    14,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "East wing",
+   "angledAlong": "z"
+  },
+  {
+   "id": "north-wing",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -52
+   ],
+   "size": [
+    22,
+    14,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "North wing",
+   "angledAlong": "z"
+  },
+  {
+   "id": "loft",
+   "prefab": "box-room",
+   "position": [
+    0,
+    34,
+    0
+   ],
+   "size": [
+    18,
+    12,
+    18
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Loft",
+   "angledAlong": "z"
+  },
+  {
+   "id": "gate-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    28.5
+   ],
+   "size": [
+    9.5,
+    9.5,
+    17
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "Gate tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "west-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    -30.5,
+    0,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    21
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "West tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "east-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    30.5,
+    0,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    21
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "East tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "north-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    -30.5
+   ],
+   "size": [
+    9.5,
+    9.5,
+    21
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "North tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "loft-shaft",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    19.5,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    17
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "pitch": 90,
+   "label": "Loft shaft",
+   "angledAlong": "z"
+  }
+ ],
+ "connections": [
+  {
+   "id": "gate-tunnel-in",
+   "a": {
+    "roomId": "gate",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "gate-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "gate-tunnel-out",
+   "a": {
+    "roomId": "gate-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "great-hall",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "west-tunnel-in",
+   "a": {
+    "roomId": "great-hall",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "west-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "west-tunnel-out",
+   "a": {
+    "roomId": "west-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "west-wing",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "east-tunnel-in",
+   "a": {
+    "roomId": "great-hall",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "east-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "east-tunnel-out",
+   "a": {
+    "roomId": "east-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "east-wing",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "north-tunnel-in",
+   "a": {
+    "roomId": "great-hall",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "north-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "north-tunnel-out",
+   "a": {
+    "roomId": "north-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "north-wing",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "loft-shaft-in",
+   "a": {
+    "roomId": "great-hall",
+    "port": "positiveY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "loft-shaft",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "loft-shaft-out",
+   "a": {
+    "roomId": "loft-shaft",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "loft",
+    "port": "negativeY",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  }
+ ],
+ "playerSpawn": {
+  "roomId": "gate",
+  "position": [
+   0,
+   0,
+   5
+  ],
+  "rotation": [
+   0,
+   0,
+   0,
+   1
+  ]
+ },
+ "entities": [
+  {
+   "id": "west-scout",
+   "roomId": "west-wing",
+   "position": [
+    0,
+    2,
+    -6
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "east-fighter",
+   "roomId": "east-wing",
+   "position": [
+    0,
+    1,
+    6
+   ],
+   "kind": "enemy",
+   "type": "fighter"
+  },
+  {
+   "id": "north-bomber",
+   "roomId": "north-wing",
+   "position": [
+    -6,
+    1,
+    5
+   ],
+   "kind": "enemy",
+   "type": "bomber"
+  },
+  {
+   "id": "hall-scout",
+   "roomId": "great-hall",
+   "position": [
+    -12,
+    4,
+    -12
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "hall-ammo",
+   "roomId": "great-hall",
+   "position": [
+    12,
+    -6,
+    12
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "loft-health",
+   "roomId": "loft",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "kind": "pickup",
+   "type": "health"
+  },
+  {
+   "id": "north-ammo",
+   "roomId": "north-wing",
+   "position": [
+    6,
+    -3,
+    6
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "exit",
+   "roomId": "gate",
+   "position": [
+    0,
+    0,
+    -4
+   ],
+   "kind": "exit",
+   "radius": 1.5
+  }
+ ],
+ "combat": {
+  "pulseDamage": 10,
+  "initialPulseAmmo": 100,
+  "maxPulseAmmo": 250
+ },
+ "formatVersion": 18,
+ "devices": [
+  {
+   "id": "west-relay",
+   "label": "West wing power",
+   "roomId": "west-wing",
+   "position": [
+    -5,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "east-relay",
+   "label": "East wing power",
+   "roomId": "east-wing",
+   "position": [
+    5,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "north-relay",
+   "label": "North wing power",
+   "roomId": "north-wing",
+   "position": [
+    0,
+    0,
+    -5
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "north-door",
+   "connectionId": "north-tunnel-in",
+   "activation": "shot"
+  }
+ ],
+ "mission": {
+  "type": "relay-clear-and-exit",
+  "requiredEnemyIds": [],
+  "requiredDeviceIds": [
+   "west-relay",
+   "east-relay",
+   "north-relay"
+  ],
+  "exitId": "exit"
+ }
+}

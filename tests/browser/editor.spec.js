@@ -1,11 +1,11 @@
-import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
+import { openAuthoringPanels, openFromStart } from '../helpers/editor-layout.mjs';
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
 
 test('designer: lava and water face styles export as v9 with undo and import support', async ({ page }, testInfo) => {
-  await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'All properties', exact: true }).click();
   await page.locator('#surface-face').selectOption('negativeY'); await page.locator('#surface-pattern').selectOption('lava');
   await page.locator('#apply-surface').click(); await expect(page.locator('#format-version')).toContainText('Format 9');
@@ -24,7 +24,7 @@ test('designer: assemble three spaces, undo invalid edit, export and reload prod
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'All properties', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Level designer', exact: true })).toBeVisible();
   await expect(page.locator('#viewport canvas')).toBeVisible();
@@ -53,7 +53,7 @@ test('designer: assemble three spaces, undo invalid edit, export and reload prod
   const compiled = compileLevelDocument(exported);
   expect(compiled.sourceDocument.rooms).toHaveLength(3);
   expect(compiled.sourceDocument.connections).toHaveLength(2);
-  await page.getByRole('button', { name: 'New mine', exact: true }).click();
+  await openFromStart(page, 'Empty room');
   await expect(page.locator('#room-count')).toHaveText('1 / 256');
   await page.locator('#file').setInputFiles(path);
   await expect(page.locator('#room-count')).toHaveText('3 / 256');
@@ -82,7 +82,7 @@ test('designer: game menu links to a separate editor entry', async ({ page }) =>
 
 test('designer: native gizmo drag snaps a room and is one undo command', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Move', exact: true }).click();
   const canvas = await page.locator('#viewport canvas').boundingBox();
   expect(canvas).not.toBeNull();

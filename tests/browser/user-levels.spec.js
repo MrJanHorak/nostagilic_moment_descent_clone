@@ -54,7 +54,7 @@ test('production: My Levels imports, persists, plays to completion, replays, ren
 });
 
 test('production: designer saves and opens library levels, protects another tab and saves an independent copy', async ({ page }, info) => {
-  await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   await page.locator('#name').fill('Designer Saved'); await page.locator('#name').press('Tab');
   await button(page, 'Save to My Levels').click(); await expect(page.locator('#notice')).toContainText('Saved to My Levels');
   const key = new URL(page.url()).searchParams.get('level'); expect(key).toBeTruthy();
@@ -101,7 +101,7 @@ test('production: blocked saving leaves custom levels playable and exportable wi
   await page.keyboard.press('Escape'); await button(page, 'RETURN TO BASE').press('Enter'); await button(page, 'MY LEVELS').click();
   await expect(card(page, 'Library Trial')).toBeVisible(); await expect(page.getByRole('status')).toContainText('Temporary library');
   await reloadGame(page); await button(page, 'MY LEVELS').click(); await expect(page.locator('#user-level-list')).toContainText('No saved levels yet');
-  await page.goto('http://127.0.0.1:5184/editor.html'); await page.locator('#name').fill('Temporary Editor'); await page.locator('#name').press('Tab');
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await page.locator('#name').fill('Temporary Editor'); await page.locator('#name').press('Tab');
   await button(page, 'Save to My Levels').click(); await expect(page.locator('#notice')).toContainText('Temporary library');
   // Nothing survives a reload, so the save line must not claim the work is kept.
   await expect(page.locator('#save-state')).toContainText('NOT SAVED');

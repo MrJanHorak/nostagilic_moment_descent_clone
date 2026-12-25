@@ -34,11 +34,12 @@ export default class EditorViewport {
     this.renderer.domElement.tabIndex = 0;
     host.append(this.renderer.domElement);
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x101923);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.4)); // A lit workshop, brighter than the mine in play.
     this.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 3000);
     this.camera.position.set(32, 28, 32);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.maxDistance = 1500; this.controls.minDistance = 3;
-    this.controls.addEventListener('change', () => { this.interaction.dismiss?.(); this.render(); });
+    this.controls.addEventListener('change', () => { this.interaction.dismiss?.(); this.cutAway(); this.render(); });
     this.transform = new TransformControls(this.camera, this.renderer.domElement);
     this.transform.setTranslationSnap(0.5); this.transform.setRotationSnap(Math.PI / 2);
     this.transform.showY = true;
@@ -69,6 +70,8 @@ export default class EditorViewport {
     this.group = new Set();
     this.selectionOverlay = new THREE.Group(); this.scene.add(this.selectionOverlay);
     this.placementOverlay = new THREE.Group(); this.scene.add(this.placementOverlay);
+    /** Rooms a build button would add. */ this.ghost = new THREE.Group(); this.scene.add(this.ghost);
+    /** The wall under the mouse. */ this.hover = new THREE.Group(); this.hoverKey = ''; this.scene.add(this.hover);
     this.selected = '';
     this.mode = 'select';
     /** @type {'xray' | 'cutaway' | 'solid'} */ this.view = 'xray';
@@ -80,6 +83,13 @@ export default class EditorViewport {
     let dragged = false;
     this.renderer.domElement.addEventListener('pointerdown', event => { this.interaction.dismiss?.(); down = { x: event.clientX, y: event.clientY }; dragged = false; }, { signal: this.events.signal });
     this.renderer.domElement.addEventListener('pointermove', event => { if (down && event.buttons && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 4) dragged = true; }, { signal: this.events.signal });
+    let hovering = 0;
+    this.renderer.domElement.addEventListener('pointermove', event => {
+      if (event.buttons || event.pointerType === 'touch' || hovering) return;
+      const { clientX, clientY } = event;
+      hovering = requestAnimationFrame(() => { hovering = 0; if (!this.presenting && !this.events.signal.aborted) this.hoverAt(clientX, clientY); });
+    }, { signal: this.events.signal });
+    this.renderer.domElement.addEventListener('pointerleave', () => this.showHover('', null), { signal: this.events.signal });
     this.renderer.domElement.addEventListener('pointerup', event => {
       if (event.button === 2) {
         if (!dragged) { const target = this.pick(event.clientX, event.clientY); if (target) this.interaction.context?.(target); }
@@ -191,14 +201,10 @@ export default class EditorViewport {
             if (material instanceof THREE.ShaderMaterial) continue;
             material.transparent = this.view === 'xray'; material.opacity = this.view === 'xray' ? 0.22 : 1; material.depthWrite = this.view !== 'xray';
           }
-          if (this.view === 'cutaway' && object.name.startsWith('@solid/')) {
-            const [, roomId, face] = object.name.split('/'), room = document.rooms.find(room => room.id === roomId);
-            if (room && portFrame(room, /** @type {import('../levelDocument.js').Face} */ (face)).direction > 0) object.visible = false;
-          }
         }
       });
       this.world.add(arena.group);
-      this.arenaGroup = arena.group;
+      this.arenaGroup = arena.group; this.cutAway();
     } catch (error) {
       if (!(error instanceof Error) || error.name !== 'LevelDocumentError') throw error;
     }
@@ -244,7 +250,79 @@ export default class EditorViewport {
       ring.name = `generator:${generator.id}`;
       this.world.add(ring);
     }
-    this.setSelection(this.selected); this.render();
+    this.showHover('', null); this.setSelection(this.selected); this.render();
+  }
+  /** Solid cutaway: take away the walls between the camera and each room, whichever side you look from,
+   * so every wall can be reached by turning the view. */
+  cutAway() {
+    if (this.view !== 'cutaway' || this.presenting || !this.document) return;
+    const rooms = new Map(this.document.rooms.map(room => [room.id, room])), eye = this.camera.position.toArray();
+    /** @type {Map<string, boolean>} */ const hidden = new Map();
+    for (const wall of this.walls) if (wall.name.startsWith('@solid/')) {
+      const { roomId, face } = wall.userData, key = `${roomId}/${face}`, room = rooms.get(roomId); if (!room) continue;
+      let cut = hidden.get(key);
+      if (cut === undefined) { const { center, normal } = portFrame(room, face); cut = normal.reduce((sum, value, axis) => sum + value * (eye[axis] - center[axis]), 0) > 0; hidden.set(key, cut); }
+      wall.visible = !cut;
+    }
+  }
+  /** Outline rooms that a build button would add. @param {readonly import('../levelDocument.js').RoomDocument[]} rooms */
+  showGhost(rooms) {
+    if (!rooms.length && !this.ghost.children.length) return;
+    disposeObject(this.ghost); this.ghost = new THREE.Group(); this.scene.add(this.ghost);
+    for (const room of rooms) {
+      const geometry = roomGeometry(room), body = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x7dffb0, transparent: true, opacity: 0.14, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      body.position.fromArray(room.position); body.rotation.set((room.pitch ?? 0) * Math.PI / 180, room.yaw * Math.PI / 180, (room.roll ?? 0) * Math.PI / 180, 'YXZ'); body.renderOrder = 15;
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0x7dffb0, transparent: true, depthTest: false })); edges.renderOrder = 16;
+      body.add(edges); this.ghost.add(body);
+    }
+    this.render();
+  }
+  /** @param {number} clientX @param {number} clientY */
+  hoverAt(clientX, clientY) {
+    if (this.transform.dragging) return;
+    const target = this.pick(clientX, clientY), wall = target?.face && !target.contentId;
+    this.renderer.domElement.style.cursor = target ? 'pointer' : '';
+    this.showHover(wall ? `${target.roomId}/${target.face}` : '', wall ? target : null);
+  }
+  /** Outline a wall. @param {string} key @param {{ roomId: string, face?: import('../levelDocument.js').Face } | null} target */
+  showHover(key, target) {
+    if (key === this.hoverKey) return;
+    this.hoverKey = key; disposeObject(this.hover); this.hover = new THREE.Group(); this.scene.add(this.hover);
+    const room = target && this.document?.rooms.find(room => room.id === target.roomId);
+    if (room && target?.face) {
+      const inward = new THREE.Vector3(...portFrame(room, target.face).normal).multiplyScalar(-0.55), corners = boxCorners([0, 0, 0], room.size);
+      const points = BOX_FACES[target.face].map(index => new THREE.Vector3(...toWorld(room, corners[index])).add(inward));
+      const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthTest: false }));
+      outline.renderOrder = 14; this.hover.add(outline);
+    }
+    this.render();
+  }
+  /** How far back the camera must stand to see every room, looking at `center` from `away`.
+   * @param {THREE.Vector3} center @param {THREE.Vector3} away */
+  fitDistance(center, away) {
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), away).normalize(), up = new THREE.Vector3().crossVectors(away, right);
+    const tall = Math.tan(this.camera.fov * Math.PI / 360) * 0.88, wide = tall * this.camera.aspect, point = new THREE.Vector3(); let far = 20;
+    for (const room of this.rooms) {
+      const { min, max } = new THREE.Box3().setFromObject(room);
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        point.set(x, y, z).sub(center);
+        far = Math.max(far, point.dot(away) + Math.max(Math.abs(point.dot(right)) / wide, Math.abs(point.dot(up)) / tall));
+      }
+    }
+    return far;
+  }
+  /** Bring a room into view if it is outside it. @param {string} id */
+  reveal(id) {
+    const proxy = this.rooms.find(room => room.userData.roomId === id); if (!proxy) return;
+    this.scene.updateMatrixWorld(true); this.camera.updateMatrixWorld();
+    const bounds = new THREE.Box3().setFromObject(proxy), { min, max } = bounds;
+    const seen = [min.x, max.x].every(x => [min.y, max.y].every(y => [min.z, max.z].every(z => { const point = new THREE.Vector3(x, y, z).project(this.camera); return Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && point.z < 1; })));
+    if (seen) return;
+    // Keep the angle; step back until the whole mine shows.
+    const all = new THREE.Box3(); for (const room of this.rooms) all.union(new THREE.Box3().setFromObject(room));
+    const center = all.getCenter(new THREE.Vector3()), size = all.getSize(new THREE.Vector3()).length(), away = this.camera.position.clone().sub(this.controls.target).normalize();
+    this.camera.far = Math.max(3000, size * 8); this.camera.updateProjectionMatrix(); this.controls.maxDistance = Math.max(1500, size * 4);
+    this.controls.target.copy(center); this.camera.position.copy(center).addScaledVector(away, this.fitDistance(center, away)); this.controls.update(); this.cutAway(); this.render();
   }
   /** @param {string} id */
   setSelection(id) {
@@ -374,7 +452,7 @@ export default class EditorViewport {
     // A tiny offset keeps orbit controls stable when looking straight down.
     const direction = { iso: new THREE.Vector3(1, 0.85, 1), top: new THREE.Vector3(0, 1, 0.001), front: new THREE.Vector3(0, 0, 1), side: new THREE.Vector3(1, 0, 0) }[preset].normalize();
     this.camera.far = Math.max(3000, size * 8); this.camera.updateProjectionMatrix(); this.controls.maxDistance = Math.max(1500, size * 4);
-    this.controls.target.copy(center); this.camera.position.copy(center).add(direction.multiplyScalar(Math.max(20, size * 1.1)));
+    this.controls.target.copy(center); this.camera.position.copy(center).addScaledVector(direction, this.rooms.length > 1 ? this.fitDistance(center, direction) : Math.max(20, size * 1.1));
     this.controls.update(); this.render();
   }
   frame(selectedOnly = false) {
@@ -384,11 +462,12 @@ export default class EditorViewport {
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new THREE.Vector3()), size = bounds.getSize(new THREE.Vector3()).length();
     this.camera.far = Math.max(3000, size * 8); this.camera.updateProjectionMatrix(); this.controls.maxDistance = Math.max(1500, size * 4);
-    this.controls.target.copy(center); this.camera.position.copy(center).add(new THREE.Vector3(1, 0.85, 1).normalize().multiplyScalar(Math.max(20, size * 1.25)));
+    const away = new THREE.Vector3(1, 0.85, 1).normalize();
+    this.controls.target.copy(center); this.camera.position.copy(center).addScaledVector(away, targets.length > 1 ? this.fitDistance(center, away) : Math.max(20, size * 1.25));
     this.controls.update(); this.render();
   }
   dispose() {
     this.events.abort(); this.observer.disconnect(); this.transform.dispose(); this.controls.dispose();
-    disposeObject(this.world); disposeObject(this.grid); disposeObject(this.selectionOverlay); disposeObject(this.placementOverlay); this.renderer.dispose(); this.renderer.domElement.remove();
+    disposeObject(this.world); disposeObject(this.grid); disposeObject(this.selectionOverlay); disposeObject(this.placementOverlay); disposeObject(this.ghost); disposeObject(this.hover); this.renderer.dispose(); this.renderer.domElement.remove();
   }
 }

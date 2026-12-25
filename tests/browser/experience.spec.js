@@ -15,7 +15,7 @@ const test = base.extend({
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 test('workbench: canvas-first layout, optional searchable scene and contextual keyboard actions', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   await expect(page.locator('#library-panel')).toBeHidden();
   const wide = await page.locator('#viewport canvas').boundingBox();
   await page.screenshot({ path: testInfo.outputPath('canvas-first-editor.png'), fullPage: true });

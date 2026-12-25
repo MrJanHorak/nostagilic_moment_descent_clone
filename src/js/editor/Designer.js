@@ -9,7 +9,7 @@ import { storyPlacements } from './StoryContent.js';
 import EditorDocument, { createDocument } from './EditorDocument.js';
 import EditorViewport from './EditorViewport.js';
 import { FACES, LIMITS, EXPANDED_LIMITS, MATERIALS, STORY_LIMITS, SURFACE_PATTERNS, openingRules } from '../core/levels/document/LevelContent.js';
-import { connectableFace, portFrame, toWorld } from '../core/levels/document/RoomMath.js';
+import { connectableFace, portFrame, toLocal, toWorld } from '../core/levels/document/RoomMath.js';
 import { overlappingRoomIds } from '../core/levels/document/RoomOverlap.js';
 import openResizeDialog from './ResizeDialog.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
@@ -25,6 +25,11 @@ import { validationTarget } from './ValidationNavigation.js';
 import { playtestFromRoom } from './PlaytestStart.js';
 import TutorialPanel from './Tutorial.js';
 import VrBuilder from './VrBuilder.js';
+import BuildBar from './BuildBar.js';
+import { plainProblem } from './QuickBuild.js';
+import StartScreen from './StartScreen.js';
+import { untouchedStarter } from './StarterWorlds.js';
+import { ago } from './SaveState.js';
 
 const host = document.querySelector('#designer');
 if (!(host instanceof HTMLElement)) throw new Error('Designer host is missing.');
@@ -32,9 +37,9 @@ host.innerHTML = `
   <header>
     <div class="brand"><span>Kestrel Salvage</span><h1>Level designer</h1><a href="/" class="back-link">Back to game</a><button id="open-tutorial" class="link-button">Tutorial</button></div>
     <nav aria-label="Document controls">
-      <div class="nav-group" role="group" aria-label="Open"><button id="new">New mine</button><button id="sample">Open example</button><button id="deepworks">Open Deepworks</button><button id="import">Import JSON</button></div>
+      <div class="nav-group" role="group" aria-label="Open"><button id="new" title="Starter worlds, an empty room, your levels or a file">New or open…</button></div>
       <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings" aria-label="Story &amp; radio…" title="Story &amp; radio: messages, data logs and miners">Story…</button><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
-      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export" class="primary">Export JSON</button></div>
+      <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest" class="primary">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export">Export JSON</button></div>
     </nav>
     <input id="file" type="file" accept=".json,application/json" hidden />
   </header>
@@ -71,11 +76,12 @@ host.innerHTML = `
         <div class="camera-presets" role="group" aria-label="Camera"><button id="camera-iso" title="3D view (1)">3D</button><button id="camera-top" title="Top view (2)">Top</button><button id="camera-front" title="Front view (3)">Front</button><button id="camera-side" title="Side view (4)">Side</button></div>
         <label class="view-label">View<select id="view"><option value="xray">X-ray edit</option><option value="cutaway" selected>Solid cutaway</option><option value="solid">Solid exterior</option></select></label>
       </div>
-      <div id="first-run" hidden role="note"><span><strong>New mine.</strong> Right-click a wall to attach rooms and corridors · right-click a floor to place enemies, relays, logs and miners · press 1–4 for camera views · Playtest any time.</span><button id="start-tutorial" class="primary">Start the tutorial</button><button id="dismiss-first-run">Got it</button></div>
+      <div id="first-run" hidden role="note"><span id="first-run-text"></span><button id="start-tutorial" class="primary">Start the tutorial</button><button id="dismiss-first-run">Got it</button></div>
       <div class="status-strip"><p id="geometry-status" role="status"></p><p id="tool-status" role="status" aria-live="polite"></p></div>
       <div id="viewport"></div>
       <button id="build-vr" class="primary" hidden title="Put on a headset and move things around inside this mine at full size">Build in VR</button>
-      <div class="viewport-help">Right-click a wall, room or item for tools · Shift+F10: keyboard actions · Drag: orbit · Right-drag: pan · Scroll: zoom · F: focus · 1–4: 3D/top/front/side · Q/W/E/R: select/move/rotate/stretch · Del: delete</div>
+      <section id="build-bar" aria-label="Build here"></section>
+      <div class="viewport-help">Click: pick · Drag: turn the view · Scroll: zoom · Right-drag: slide · Right-click or Shift+F10: all tools · F: focus · 1–4: 3D/top/front/side · Q/W/E/R: select/move/rotate/stretch · Del: delete</div>
       <div class="validation"><h2 id="validation-title">Validation</h2><p id="validation-help" hidden>Choose an issue to focus its room, opening or item and open the relevant properties. Fix it here or Undo the edit.</p><p id="notice" role="status" aria-live="polite"></p><div id="issues"></div></div>
     </main>
     <aside class="right-panel">
@@ -198,6 +204,8 @@ function filterScene() {
 input('scene-search').oninput = filterScene;
 let selectedId = model.document.rooms[0].id;
 let selectedContentId = '@spawn';
+/** Where the picked wall was clicked, in its room's own coordinates. @type {readonly number[]} */ let pickedPoint = [0, 0, 0];
+/** What the author could try next in a starter world. */ let worldIdeas = '';
 /** @type {'room' | 'wall' | 'content'} */ let selectionKind = 'room';
 /** @type {import('../levelDocument.js').Face | null} */ let selectedFace = null;
 /** @type {'room' | 'wall' | 'content' | 'connections' | 'all'} */ let inspector = 'room';
@@ -273,13 +281,18 @@ function inSelection(target) {
 function selectTarget(target) {
   if (target.additive && (target.contentId || !target.face) && toggleGroup(target.contentId ?? target.roomId, target.contentId ? 'content' : 'room')) { refresh(false); return; }
   group.clear();
-  selectedId = target.roomId; selectedFace = target.face ?? null;
+  selectedId = target.roomId; selectedFace = target.face ?? null; pickedPoint = target.localPoint;
   if (target.connectionId) select('opening-connection').value = target.connectionId;
   if (target.contentId) { selectedContentId = target.contentId; selectionKind = 'content'; setInspector('content'); }
   else { selectionKind = target.face ? 'wall' : 'room'; if (target.face) select('surface-face').value = target.face; setInspector(selectionKind); }
   refresh(false);
 }
 /** @type {ViewportMenu | null} */ let menu = null;
+/** The full tool list for a target. @param {import('./EditorPicking.js').ViewportTarget} target */
+function openTools(target) {
+  if (!inSelection(target)) selectTarget(target);
+  if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection });
+}
 const viewport = new EditorViewport(element('viewport'), id => { group.clear(); selectedId = id; selectionKind = 'room'; selectedFace = null; refresh(false); }, (id, values) => perform(() => {
   const room = model.room(id), moved = values.position && values.position.some((value, axis) => value !== room.position[axis]);
   // A group drag moves every selected room by the primary room's offset.
@@ -287,7 +300,7 @@ const viewport = new EditorViewport(element('viewport'), id => { group.clear(); 
   else model.updateRoom(id, values);
 }), {
   selectTarget,
-  context: target => { if (!inSelection(target)) selectTarget(target); if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection }); },
+  context: openTools,
   dismiss: () => menu?.close(false),
   moveContent: (id, world) => perform(() => {
     if (!group.size) { model.moveContent(id, world); return; }
@@ -302,6 +315,14 @@ const viewport = new EditorViewport(element('viewport'), id => { group.clear(); 
 const tutorial = new TutorialPanel(/** @type {HTMLElement} */ (document.querySelector('main')));
 menu = new ViewportMenu(viewport.renderer.domElement, () => { viewport.controls.enabled = true; viewport.showPlacement(selectedId, null); });
 viewport.setView('cutaway');
+const buildBar = new BuildBar(element('build-bar'), {
+  model: () => model, viewport,
+  run: action => { try { commit(action); return true; } catch (error) { buildBar.say(plainProblem(error), true); return false; } },
+  pick: target => selectTarget({ localPoint: target.face ? toLocal(model.room(target.roomId), portFrame(model.room(target.roomId), target.face).center) : [0, 0, 0], clientX: 0, clientY: 0, ...target }),
+  move: () => setToolMode('translate'), details: () => setInspector('content'), remove: () => deleteSelection(),
+  resize: () => button('resize-room').click(), duplicate: () => button('duplicate-room').click(), playHere: () => button('playtest-here').click(),
+  more: () => { const target = viewport.keyboardTarget(); if (target) openTools({ ...target, localPoint: selectionKind === 'wall' ? [...pickedPoint] : target.localPoint }); },
+});
 
 /** @param {boolean} [rebuild] */
 function refresh(rebuild = true) {
@@ -383,7 +404,7 @@ function refresh(rebuild = true) {
   const overlappingIds = overlappingRoomIds(model.document.rooms), overlaps = model.document.rooms.filter(room => overlappingIds.has(room.id));
   element('geometry-status').textContent = overlaps.length ? `OVERLAP: ${overlaps.map(room => room.id).join(', ')}. Red rooms intersect; this does not create an opening. Preview and playtest are blocked until fixed.`
     : !result.valid ? 'Invalid draft: outlines only. Fix the listed issues before solid preview or playtest.'
-    : `${room.id}: ${model.document.connections.filter(connection => connection.a.roomId === room.id || connection.b.roomId === room.id).length} passage(s). Other wall areas stay solid. ${select('view').value === 'cutaway' ? 'Cutaway hides three outside faces for inspection.' : 'Cyan frames mark passages; amber doors are closed until unlocked.'}`;
+    : `${room.id}: ${model.document.connections.filter(connection => connection.a.roomId === room.id || connection.b.roomId === room.id).length} passage(s). Other wall areas stay solid. ${select('view').value === 'cutaway' ? 'Cutaway hides the walls between you and each room.' : 'Cyan frames mark passages; amber doors are closed until unlocked.'}`;
   element('geometry-status').classList.toggle('invalid', !result.valid);
   element('validation-help').hidden = result.valid;
   element('issues').replaceChildren(...(result.valid ? [] : result.errors.map(issue => {
@@ -403,14 +424,18 @@ function refresh(rebuild = true) {
     return node;
   })));
   refreshPanels();
-  // Only a brand-new, untouched single-room mine shows the getting-started hint.
-  element('first-run').hidden = hintDismissed() || model.document.rooms.length > 1 || model.past.length > 0 || model.document.entities.length > 1;
+  // A brand-new, untouched single-room mine shows the getting-started hint; a starter world shows ideas.
+  const blank = model.document.rooms.length === 1 && !model.past.length && model.document.entities.length === 1;
+  element('first-run').hidden = !worldIdeas && (hintDismissed() || !blank);
+  element('first-run-text').textContent = worldIdeas ? `Ready to fly as it is. Ideas: ${worldIdeas}.` : 'Click a wall to add a hallway or room · click the floor to place robots and items · Playtest any time.';
+  element('start-tutorial').hidden = !!worldIdeas;
   tutorial.update(model.document);
   if (rebuild) viewport.show(model.document);
   viewport.setSelection(selectedId);
   viewport.group = new Set(group);
   viewport.setDetailSelection(selectionKind === 'wall' ? selectedFace : null, selectionKind === 'content' ? selectedContentId : '', selectionKind === 'wall' ? select('opening-connection').value : '');
   refreshToolStatus();
+  buildBar.update({ kind: selectionKind, roomId: selectedId, face: selectedFace, point: pickedPoint, contentId: selectedContentId, connectionId: selectionKind === 'wall' ? select('opening-connection').value : '', count: group.size + 1 });
 }
 
 function refreshFaceLabels() {
@@ -454,7 +479,7 @@ function refreshPanels() {
   if (inspector !== 'all' && selectionKind === 'wall') select('opening-connection').value = wallConnection ? wallConnection.id : '';
   const openingSection = element('opening-connection').closest('section');
   if (openingSection) openingSection.hidden = inspector !== 'all' && selectionKind === 'wall' && !wallConnection;
-  element('wall-connection-help').textContent = selectionKind === 'wall' ? wallConnection ? `${wallConnections.length} passage(s) on this wall. Choose Connection below, or right-click a cyan frame to edit its door.` : selectedFace && !connectableFace(room, selectedFace) ? 'This sloped side stays solid. Continue from one of the corridor’s rectangular end faces.' : 'This wall is solid. Right-click it to attach a neighboring room or corridor and create a passage.' : '';
+  element('wall-connection-help').textContent = selectionKind === 'wall' ? wallConnection ? `${wallConnections.length} passage(s) on this wall. Choose Connection below, or pick its door in the bar under the view.` : selectedFace && !connectableFace(room, selectedFace) ? 'This sloped side stays solid. Continue from one of the corridor’s rectangular end faces.' : 'This wall is solid. Use the bar under the view to add a hallway or room behind it.' : '';
   const connection = model.document.connections.find(connection => connection.id === select('opening-connection').value);
   button('apply-opening').disabled = !connection; button('apply-door').disabled = !connection; button('door-dialog').disabled = !connection; button('fit-opening').disabled = !connection;
   const devices = model.document.formatVersion !== 1 ? model.document.devices : [];
@@ -479,6 +504,7 @@ function refreshToolStatus() {
   for (const id of ['rotate', 'resize']) button(id).disabled = content || grouped;
   for (const id of ['select', 'translate', 'rotate', 'resize']) element(id).setAttribute('aria-pressed', String(id === viewport.mode));
   element('tool-status').classList.remove('invalid');
+  element('tool-status').dataset.idle = String(viewport.mode === 'select');
   element('tool-status').textContent = grouped ? `${group.size + 1} ${content ? 'items' : 'rooms'} selected (Shift/Ctrl-click to add or remove) · Move drags them together · Del deletes them` : content ? `${selectedContentId === '@spawn' ? 'Player spawn' : selectedContentId} selected · Move edits this item in ${selectedId}. Select a room to rotate or stretch.` : `${selectedId} selected · Move, Rotate and Stretch edit this room. Esc cancels a drag.`;
 }
 /** @param {'select' | 'translate' | 'rotate' | 'resize'} mode */
@@ -490,7 +516,7 @@ element('snap-connections').onclick = () => perform(() => model.snapConnections(
 element('resize-room').onclick = () => { if (menu) { const bounds = element('viewport').getBoundingClientRect(); menu.x = bounds.left + bounds.width / 2; menu.y = bounds.top + 24; openResizeDialog(selectedId, model, viewport, menu, commit); } };
 element('frame').onclick = () => viewport.frame();
 for (const [id, preset] of /** @type {const} */ ([['camera-iso', 'iso'], ['camera-top', 'top'], ['camera-front', 'front'], ['camera-side', 'side']])) element(id).onclick = () => viewport.viewFrom(preset);
-element('actions').onclick = () => { const target = viewport.keyboardTarget(); if (target) { if (!inSelection(target)) selectTarget(target); if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection }); } };
+element('actions').onclick = () => { const target = viewport.keyboardTarget(); if (target) openTools(target); };
 element('duplicate-room').onclick = () => perform(() => {
   const face = FACES.find(face => connectableFace(model.room(selectedId), face) && !model.document.connections.some(connection => [connection.a, connection.b].some(end => end.roomId === selectedId && end.port === face)));
   if (!face) throw new Error('No unused face is available for a duplicate.');
@@ -578,13 +604,41 @@ input('name').onchange = () => perform(() => {
   model.change(draft => { draft.name = name; });
 });
 const mayReplace = () => !model.dirty || window.confirm('Discard the current unsaved changes? Export JSON first to keep a backup.');
-element('new').onclick = () => { if (mayReplace()) { perform(() => { model = new EditorDocument(createDocument()); linkLibrary(null); selectedId = model.document.rooms[0].id; }); viewport.frame(); } };
-element('deepworks').onclick = () => { if (mayReplace()) perform(() => { model.import(JSON.stringify(deepworks)); linkLibrary(null); selectedId = model.document.rooms[0].id; selectedContentId = '@spawn'; }); viewport.frame(); };
-element('sample').onclick = () => {
-  if (mayReplace()) perform(() => { model.import(JSON.stringify(sample)); linkLibrary(null); selectedId = model.document.rooms[0].id; });
-  viewport.frame();
-};
-element('import').onclick = () => input('file').click();
+/** Swap in another mine, with nothing selected in it but its first room.
+ * @param {unknown} source @param {string} [ideas] @param {boolean} [asked] the author already agreed to lose unsaved changes */
+function openWorld(source, ideas = '', asked = false) {
+  if (!asked && !mayReplace()) return false; // A headset cannot show the browser's own question; it asks in its menu.
+  const kept = keepUnfinished();
+  perform(() => {
+    model = new EditorDocument(/** @type {import('../levelDocument.js').LevelDocument} */ (source)); linkLibrary(null); worldIdeas = ideas;
+    selectedId = model.document.rooms[0].id; selectedContentId = '@spawn'; selectedFace = null; selectionKind = 'room'; group.clear(); setInspector('room');
+  });
+  if (kept) element('notice').textContent = kept;
+  viewport.frame(); return true;
+}
+/** Before a new mine replaces an unfinished one from an earlier visit, file that one in My Levels.
+ * If that fails, the banner that offers it stays, and it is never overwritten. */
+function keepUnfinished() {
+  const draft = drafts.pending?.document; if (!draft) return '';
+  const plain = draft.rooms.length === 1 && draft.entities.length === 1 && draft.name === createDocument().name;
+  try {
+    if (plain || untouchedStarter(draft) || userLevels.list().some(entry => serializeLevelDocument(entry.document) === serializeLevelDocument(draft))) { drafts.discard(); return ''; }
+    userLevels.save(serializeLevelDocument(draft));
+    if (!userLevels.persistent) return '';
+    drafts.discard(); return `Your unfinished “${draft.name}” is now in My Levels.`;
+  } catch { return ''; }
+}
+const startScreen = new StartScreen({
+  draft: () => drafts.pending ? { name: drafts.pending.document.name, detail: `Last changed ${ago(Date.now() - Date.parse(drafts.pending.savedAt))}`, document: drafts.pending.document } : null,
+  saved: () => { userLevels.sync(); return userLevels.list().map(entry => ({ key: entry.key, name: entry.document.name })); },
+  resume: () => button('restore-draft').click(),
+  starter: world => { openWorld(world.document, world.ideas); },
+  blank: () => { openWorld(createDocument()); },
+  example: key => { openWorld(key === 'sample' ? sample : deepworks); },
+  importFile: () => input('file').click(),
+  open: key => { location.assign(`/editor.html?level=${encodeURIComponent(key)}`); },
+});
+element('new').onclick = () => startScreen.show();
 input('file').onchange = async () => {
   const file = input('file').files?.[0]; if (!file) return;
   try {
@@ -592,7 +646,7 @@ input('file').onchange = async () => {
     const text = await file.text();
     // Validate before asking to discard anything; import itself is transactional.
     const candidate = new EditorDocument(); candidate.import(text);
-    if (mayReplace()) perform(() => { model = candidate; linkLibrary(null); selectedId = model.document.rooms[0].id; });
+    if (mayReplace()) { const kept = keepUnfinished(); perform(() => { model = candidate; linkLibrary(null); worldIdeas = ''; selectedId = model.document.rooms[0].id; }); if (kept) element('notice').textContent = kept; }
     viewport.frame();
   } catch (error) { report(error); }
   finally { input('file').value = ''; }
@@ -690,7 +744,7 @@ function startTutorial() {
 }
 element('start-tutorial').onclick = startTutorial;
 element('open-tutorial').onclick = () => { if (tutorial.open) tutorial.hide(); else if (tutorial.saved() > 0) tutorial.show(); else startTutorial(); };
-element('dismiss-first-run').onclick = () => { try { localStorage.setItem(FIRST_RUN_KEY, 'dismissed'); } catch { /* Session-only dismissal. */ } element('first-run').hidden = true; };
+element('dismiss-first-run').onclick = () => { if (worldIdeas) { worldIdeas = ''; refresh(false); return; } try { localStorage.setItem(FIRST_RUN_KEY, 'dismissed'); } catch { /* Session-only dismissal. */ } element('first-run').hidden = true; };
 /** Edits made in a headset are ordinary edits: same rules, undo steps and draft. */
 const vrBuilder = new VrBuilder(viewport, {
   model: () => model,
@@ -699,6 +753,7 @@ const vrBuilder = new VrBuilder(viewport, {
     catch (error) { report(error); viewport.show(model.document); return element('notice').textContent ?? ''; }
   },
   history: kind => { stepHistory(kind); return element('notice').textContent || `Nothing to ${kind}`; },
+  open: source => { openWorld(source, '', true); return ''; },
   save: () => { saveToLibrary(false); return element('notice').textContent ?? ''; },
   // A new page ends the VR session; there, Enter VR starts this mine.
   fly: () => {
@@ -716,3 +771,5 @@ if (import.meta.env?.DEV && new URLSearchParams(location.search).has('vrpreview'
 setInspector('room'); refreshDraftStatus(); refresh(); viewport.frame();
 element('save-library-copy').hidden = !libraryKey;
 if (libraryNotice) element('notice').textContent = libraryNotice;
+// A plain visit starts with a choice; a saved level or `?start=blank` goes straight in.
+if (!libraryKey && !libraryNotice && !new URLSearchParams(location.search).has('start')) startScreen.show();

@@ -1,0 +1,421 @@
+{
+ "id": "custom-mine",
+ "name": "First Dig",
+ "rooms": [
+  {
+   "id": "dock",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    20,
+    12,
+    20
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Landing dock",
+   "angledAlong": "z"
+  },
+  {
+   "id": "cavern",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -44
+   ],
+   "size": [
+    28,
+    16,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Old cavern",
+   "angledAlong": "z"
+  },
+  {
+   "id": "way-out",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -86
+   ],
+   "size": [
+    20,
+    12,
+    20
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 10451766,
+     "pattern": "hazard"
+    }
+   },
+   "label": "Way out",
+   "angledAlong": "z"
+  },
+  {
+   "id": "hidden-store",
+   "prefab": "box-room",
+   "position": [
+    36,
+    0,
+    -44
+   ],
+   "size": [
+    12,
+    10,
+    12
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Hidden store"
+  },
+  {
+   "id": "entry-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    -20
+   ],
+   "size": [
+    9.5,
+    9.5,
+    20
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "Entry tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "exit-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    -67
+   ],
+   "size": [
+    9.5,
+    9.5,
+    18
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "label": "Exit tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "store-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    22,
+    0,
+    -44
+   ],
+   "size": [
+    9.5,
+    9.5,
+    16
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-green",
+   "label": "Store tunnel",
+   "angledAlong": "z"
+  }
+ ],
+ "connections": [
+  {
+   "id": "entry-tunnel-in",
+   "a": {
+    "roomId": "dock",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "entry-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "entry-tunnel-out",
+   "a": {
+    "roomId": "entry-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "cavern",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "exit-tunnel-in",
+   "a": {
+    "roomId": "cavern",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "exit-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "exit-tunnel-out",
+   "a": {
+    "roomId": "exit-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "way-out",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "store-tunnel-in",
+   "a": {
+    "roomId": "cavern",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "store-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "store-tunnel-out",
+   "a": {
+    "roomId": "store-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "hidden-store",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  }
+ ],
+ "playerSpawn": {
+  "roomId": "dock",
+  "position": [
+   0,
+   0,
+   5
+  ],
+  "rotation": [
+   0,
+   0,
+   0,
+   1
+  ]
+ },
+ "entities": [
+  {
+   "id": "cavern-scout",
+   "roomId": "cavern",
+   "position": [
+    6,
+    1,
+    -6
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "way-scout",
+   "roomId": "way-out",
+   "position": [
+    5,
+    0,
+    -5
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "dock-ammo",
+   "roomId": "dock",
+   "position": [
+    5,
+    -3,
+    3
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "store-health",
+   "roomId": "hidden-store",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "kind": "pickup",
+   "type": "health"
+  },
+  {
+   "id": "exit",
+   "roomId": "way-out",
+   "position": [
+    0,
+    0,
+    -5
+   ],
+   "kind": "exit",
+   "radius": 1.5
+  }
+ ],
+ "combat": {
+  "pulseDamage": 10,
+  "initialPulseAmmo": 100,
+  "maxPulseAmmo": 250
+ },
+ "formatVersion": 18,
+ "devices": [
+  {
+   "id": "cavern-relay",
+   "label": "Exit door power",
+   "roomId": "cavern",
+   "position": [
+    -9,
+    0,
+    -6
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "exit-door",
+   "connectionId": "exit-tunnel-in",
+   "deviceId": "cavern-relay"
+  },
+  {
+   "id": "store-door",
+   "connectionId": "store-tunnel-in",
+   "activation": "shot",
+   "concealed": true
+  }
+ ],
+ "mission": {
+  "type": "relay-clear-and-exit",
+  "requiredEnemyIds": [],
+  "requiredDeviceIds": [
+   "cavern-relay"
+  ],
+  "exitId": "exit"
+ }
+}

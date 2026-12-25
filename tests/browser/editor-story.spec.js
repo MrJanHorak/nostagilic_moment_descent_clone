@@ -24,7 +24,7 @@ async function contextAt(page, point) {
 }
 
 test('designer story: write radio messages, place a data log and a miner, export a v13 mission', async ({ page }, testInfo) => {
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   await page.getByRole('button', { name: 'Story & radio…', exact: true }).click();
   let story = page.getByRole('dialog', { name: 'Story and radio', exact: true });
   await expect(story).toContainText('No radio messages yet');

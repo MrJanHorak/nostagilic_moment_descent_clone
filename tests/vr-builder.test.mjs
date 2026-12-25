@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import VrMenu from '../src/js/xr/VrMenu.js';
 import EditorDocument from '../src/js/editor/EditorDocument.js';
 import VrBuilder, { PLACEABLE, aimedItem, carryTarget, itemName, roomAt } from '../src/js/editor/VrBuilder.js';
-import { toWorld } from '../src/js/core/levels/document/RoomMath.js';
+import { portFrame, toWorld } from '../src/js/core/levels/document/RoomMath.js';
 
 /** Two joined rooms with a scout and a relay in the first. */
 function twoRooms() {
@@ -69,15 +70,17 @@ function fakeBuilder() {
     marker.position.fromArray(toWorld(model.room(item.roomId), item.position)); marker.userData.contentId = item.id; markers.push(marker);
   } };
   place();
-  const viewport = { markers, walls: [], arenaGroup: null, scene: new THREE.Scene() };
+  const seen = { ghost: [], hover: '' };
+  const viewport = { markers, walls: [], passages: new Map(), arenaGroup: null, scene: new THREE.Scene(), showGhost: rooms => { seen.ghost = rooms; }, showHover: key => { seen.hover = key; } };
+  const opened = [];
   const run = action => { try { action(); place(); return ''; } catch (error) { return error.message; } };
-  const builder = new VrBuilder(viewport, { model: () => model, run, history: kind => { const label = model[kind](); place(); return label; }, save: () => 'Saved', fly: () => 'Flying' });
+  const builder = new VrBuilder(viewport, { model: () => model, run, history: kind => { const label = model[kind](); place(); return label; }, save: () => 'Saved', fly: () => 'Flying', open: document => { opened.push(document); return ''; } });
   builder.beam = new THREE.Object3D(); builder.dot = new THREE.Object3D(); builder.pointer = new THREE.Object3D();
   const buttons = Array.from({ length: 6 }, () => ({ pressed: false, value: 0 })), axes = [0, 0, 0, 0];
   const hands = [{ handedness: 'right', gamepad: { axes, buttons } }];
   const aimAt = point => { builder.pointer.position.set(0, 0, 0).fromArray(model.room('room-1').position); builder.pointer.lookAt(builder.pointer.position.clone().multiplyScalar(2).sub(new THREE.Vector3(...point))); builder.pointer.updateMatrixWorld(true); };
   const trigger = on => { buttons[0].pressed = on; buttons[0].value = on ? 1 : 0; };
-  return { builder, model, scout, second, hands, axes, aimAt, trigger, marker: id => markers.find(marker => marker.userData.contentId === id) };
+  return { builder, model, scout, second, seen, opened, viewport, hands, axes, aimAt, trigger, marker: id => markers.find(marker => marker.userData.contentId === id) };
 }
 
 test('VR building: hold to carry, let go to place; a click without moving changes nothing', () => {
@@ -147,11 +150,65 @@ test('VR building: the menu gives the room around you the next shape that fits, 
   const { builder, model } = fakeBuilder();
   builder.rig = new THREE.Group(); builder.camera = new THREE.PerspectiveCamera(); builder.rig.add(builder.camera);
   builder.rig.position.fromArray(model.room('room-1').position); builder.rig.updateMatrixWorld(true);
-  const shown = () => builder.content('main').items.find(item => item.action === 'build:shape');
+  const shown = () => builder.content('room').items.find(item => item.action === 'build:shape');
+  assert.ok(builder.content('main').items.some(item => item.action === 'build:room'));
   assert.equal(shown().value, 'Square');
   const seen = []; do { builder.choose('build:shape'); seen.push(shown().value); assert.ok(model.validation.valid); } while (model.room('room-1').angledAlong && seen.length < 9);
   assert.equal(seen.at(-1), 'Square'); assert.ok(seen.length > 1); assert.ok(seen[0].startsWith('Eight-sided'));
   builder.choose('build:undo'); assert.ok(model.room('room-1').angledAlong);
   builder.rig.position.set(900, 0, 0); builder.rig.updateMatrixWorld(true);
-  assert.equal(shown(), undefined, 'not in a room'); builder.reshape();
+  assert.ok(!builder.content('main').items.some(item => item.action === 'build:room'), 'not in a room'); builder.reshape();
+});
+
+/** Give the stand-in builder a head and a menu, so its pages open. */
+function wear(builder, at = [0, 0, 0]) {
+  builder.rig = new THREE.Group(); builder.camera = new THREE.PerspectiveCamera(); builder.menu = new VrMenu(); builder.rig.add(builder.camera, builder.menu.mesh);
+  builder.rig.position.fromArray(at); builder.rig.updateMatrixWorld(true);
+}
+/** A flat stand-in for one drawn wall of a room. */
+function wallMesh(model, roomId, face) {
+  const frame = portFrame(model.room(roomId), face), mesh = new THREE.Mesh(new THREE.PlaneGeometry(frame.width, frame.height), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  mesh.position.fromArray(frame.center); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...frame.normal)); mesh.updateMatrixWorld(true);
+  mesh.name = `@solid/${roomId}/${face}/0`; mesh.userData = { roomId, face }; return mesh;
+}
+
+test('VR building: point at a wall, pull the trigger, and add a hallway with its doorway; then a door', () => {
+  const { builder, model, viewport, seen, aimAt } = fakeBuilder(), rooms = model.document.rooms.length; wear(builder);
+  viewport.walls.push(wallMesh(model, 'room-1', 'positiveX'));
+  aimAt([8, 0, 0]); builder.point();
+  assert.equal(builder.wall?.face, 'positiveX'); assert.equal(seen.hover, 'room-1/positiveX', 'the wall lights up');
+  builder.act('fire'); assert.equal(builder.page, 'wall'); assert.equal(builder.carried, null);
+  const menu = builder.content('wall');
+  assert.match(menu.title, /RIGHT WALL/); assert.equal(menu.items[0].label, 'Hallway');
+  for (const label of ['Room', 'Cavern', 'Ramp up', 'Bend left', 'Place a robot or item here']) assert.ok(menu.items.some(item => item.label === label), label);
+  // The outline shows before anything is built.
+  assert.equal(seen.ghost.length, 1); assert.equal(model.document.rooms.length, rooms);
+  builder.choose('build:piece:hallway');
+  assert.equal(model.document.rooms.length, rooms + 1); assert.ok(model.validation.valid); assert.match(builder.status, /Added: Hallway/); assert.equal(builder.page, '');
+  // The same wall now offers its doorway.
+  builder.point(); builder.act('fire');
+  assert.equal(builder.content('wall').items[0].action, 'build:doorway');
+  builder.choose('build:doorway'); assert.equal(builder.page, 'door'); builder.choose('build:door:relay');
+  assert.equal(model.document.doors.length, 1); assert.match(builder.status, /relay is in/i); assert.ok(model.validation.valid);
+  builder.act('weaponNext'); assert.equal(model.document.doors.length, 0, 'B undoes it');
+});
+
+test('VR building: an item in front of a wall is carried, not built on; a doorway frame means the doorway', () => {
+  const { builder, model, scout, viewport, aimAt, marker } = fakeBuilder(); wear(builder);
+  viewport.walls.push(wallMesh(model, 'room-1', 'positiveX'), wallMesh(model, 'room-1', 'negativeZ'));
+  aimAt(marker(scout).position.toArray()); builder.point(); assert.equal(builder.aim?.id, scout); assert.equal(builder.wall, null);
+  const link = model.document.connections[0], line = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6, 6, 0.16)), new THREE.LineBasicMaterial());
+  line.position.set(0, 0, -8); line.updateMatrixWorld(true); line.userData = { roomId: 'room-1', face: 'negativeZ', connectionId: link.id }; viewport.passages.set(link.id, line);
+  aimAt([3, 1, -8]); builder.point(); assert.equal(builder.wall?.connectionId, link.id);
+  builder.act('fire'); assert.equal(builder.page, 'door');
+});
+
+test('VR building: resize or delete the room around you, and start from another world on a second press', () => {
+  const { builder, model, second, opened } = fakeBuilder();
+  wear(builder, model.room(second).position);
+  const height = model.room(second).size[1];
+  builder.choose('build:size:higher'); assert.equal(model.room(second).size[1], height + 4); assert.ok(model.validation.valid);
+  builder.choose('build:clear'); assert.throws(() => model.room(second)); builder.act('weaponNext'); assert.ok(model.room(second));
+  builder.choose('build:world:crossroads'); assert.equal(opened.length, 0); assert.match(builder.menu.content.items[builder.menu.focus].label, /Press again: Crossroads/);
+  builder.choose('build:world:crossroads'); assert.equal(opened[0].name, 'Crossroads');
 });
