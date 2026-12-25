@@ -38,7 +38,7 @@ export function upgradeEffects(levels) {
 }
 
 /** The most salvage one mission pays for, before the replay share. */
-export const MAX_SALVAGE = 150;
+export const MAX_SALVAGE = 200;
 
 /** @typedef {{kills?: number, rescued?: number, logs?: number, secrets?: number, salvage?: number, medal?: string | null, kind?: 'first' | 'replay' | 'other'}} CreditRun */
 

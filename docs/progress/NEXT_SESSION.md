@@ -4,12 +4,19 @@ Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons af
 
 ## December 25: more billboards
 
-Not committed yet.
+Merged as pull request 26.
 - **Ten more posters**, twenty in all, with a "Your ad here". To add one, see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-20-billboards).
 - **Every built-in level made of rooms has some:** campaign, team missions, the Anarchy map and practice levels (`levels/LevelBillboards.js`). No level repeats a poster. The Flight Training Arena, Arena Escape and the designer's starter worlds have none.
 - **Ore veins keep clear of billboards.**
 - **Deploy the server with the client:** an older server refuses shared levels that use a new poster.
-- **Open question:** several kinds of ore with different values. Today there is one, worth 9 credits a vein.
+
+## December 25: five kinds of ore
+
+Copper, gold, cobalt, iridium and Black Seam, each with its own shape, toughness and value; see [salvage](../SALVAGE_AND_WEAPONS.md#salvage-for-credits-december-22-2026).
+- **Still only watches the flight,** so leaderboard replays are unaffected. Solo missions only.
+- **A mission now pays up to 200 for salvage** (was 150). The debrief lists the ore hauled.
+- **Owner checks:** do the five read apart in a headset, and is Black Seam worth the trouble?
+- **Possible next:** placing ore in the level designer (needs a new level format), and spending ore on ship parts.
 
 ## December 24: billboards
 
