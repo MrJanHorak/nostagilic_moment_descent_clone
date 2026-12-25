@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 
 const URL_ = 'http://127.0.0.1:5184/';
 test('production: the menu links to privacy and credits, and a computer sees no device notice', async ({ page, context }) => {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { fakeHeadset } from '../helpers/fake-headset.mjs';
 
 // The production build in a stand-in headset: three.js runs a real session, both eyes are
@@ -63,10 +63,10 @@ test.describe('VR session on a standalone headset', () => {
     expect(await page.evaluate(() => window.game.session.phase)).toBe('playing');
     /** One part's own pixels: the view with it, against the view without it. */
     const drawn = part => page.evaluate(async name => {
-      const mesh = name === 'menu' ? window.game.vr.menu.mesh : window.game.vr.map.rooms, before = window.headset.pixels();
+      const mesh = name === 'menu' ? window.game.vr.menu.mesh : window.game.vr.map.rooms, before = await window.headset.pixels();
       if (!mesh.visible) return 0;
       const { layers } = mesh, mask = layers.mask; layers.mask = 0; await window.headset.frames(3);
-      const after = window.headset.pixels(); layers.mask = mask; await window.headset.frames(3);
+      const after = await window.headset.pixels(); layers.mask = mask; await window.headset.frames(3);
       let changed = 0; for (let i = 0; i < before.length; i += 4) if (Math.abs(before[i] - after[i]) + Math.abs(before[i + 1] - after[i + 1]) + Math.abs(before[i + 2] - after[i + 2]) > 24) changed++;
       return changed / (before.length / 4);
     }, part);

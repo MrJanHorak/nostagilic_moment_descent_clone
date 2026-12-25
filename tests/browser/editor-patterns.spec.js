@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 
 const EDITOR = 'http://127.0.0.1:5184/editor.html?start=blank';

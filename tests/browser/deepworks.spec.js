@@ -1,8 +1,9 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import EditorDocument from '../../src/js/editor/EditorDocument.js';
 import { openAuthoringPanels, openFromStart } from '../helpers/editor-layout.mjs';
 import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
@@ -40,7 +41,7 @@ test('production: Deepworks vault cockpit repaints after viewport changes', asyn
 
 test('production: editor reactor integrity, destruction-triggered countdown, pause, restart and escape', async ({ page }, info) => {
   test.setTimeout(timeLimit(180000)); await page.setViewportSize({ width: 1280, height: 800 });
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   const model = new EditorDocument(); model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', 'room-1', [4, 0, 0], false);
   await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.locator('#file').setInputFiles({ name: 'reactor-room.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });

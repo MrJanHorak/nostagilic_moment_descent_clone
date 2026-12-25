@@ -1,8 +1,9 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { advanceUntil } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 import { createDocument } from '../../src/js/editor/EditorDocument.js';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
 
@@ -48,7 +49,7 @@ test('designer resize: wall menu, precise dimensions, native stretch, undo and d
 });
 
 test('designer resize: stretch a connected corridor, reject a bad shrink and fly its preserved door passages', async ({ page }, testInfo) => {
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Playtest level', exact: true }).waitFor({ state: 'visible' }); await page.clock.pauseAt(start + 3600000);
   await page.getByRole('button', { name: 'Attach corridor', exact: true }).click(); await page.getByRole('button', { name: 'Attach room', exact: true }).click();

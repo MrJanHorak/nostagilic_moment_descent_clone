@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { openFromStart } from '../helpers/editor-layout.mjs';
 
 const EDITOR = 'http://127.0.0.1:5184/editor.html?start=blank';

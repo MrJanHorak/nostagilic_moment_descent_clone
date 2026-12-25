@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { openFromStart } from '../helpers/editor-layout.mjs';
 

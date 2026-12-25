@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
+import { paceDrawing } from '../helpers/browser-drawing.mjs';
 import { startGameServer } from '../../server/GameServer.mjs';
 
 /** A raw second pilot on Node's WebSocket, so the page sees someone else in the room. */
@@ -84,6 +85,7 @@ test('development: the lobby creates a co-op room for a mission and shows team s
 test('development: invited player waits with the host until the host starts', async ({ browser }) => {
   const server = await startGameServer({ port: 0, host: '127.0.0.1', log: () => {} });
   const hostContext = await browser.newContext(), guestContext = await browser.newContext();
+  await paceDrawing(hostContext); await paceDrawing(guestContext);
   try {
     const host = await hostContext.newPage(), guest = await guestContext.newPage();
     await host.goto('http://127.0.0.1:5183/?smoke=1');

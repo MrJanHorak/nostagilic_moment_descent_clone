@@ -1,8 +1,9 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import EditorDocument from '../../src/js/editor/EditorDocument.js';
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
 import { advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
@@ -12,7 +13,7 @@ const test = base.extend({ cleanBrowser: [async ({ page }, use) => {
 
 test('production: author a force field, shoot and collide, pause, restart, disable its relay and extract', async ({ page }, info) => {
   test.setTimeout(timeLimit(180000)); await page.setViewportSize({ width: 1280, height: 800 });
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   const model = new EditorDocument(), room = model.attachRoom('room-1', 'negativeZ', 'box-room');
   model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', room, [0, 0, 0], false);
   const relay = model.addContent('room-1', 'relay', '', [2, 0, -6]);

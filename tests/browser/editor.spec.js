@@ -1,5 +1,5 @@
 import { openAuthoringPanels, openFromStart } from '../helpers/editor-layout.mjs';
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';

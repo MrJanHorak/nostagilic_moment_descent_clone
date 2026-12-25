@@ -1,3 +1,5 @@
+import { drawOnDemand } from './browser-drawing.mjs';
+
 // Freeze application time while Playwright sends commands. Hosted runners can
 // take seconds to observe a frame or deliver keyup; that must not add thrust.
 const controlledPages = new WeakSet();
@@ -8,7 +10,7 @@ export const hasControlledClock = page => controlledPages.has(page);
 
 export async function openClockedGame(page, url) {
   const start = Date.UTC(2026, 0, 1);
-  await page.clock.install({ time: start });
+  await page.clock.install({ time: start }); await drawOnDemand(page);
   await page.goto(url);
   await page.locator('#start-game-btn').waitFor({ state: 'visible' });
   // The title card times itself; stopped halfway it would cover the menu forever.

@@ -1,16 +1,17 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { PerspectiveCamera, Vector3 } from 'three';
 import EditorDocument from '../../src/js/editor/EditorDocument.js';
 import { worldSize } from '../../src/js/core/levels/document/RoomMath.js';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
 import { advanceUntil } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 
 const test = base.extend({ cleanBrowser: [async ({ page }, use) => { const errors = []; page.on('pageerror', error => errors.push(error.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); await use(); expect(errors).toEqual([]); }, { auto: true }] });
 
 test('designer doors: author a concealed shot door, undo, reload and fly through it in production playtest', async ({ page }, info) => {
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   const model = new EditorDocument(), room = model.attachRoom('room-1', 'negativeZ', 'box-room');
   model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', room, [0, 0, 0], false);
   await load(page, model.document); await page.clock.pauseAt(start + 3600000);
@@ -62,7 +63,7 @@ async function contextAt(page, doc, world) {
 }
 
 test('designer joins: close an off-center loop, add a relay door from its frame and fly the full shared opening', async ({ page }, info) => {
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); const model = fixture(); await load(page, model.document); await page.clock.pauseAt(start + 3600000);
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page); const model = fixture(); await load(page, model.document); await page.clock.pauseAt(start + 3600000);
   await contextAt(page, model.document, [4, 4, -7.5]); await page.getByRole('menuitem', { name: 'Connect to existing room…', exact: true }).click();
   const join = page.getByRole('dialog', { name: 'Connect existing rooms', exact: true });
   await join.getByRole('combobox', { name: 'Target wall', exact: true }).selectOption({ label: 'room-3 · Rear wall · touching' }); await join.getByRole('combobox', { name: 'Opening style', exact: true }).selectOption('full'); await join.getByRole('button', { name: 'Connect rooms', exact: true }).click();
