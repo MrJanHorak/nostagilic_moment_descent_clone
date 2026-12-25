@@ -17,7 +17,7 @@ import { MINE_FIGHTER, mineSpeed, mineHealth } from './EnemyTactics.js';
 import { DIFFICULTIES, scaleEnemyHealth, scaleFireInterval } from '../core/Difficulty.js';
 import { MINE_BOMBER, advanceBomberAttack, bomberCommitted, createBomberAttack, presentBomberAttack } from './BomberAttack.js';
 import { MINE_SALVAGE } from './EnemySalvage.js';
-import { BOSS_ESCORTS, bossPhase, hitScale } from './HeavyRoles.js';
+import { BOSS_ESCORTS, DESTROYER_FIRING_ARC, DESTROYER_TURN_RATE, bossPhase, hitScale, turnToward } from './HeavyRoles.js';
 
 /** How long a robot keeps its chosen pilot before looking again (simulation ms). */
 export const TARGET_HOLD_MS = 500;
@@ -287,8 +287,9 @@ class EnemyManager {
       enemy.velocity.copy(velocity).divideScalar(60);
     }
     animateEnemy(enemy, delta, this.gameState.session.timeMs / 1000);
-    if (visible) enemy.mesh.lookAt(aim);
-    else if (target && target.distanceToSquared(enemy.mesh.position) > 1e-6) enemy.mesh.lookAt(target);
+    const facing = visible ? aim : target && target.distanceToSquared(enemy.mesh.position) > 1e-6 ? target : null;
+    if (facing && enemy.type.name === 'destroyer') turnToward(enemy.mesh, facing, DESTROYER_TURN_RATE, delta);
+    else if (facing) enemy.mesh.lookAt(facing);
   }
 
   /** @param {import('../combatContracts.js').EnemyCombatTarget} enemy
@@ -812,7 +813,7 @@ class EnemyManager {
               new THREE.Vector3()
                 .subVectors(aim.position, enemy.mesh.position)
                 .normalize()
-            ) > 0;
+            ) > (enemy.type.name === 'destroyer' && this.mineNavigation ? Math.cos(DESTROYER_FIRING_ARC) : 0);
 
         if (distanceToPlayer < firingRange && inFrontOf && this.canSeePlayer(enemy)) {
           this.projectileManager.fireEnemyProjectile(enemy, this.aimOf(enemy));

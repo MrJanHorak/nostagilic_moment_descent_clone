@@ -12,10 +12,10 @@ export default function storyDialog(model, menu, commit, focusId = '') {
   const messages = storyOf(model.document)?.messages ?? [];
   const placements = storyPlacements(model.document);
   const logs = placements.filter(item => item.kind === 'log').length, miners = placements.length - logs;
-  const root = menu.panel('Story and radio', `Radio messages play once, when their trigger happens. Messages with the same trigger play in list order. ${logs} data log(s) and ${miners} trapped miner(s) placed: right-click inside a room to add more.${model.document.formatVersion < 13 ? ' Adding story content upgrades this level to format 13.' : ''}`, 'dialog');
+  const root = menu.panel('Radio messages', `What the pilot hears during the mission. Messages play once, when their trigger happens. Messages with the same trigger play in list order. ${logs} data log(s) and ${miners} trapped miner(s) placed: right-click inside a room to add more.${model.document.formatVersion < 13 ? ' Adding story content upgrades this level to format 13.' : ''}`, 'dialog');
   root.classList.add('story-dialog');
   const list = document.createElement('div'); list.className = 'story-list'; list.setAttribute('aria-label', 'Radio messages');
-  if (!messages.length) { const empty = document.createElement('p'); empty.className = 'story-summary'; empty.textContent = 'No radio messages yet. Add a briefing that plays at mission start.'; list.append(empty); }
+  if (!messages.length) { const empty = document.createElement('p'); empty.className = 'story-summary'; empty.textContent = 'No radio messages yet. Add one that plays at mission start. The briefing before the mission is under Story line.'; list.append(empty); }
   /** @param {() => void} action @param {string} [next] */
   const run = (action, next = '') => { try { commit(action); storyDialog(model, menu, commit, next); } catch (error) { menu.error(error); } };
   for (const [index, message] of messages.entries()) {

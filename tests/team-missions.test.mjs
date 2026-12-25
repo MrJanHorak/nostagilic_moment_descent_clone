@@ -43,12 +43,12 @@ test('solo: a linked relay arms, disarms when its window runs out, and the pair 
   const west = relays.devices.find(device => device.id === 'west-valve'), east = relays.devices.find(device => device.id === 'east-valve');
   game.spaceship.group.position.copy(west.position);
   const armed = game.interactAt(game.spaceship.group.position, true);
-  assert.equal(armed.armed, true); assert.equal(armed.windowMs, 10000 * SOLO_LINK_SCALE);
+  assert.equal(armed.armed, true); assert.equal(armed.windowMs, 12000 * SOLO_LINK_SCALE);
   assert.ok(shown.some(text => text.includes('WEST VALVE ARMED') && text.includes('East valve')));
   assert.equal(relays.activatedIds.size, 0, 'nothing opens on one valve');
   assert.deepEqual(relays.armedState().map(entry => entry.id), ['west-valve']);
-  steps(game, 41);
-  assert.equal(relays.armed.size, 0, 'disarmed after 40 s alone');
+  steps(game, 49);
+  assert.equal(relays.armed.size, 0, 'disarmed after 48 s alone');
   assert.ok(shown.some(text => text.startsWith('LINK LOST')));
   // Arm west, then reach east inside the window: both open, and the core lines with them.
   game.interact();
@@ -72,9 +72,9 @@ test('co-op: two pilots turn the valves together inside the team window (no solo
   for (const robot of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(robot, { power: 1e6 }, robot.mesh.position.clone());
   const west = relays.devices.find(device => device.id === 'west-valve'), east = relays.devices.find(device => device.id === 'east-valve');
   game.spaceship.group.position.copy(west.position);
-  assert.equal(game.interactAt(game.spaceship.group.position, true).windowMs, 10000);
-  steps(game, 11);
-  assert.equal(relays.armed.size, 0, 'a team gets 10 s');
+  assert.equal(game.interactAt(game.spaceship.group.position, true).windowMs, 12000);
+  steps(game, 13);
+  assert.equal(relays.armed.size, 0, 'a team gets 12 s');
   game.interact();
   wing.ship.group.position.copy(east.position); wing.input = {};
   steps(game, 3);
@@ -119,9 +119,9 @@ test('co-op rooms announce armed and disarmed relays and list them in snapshots'
   const west = relays.devices.find(device => device.id === 'west-valve'), east = relays.devices.find(device => device.id === 'east-valve');
   game.gameState.pilot(ana.id).ship.group.position.copy(west.position);
   room.input(ana.id, { seq: 1, input: {}, look: [0, 0], fire: false, weapon: null, interact: true });
-  assert.deepEqual(room.takeEvents().filter(event => event.t === 'armed'), [{ t: 'armed', id: 'west-valve', by: ana.id, partner: 'east-valve', ms: 10000 }]);
+  assert.deepEqual(room.takeEvents().filter(event => event.t === 'armed'), [{ t: 'armed', id: 'west-valve', by: ana.id, partner: 'east-valve', ms: 12000 }]);
   assert.equal(room.snapshot(ana.id).coop.armed[0].id, 'west-valve');
-  for (let i = 0; i < 11 * 60; i++) room.step();
+  for (let i = 0; i < 13 * 60; i++) room.step();
   assert.ok(room.takeEvents().some(event => event.t === 'disarmed' && event.id === 'west-valve'));
   room.input(ana.id, { seq: 2, input: {}, look: [0, 0], fire: false, weapon: null, interact: true });
   game.gameState.pilot(ben.id).ship.group.position.copy(east.position);

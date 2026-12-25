@@ -16,17 +16,17 @@ test('The Seal is mission 05: a valid, labelled two-level mine with loops, secre
   const mission = level(), doc = mission.sourceDocument;
   assert.equal(mission.campaignOrder, 5); assert.equal(campaignDocuments[4], campaignDocuments.find(d => d.id === 'the-seal'), 'The Seal opens Act 2 as mission 05');
   assert.equal(validateLevelDocument(doc).valid, true); assert.equal(doc.formatVersion, 18);
-  assert.equal(doc.rooms.length, 26); assert.equal(doc.connections.length - doc.rooms.length + 1, 3, 'three independent loops');
+  assert.equal(doc.rooms.length, 28); assert.equal(doc.connections.length - doc.rooms.length + 1, 3, 'three independent loops');
   assert(doc.rooms.every(room => room.label), 'every space has a readable name for the pilot guide');
   assert.deepEqual(doc.mission.requiredDeviceIds, ['shaft-power', 'seal-release', 'evac-power']);
-  assert.deepEqual(doc.mission.escape, { triggerDeviceId: 'evac-power', durationSeconds: 75 });
+  assert.deepEqual(doc.mission.escape, { triggerDeviceId: 'evac-power', durationSeconds: 60 });
   assert.equal(doc.entities.find(e => e.kind === 'exit').roomId, doc.playerSpawn.roomId, 'the escape ends back at the dock');
   const kinds = new Set(doc.doors.map(door => door.kind === 'force-field' ? 'field' : door.concealed ? 'concealed' : door.activation === 'shot' ? 'shot' : 'relay'));
   assert.deepEqual([...kinds].sort(), ['concealed', 'field', 'relay', 'shot']);
   assert.deepEqual([...new Set(doc.entities.filter(e => e.kind === 'enemy').map(e => e.type))].sort(), ['bomber', 'destroyer', 'fighter', 'scout']);
   const floors = doc.rooms.map(room => room.surfaces?.negativeY?.pattern);
   assert(floors.includes('lava') && floors.includes('water'));
-  const minimumShots = doc.entities.filter(e => e.kind === 'enemy').reduce((n, e) => n + ({ scout: 1, fighter: 3, bomber: 5, destroyer: 10, boss: 20 })[e.type], 0);
+  const minimumShots = doc.entities.filter(e => e.kind === 'enemy').reduce((n, e) => n + ({ scout: 1, fighter: 3, bomber: 5, destroyer: 10, boss: 45 })[e.type], 0);
   assert(doc.combat.initialPulseAmmo > minimumShots, 'starting ammunition can defeat every robot before optional supplies');
 });
 

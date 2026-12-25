@@ -77,8 +77,8 @@ test('production: new campaign is primary; camera, headlights and HUD persist an
   await expect(page.locator('#ship-view-status')).toContainText('EXTERNAL VIEW');
 });
 
-async function fly(page, axis, target) {
-  const keys = [['a', 'd'], ['ShiftLeft', 'Space'], ['w', 's']][axis], controller = new FlightController(target);
+async function fly(page, axis, target, cruise = 2) {
+  const keys = [['a', 'd'], ['ShiftLeft', 'Space'], ['w', 's']][axis], controller = new FlightController(target, cruise);
   let held = null, last;
   try {
     await advanceUntil(page, async () => {
@@ -106,7 +106,7 @@ test('production: cockpit instruments, firing, map, view cycle and saved selecti
   /* cockpit is the default view */ await page.clock.fastForward(200);
   await expect(page.locator('#ship-view-status')).toContainText('COCKPIT VIEW');
   await expect(page.locator('#hud-container')).toHaveCSS('display', 'none');
-  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 0/1 · ABOARD 0/2 · LOGS 0/2');
+  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 0/2 · ABOARD 0/2 · LOGS 0/2');
   expect((await page.locator('#arena-guide').boundingBox()).height).toBeLessThan(46);
   await expect(page.locator('#cockpit-instruments')).toContainText('Shield 100% · Selected pulse · 1 pulse: 80');
   await expect(page.locator('#cockpit-instruments')).toHaveAttribute('data-visited', '1');
@@ -117,7 +117,7 @@ test('production: cockpit instruments, firing, map, view cycle and saved selecti
   await page.keyboard.press('m'); await page.clock.fastForward(200);
   await expect(page.locator('#exploration-map')).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(2);
-  await expect(page.locator('#exploration-map')).toContainText('1 / 11 rooms');
+  await expect(page.locator('#exploration-map')).toContainText('1 / 20 rooms');
   await page.clock.runFor(100); await page.waitForTimeout(300);
   await page.screenshot({ path: testInfo.outputPath('cockpit-map.png'), animations: 'disabled' });
   await page.keyboard.press('h'); await page.clock.fastForward(100);
@@ -161,10 +161,11 @@ test('production: cockpit follows enemy shield damage and resets on restart', as
   await expect(page.locator('#cockpit-objective')).toHaveText('ARENA ESCAPE · DRONES 0/2');
 });
 
+const AMMO = { 'Signal Breach': 80, 'Vector Foundry': 100, 'Nightfall Reactor': 110 };
 const routes = [
-  ['Signal Breach', [[2, -32], [0, 20], [2, 0], [0, 0], [2, -30], 'r', [2, -56]]],
-  ['Vector Foundry', [[2, -9], [1, 2], [2, -14], [1, 4], [2, -18], [1, 6], [2, -22], [1, 8], [2, -33], 'r', [2, -36], [1, 38], 'r', [0, 24]]],
-  ['Nightfall Reactor', [[2, -20], 'r', [2, -24], [0, 24], [2, 0], [1, 16], 'r', [1, 0], [0, 0], [2, 5], [0, -7]]],
+  ['Signal Breach', [[2, -32], [0, 20], [2, 0], [0, 0], [2, -30], 'r', [2, -112], [1, -2], [0, -56], 'r', [0, 0], [1, -24], [0, 57]]],
+  ['Vector Foundry', [[2, -9], [1, 2], [2, -14], [1, 4], [2, -18], [1, 6], [2, -22], [1, 8], [2, -33], 'r', [2, -36], [1, 38], 'r', [0, 72], [1, 34], [2, -96], 'r', [2, -36], [1, 18], [0, 102], [1, 14], [0, 109], [1, 11], [0, 116], [1, 7.5], [0, 138], 'n', [1, 6], 'n', [2, -48], 'n', [2, -60], 'n', [2, -72], 'n', [2, -88]]],
+  ['Nightfall Reactor', [[2, -20], 'r', [2, -24], [0, 24], [2, 0], [1, 16], [0, 30], [2, 4], 'r', [2, 0], [0, 24], [1, 54], [0, 4], [2, -40], [0, 24], [2, -92.5], 'r', [2, -40], [0, 4], [2, 0], [0, 24], [1, 0], [0, 0], [2, 5], [0, -7]]],
 ];
 
 test('development: scout warning and recovery, water contact, lava damage, pause and restart with native flight', async ({ page }, testInfo) => {
@@ -256,12 +257,12 @@ test('development: Signal Breach concealed wall blocks flight, opens on a native
   await expect(page.locator('#cockpit-instruments')).toHaveAttribute('data-room', 'arrival');
 });
 
-test('development: Signal Breach ranged fight, overhead flank, extraction and clean restart with ordinary input', async ({ page }, testInfo) => {
+test('development: Signal Breach ranged fight, overhead flank, first relay and clean restart with ordinary input', async ({ page }, testInfo) => {
   test.setTimeout(timeLimit(300000));
   await page.setViewportSize({ width: 960, height: 540 });
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#start-game-btn').click(); await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/4');
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/9');
   /* cockpit is the default view */ await page.clock.fastForward(100);
   await page.keyboard.press('f');
   for (let tick = 0; tick < 15; tick++) await page.clock.fastForward(100);
@@ -299,7 +300,7 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
   await aimAt(page, state => state.fighters.find(enemy => enemy.id === 'hall-fighter')?.position);
   for (let shot = 0; shot < 4; shot++) await page.keyboard.press('f');
   for (let tick = 0; tick < 18; tick++) await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 1/4');
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 1/9');
   await expect(page.locator('#score-display')).toHaveText('100');
   await expect(page.locator('#cockpit-instruments')).toContainText('1 pulse: 75');
   // Nearby allies now pursue a reported sighting. Defeat the responding
@@ -318,7 +319,7 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
     await aimAt(page, state => state.scouts.find(enemy => enemy.id === target)?.position); await page.keyboard.press('f'); await page.keyboard.press('f');
     await advanceUntil(page, async () => !(await readFlight(page)).scouts.some(enemy => enemy.id === target), { ticks: 30 });
     defeated++;
-    await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated}/4`);
+    await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated}/9`);
   }
   await faceForward(page);
   // Read flight diagnostics only; all movement, fire and interaction use normal keys.
@@ -329,24 +330,25 @@ test('development: Signal Breach ranged fight, overhead flank, extraction and cl
   await page.keyboard.press('m');
   for (const [axis, target] of [[2, -32], [1, 0], [2, -30]]) await fly(page, axis, target);
   await page.keyboard.press('r'); await page.clock.fastForward(100);
-  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · EXIT READY · ABOARD 0/2 · LOGS 0/2');
-  // The extraction scout waits behind the signal door: clear it before the exit.
+  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 1/2 · ABOARD 0/2 · LOGS 0/2');
+  // The extraction scout waits behind the signal door: clear it before going on.
   await advanceUntil(page, async () => (await readFlight(page)).scouts.find(enemy => enemy.id === 'extraction-scout')?.phase === 'windup',
-    { ticks: 150, message: 'The extraction scout must engage once the exit is ready' });
+    { ticks: 150, message: 'The extraction scout must engage once its door opens' });
   await aimAt(page, state => state.scouts.find(enemy => enemy.id === 'extraction-scout')?.position); await page.keyboard.press('f'); await page.keyboard.press('f');
   await advanceUntil(page, async () => !(await readFlight(page)).scouts.some(enemy => enemy.id === 'extraction-scout'), { ticks: 30 });
-  await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated + 1}/4`);
+  await expect(page.locator('#enemy-count-display')).toHaveText(`ENEMIES: ${defeated + 1}/9`);
+  // The rest of the way, over the drowned hall to the mast and the lift, is covered by the route test below.
   await faceForward(page); await fly(page, 2, -56);
-  await expect(page.getByRole('heading', { name: 'MISSION COMPLETE', exact: true })).toBeVisible();
-  await button(page, 'REPLAY MISSION').press('Enter'); await page.clock.fastForward(100);
-  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/4');
+  await expect(page.locator('#cockpit-instruments')).toHaveAttribute('data-room', 'extraction');
+  await page.keyboard.press('Escape'); await button(page, 'RESTART MISSION').press('Enter'); await page.clock.fastForward(100);
+  await expect(page.locator('#enemy-count-display')).toHaveText('ENEMIES: 0/9');
   await expect(page.locator('#cockpit-instruments')).toContainText('Shield 100% · Selected pulse · 1 pulse: 80');
   await expect(page.locator('#cockpit-instruments')).toHaveAttribute('data-visited', '1');
-  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 0/1 · ABOARD 0/2 · LOGS 0/2');
+  await expect(page.locator('#cockpit-objective')).toHaveText('SIGNAL BREACH · RELAYS 0/2 · ABOARD 0/2 · LOGS 0/2');
 });
 
 for (const [name, route] of routes) test(`development: campaign ${name} route, relays, extraction and replay`, async ({ page }, testInfo) => {
-  test.setTimeout(timeLimit(300000));
+  test.setTimeout(timeLimit(900000)); // The rebuilt routes are four times longer than the first maps'.
   await openClockedGame(page, 'http://127.0.0.1:5183/?smoke=1');
   await page.locator('#select-level-btn').click(); await button(page, name).press('Enter'); await page.clock.fastForward(100);
   // Existing labeled development action isolates geometry/progression from combat.
@@ -372,7 +374,7 @@ for (const [name, route] of routes) test(`development: campaign ${name} route, r
       }
       await page.keyboard.press('r'); await page.clock.fastForward(100);
       if (name === 'Nightfall Reactor' && await page.locator('#escape-countdown').isVisible()) {
-        await expect(page.locator('#escape-countdown')).toContainText('ESCAPE 01:00');
+        await expect(page.locator('#escape-countdown')).toContainText('ESCAPE 01:15');
         await page.keyboard.press('h'); await expect(page.locator('#escape-countdown')).toBeVisible();
         await page.keyboard.press('h'); await page.keyboard.press('m'); await page.clock.runFor(32);
         for (let i = 0; i < 30; i++) await page.clock.fastForward(100); // Let transient activation/view notices clear for visual review.
@@ -384,7 +386,10 @@ for (const [name, route] of routes) test(`development: campaign ${name} route, r
         await button(page, 'CONTINUE').press('Enter'); await page.clock.fastForward(100);
       }
     }
-    else await fly(page, step[0], step[1]);
+    // A fabricator wakes when the ship arrives: clear what it has printed.
+    else if (step === 'n') { if (await button(page, 'Neutralize drones (test)').isVisible()) await button(page, 'Neutralize drones (test)').press('Enter'); }
+    // Run for it: the careful test speed is a third of what the ship can do.
+    else await fly(page, step[0], step[1], await page.locator('#escape-countdown').isVisible() ? 5 : 2);
   }
   await expect(page.getByRole('heading', { name: 'MISSION COMPLETE', exact: true })).toBeVisible();
   expect(Number(await page.locator('#cockpit-instruments').getAttribute('data-visited'))).toBeGreaterThan(1);
@@ -392,7 +397,7 @@ for (const [name, route] of routes) test(`development: campaign ${name} route, r
   await button(page, 'REPLAY MISSION').press('Enter'); await page.clock.fastForward(100);
   await expect(page.locator('#health-percentage')).toHaveText('100%');
   if (name === 'Nightfall Reactor') await expect(page.locator('#escape-countdown')).toBeHidden();
-  await expect(page.locator('#weapon-slot-1')).toContainText('80');
+  await expect(page.locator('#weapon-slot-1')).toContainText(String(AMMO[name]));
   await expect(page.locator('#arena-guide')).toContainText(name.toUpperCase());
   await expect(page.locator('#arena-guide')).toContainText('Relays 0/');
   const state = JSON.parse(await page.locator('#runtime-diagnostics').getAttribute('data-flight'));

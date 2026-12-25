@@ -284,7 +284,217 @@
           "pattern": "panels"
         }
       },
+      "angledAlong": "z",
+      "label": "Signal gate"
+    },
+    {
+      "id": "drowned-hall",
+      "label": "Drowned hall",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -12,
+        -112
+      ],
+      "size": [
+        64,
+        44,
+        64
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        }
+      },
       "angledAlong": "z"
+    },
+    {
+      "id": "mast-control",
+      "label": "Ridge mast",
+      "prefab": "box-room",
+      "position": [
+        -54,
+        -2,
+        -112
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "ridge-lift",
+      "label": "Ridge lift",
+      "prefab": "box-room",
+      "position": [
+        54,
+        -24,
+        -112
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        },
+        "positiveX": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "sunken-store",
+      "label": "Sunken store",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -28,
+        -160
+      ],
+      "size": [
+        12,
+        8,
+        12
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "outfall",
+      "label": "Outfall tunnel",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        0,
+        -71
+      ],
+      "size": [
+        9.5,
+        9.5,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "mast-walk",
+      "label": "Mast walk",
+      "prefab": "straight-corridor",
+      "position": [
+        -38,
+        -2,
+        -112
+      ],
+      "size": [
+        9.5,
+        9.5,
+        12
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "lift-walk",
+      "label": "Lift walk",
+      "prefab": "straight-corridor",
+      "position": [
+        38,
+        -24,
+        -112
+      ],
+      "size": [
+        9.5,
+        9.5,
+        12
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "store-crawl",
+      "label": "Store crawl",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        -28,
+        -149
+      ],
+      "size": [
+        9.5,
+        9.5,
+        10
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "drone-bay",
+      "label": "Drone bay",
+      "prefab": "box-room",
+      "position": [
+        20,
+        -8,
+        -151
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
     }
   ],
   "connections": [
@@ -475,6 +685,213 @@
         8,
         8
       ]
+    },
+    {
+      "id": "outfall-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "extraction",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "outfall",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "outfall-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "outfall",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "drowned-hall",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          12
+        ]
+      }
+    },
+    {
+      "id": "mast-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "drowned-hall",
+        "port": "negativeX",
+        "offset": [
+          0,
+          10
+        ]
+      },
+      "b": {
+        "roomId": "mast-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "mast-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "mast-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "mast-control",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lift-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "drowned-hall",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -12
+        ]
+      },
+      "b": {
+        "roomId": "lift-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lift-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "lift-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ridge-lift",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "store-crawl-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "drowned-hall",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          -16
+        ]
+      },
+      "b": {
+        "roomId": "store-crawl",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "store-crawl-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "store-crawl",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "sunken-store",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "drone-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "drowned-hall",
+        "port": "negativeZ",
+        "offset": [
+          20,
+          4
+        ]
+      },
+      "b": {
+        "roomId": "drone-bay",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "entities": [
@@ -578,13 +995,123 @@
       ]
     },
     {
-      "id": "exit",
-      "kind": "exit",
+      "id": "hall-scout-high",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "drowned-hall",
+      "position": [
+        -18,
+        6,
+        14
+      ]
+    },
+    {
+      "id": "hall-scout-low",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "drowned-hall",
+      "position": [
+        16,
+        -8,
+        -16
+      ]
+    },
+    {
+      "id": "mast-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "mast-control",
+      "position": [
+        2,
+        1,
+        -5
+      ]
+    },
+    {
+      "id": "bay-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "drone-bay",
+      "position": [
+        -2.5,
+        0,
+        -2
+      ]
+    },
+    {
+      "id": "bay-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "drone-bay",
+      "position": [
+        2.5,
+        0,
+        -2
+      ]
+    },
+    {
+      "id": "gate-health",
+      "kind": "pickup",
+      "type": "health",
       "roomId": "extraction",
       "position": [
+        6,
         0,
+        -5
+      ]
+    },
+    {
+      "id": "drowned-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "drowned-hall",
+      "position": [
         0,
-        -4
+        6,
+        0
+      ]
+    },
+    {
+      "id": "mast-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "mast-control",
+      "position": [
+        5,
+        -2,
+        5
+      ]
+    },
+    {
+      "id": "store-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "sunken-store",
+      "position": [
+        -2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "store-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "sunken-store",
+      "position": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exit",
+      "kind": "exit",
+      "roomId": "ridge-lift",
+      "position": [
+        3,
+        0,
+        0
       ],
       "radius": 1.5
     }
@@ -598,6 +1125,16 @@
         2,
         0,
         2
+      ]
+    },
+    {
+      "id": "relay-mast",
+      "label": "Ridge mast",
+      "roomId": "mast-control",
+      "position": [
+        -4,
+        0,
+        0
       ]
     }
   ],
@@ -617,6 +1154,22 @@
       "id": "signal-door",
       "connectionId": "extraction-gate",
       "deviceId": "relay-signal"
+    },
+    {
+      "id": "lift-door",
+      "connectionId": "lift-walk-in",
+      "deviceId": "relay-mast"
+    },
+    {
+      "id": "store-panel",
+      "connectionId": "store-crawl-in",
+      "activation": "shot",
+      "concealed": true
+    },
+    {
+      "id": "drone-bay-door",
+      "connectionId": "drone-bay-gate",
+      "deviceId": "relay-mast"
     }
   ],
   "playerSpawn": {
@@ -637,14 +1190,15 @@
     "type": "relay-clear-and-exit",
     "requiredEnemyIds": [],
     "requiredDeviceIds": [
-      "relay-signal"
+      "relay-signal",
+      "relay-mast"
     ],
     "exitId": "exit"
   },
   "combat": {
     "pulseDamage": 10,
     "initialPulseAmmo": 80,
-    "maxPulseAmmo": 120
+    "maxPulseAmmo": 140
   },
   "story": {
     "messages": [
@@ -686,7 +1240,7 @@
       {
         "id": "sb:msg-uplink",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Uplink's live, and the gate is open. Odd: the first thing it's relaying isn't telemetry. It's a distress loop from inside the mine. Sweep the side bays before you leave.",
+        "text": "Uplink's live, but it's weak, and the first thing it's relaying isn't telemetry. It's a distress loop from inside the mine. Sweep the side bays, then find the old ridge mast through that gate.",
         "trigger": {
           "on": "device",
           "deviceId": "relay-signal"
@@ -722,10 +1276,37 @@
       {
         "id": "sb:msg-extraction",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Gate's clear. Bring it home, Two. Then we talk about why a mining AI is guarding an empty relay.",
+        "text": "Gate's clear. The survey says there's a pump hall past here. Mast on one side, lift on the other. How big can it be?",
         "trigger": {
           "on": "enter",
           "roomId": "extraction"
+        }
+      },
+      {
+        "id": "sb:msg-drowned",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "...That big. That isn't a pump hall, Two, it's a flooded cathedral. Nobody told me the Ridge went down this far. Mast control is on your left, up high.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "drowned-hall"
+        }
+      },
+      {
+        "id": "sb:msg-mast",
+        "speaker": "FOREMAN",
+        "text": "RIDGE MAST ACTIVE. DRONE BAY OPEN. PLEASE LEAVE BY THE LIFT. PLEASE DO NOT COME BACK.",
+        "trigger": {
+          "on": "device",
+          "deviceId": "relay-mast"
+        }
+      },
+      {
+        "id": "sb:msg-mast-vey",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "It said please. Two scouts coming out of the far wall. The lift is across the hall, low on the other side. Bring it home, then we talk about why a mining AI guards an empty relay.",
+        "trigger": {
+          "on": "device",
+          "deviceId": "relay-mast"
         }
       }
     ],

@@ -13,8 +13,8 @@
         0
       ],
       "size": [
-        28,
-        14,
+        40,
+        16,
         28
       ],
       "yaw": 0,
@@ -29,7 +29,7 @@
           "pattern": "hazard"
         }
       },
-      "angledAlong": "z"
+      "angledAlong": "x"
     },
     {
       "id": "concourse",
@@ -38,10 +38,10 @@
       "position": [
         0,
         0,
-        -52
+        -48
       ],
       "size": [
-        24,
+        30,
         14,
         24
       ],
@@ -57,16 +57,72 @@
           "pattern": "panels"
         }
       },
-      "angledAlong": "z"
+      "angledAlong": "x"
+    },
+    {
+      "id": "west-pier",
+      "label": "West pier",
+      "prefab": "box-room",
+      "position": [
+        -62,
+        0,
+        -48
+      ],
+      "size": [
+        44,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "x"
+    },
+    {
+      "id": "east-pier",
+      "label": "East pier",
+      "prefab": "box-room",
+      "position": [
+        62,
+        0,
+        -48
+      ],
+      "size": [
+        44,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "x"
     },
     {
       "id": "west-jammer",
       "label": "West jammer",
       "prefab": "box-room",
       "position": [
-        -52,
+        -114,
         0,
-        -52
+        -48
       ],
       "size": [
         24,
@@ -92,9 +148,9 @@
       "label": "East jammer",
       "prefab": "box-room",
       "position": [
-        52,
+        114,
         0,
-        -52
+        -48
       ],
       "size": [
         24,
@@ -120,9 +176,9 @@
       "label": "Relay gallery",
       "prefab": "box-room",
       "position": [
-        -52,
+        -62,
         0,
-        -104
+        -116
       ],
       "size": [
         24,
@@ -144,17 +200,17 @@
     },
     {
       "id": "mast-base",
-      "label": "Mast base",
+      "label": "The mast",
       "prefab": "box-room",
       "position": [
         0,
-        0,
-        -104
+        36,
+        -116
       ],
       "size": [
-        28,
-        16,
-        28
+        32,
+        92,
+        32
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
@@ -175,9 +231,9 @@
       "label": "Generator hall",
       "prefab": "box-room",
       "position": [
-        52,
+        62,
         0,
-        -104
+        -116
       ],
       "size": [
         24,
@@ -199,18 +255,18 @@
       "angledAlong": "z"
     },
     {
-      "id": "mast-top",
-      "label": "Mast top",
+      "id": "east-ledge",
+      "label": "East ledge",
       "prefab": "box-room",
       "position": [
-        0,
-        44,
-        -104
+        24,
+        26,
+        -116
       ],
       "size": [
-        24,
-        14,
-        24
+        16,
+        12,
+        16
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -227,18 +283,74 @@
       "angledAlong": "z"
     },
     {
+      "id": "west-ledge",
+      "label": "West ledge",
+      "prefab": "box-room",
+      "position": [
+        -24,
+        52,
+        -116
+      ],
+      "size": [
+        16,
+        12,
+        16
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "mast-top",
+      "label": "Mast top",
+      "prefab": "box-room",
+      "position": [
+        0,
+        100,
+        -116
+      ],
+      "size": [
+        30,
+        18,
+        30
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
       "id": "pad-walk",
       "label": "Quay walk",
       "prefab": "straight-corridor",
       "position": [
         0,
         0,
-        -27
+        -25
       ],
       "size": [
         9.5,
         9.5,
-        26
+        22
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
@@ -249,14 +361,32 @@
       "label": "West walk",
       "prefab": "straight-corridor",
       "position": [
-        -26,
+        -27.5,
         0,
-        -52
+        -48
       ],
       "size": [
         9.5,
         9.5,
-        28
+        25
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "west-end",
+      "label": "West pier end",
+      "prefab": "straight-corridor",
+      "position": [
+        -93,
+        0,
+        -48
+      ],
+      "size": [
+        9.5,
+        9.5,
+        18
       ],
       "yaw": 90,
       "materialPreset": "industrial-red",
@@ -267,14 +397,32 @@
       "label": "East walk",
       "prefab": "straight-corridor",
       "position": [
-        26,
+        27.5,
         0,
-        -52
+        -48
       ],
       "size": [
         9.5,
         9.5,
-        28
+        25
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "east-end",
+      "label": "East pier end",
+      "prefab": "straight-corridor",
+      "position": [
+        93,
+        0,
+        -48
+      ],
+      "size": [
+        9.5,
+        9.5,
+        18
       ],
       "yaw": 90,
       "materialPreset": "industrial-red",
@@ -285,14 +433,14 @@
       "label": "Gallery stair",
       "prefab": "straight-corridor",
       "position": [
-        -52,
+        -62,
         0,
-        -78
+        -81
       ],
       "size": [
         9.5,
         9.5,
-        28
+        46
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -303,14 +451,14 @@
       "label": "Gallery passage",
       "prefab": "straight-corridor",
       "position": [
-        -27,
+        -33,
         0,
-        -104
+        -116
       ],
       "size": [
         9.5,
         9.5,
-        26
+        34
       ],
       "yaw": 90,
       "materialPreset": "industrial-green",
@@ -321,14 +469,14 @@
       "label": "Generator passage",
       "prefab": "straight-corridor",
       "position": [
-        27,
+        33,
         0,
-        -104
+        -116
       ],
       "size": [
         9.5,
         9.5,
-        26
+        34
       ],
       "yaw": 90,
       "materialPreset": "industrial-red",
@@ -339,14 +487,14 @@
       "label": "Generator stair",
       "prefab": "straight-corridor",
       "position": [
-        52,
+        62,
         0,
-        -78
+        -81
       ],
       "size": [
         9.5,
         9.5,
-        28
+        46
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -359,12 +507,12 @@
       "position": [
         0,
         0,
-        -77
+        -80
       ],
       "size": [
         9.5,
         9.5,
-        26
+        40
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
@@ -372,21 +520,105 @@
     },
     {
       "id": "mast-shaft",
-      "label": "Mast shaft",
+      "label": "Mast hatch",
       "prefab": "straight-corridor",
       "position": [
         0,
-        22.5,
-        -104
+        86.5,
+        -116
       ],
       "size": [
         9.5,
         9.5,
-        29
+        9
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
       "pitch": 90,
+      "angledAlong": "z"
+    },
+    {
+      "id": "mast-cellar-west",
+      "label": "Mast locker, west",
+      "prefab": "box-room",
+      "position": [
+        -22,
+        16,
+        -116
+      ],
+      "size": [
+        12,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "mast-cellar-north",
+      "label": "Mast cellar, north",
+      "prefab": "box-room",
+      "position": [
+        0,
+        0,
+        -139
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "quay-hold",
+      "label": "Quay hold",
+      "prefab": "box-room",
+      "position": [
+        29,
+        0,
+        0
+      ],
+      "size": [
+        18,
+        12,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
       "angledAlong": "z"
     }
   ],
@@ -475,6 +707,52 @@
         ]
       },
       "b": {
+        "roomId": "west-pier",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "west-end-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "west-pier",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "west-end",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "west-end-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "west-end",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
         "roomId": "west-jammer",
         "port": "positiveX",
         "offset": [
@@ -521,6 +799,52 @@
         ]
       },
       "b": {
+        "roomId": "east-pier",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-end-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "east-pier",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "east-end",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-end-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "east-end",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
         "roomId": "east-jammer",
         "port": "negativeX",
         "offset": [
@@ -536,7 +860,7 @@
         6
       ],
       "a": {
-        "roomId": "west-jammer",
+        "roomId": "west-pier",
         "port": "negativeZ",
         "offset": [
           0,
@@ -617,7 +941,7 @@
         "port": "negativeX",
         "offset": [
           0,
-          0
+          -36
         ]
       }
     },
@@ -632,7 +956,7 @@
         "port": "positiveX",
         "offset": [
           0,
-          0
+          -36
         ]
       },
       "b": {
@@ -705,7 +1029,7 @@
         ]
       },
       "b": {
-        "roomId": "east-jammer",
+        "roomId": "east-pier",
         "port": "negativeZ",
         "offset": [
           0,
@@ -753,6 +1077,52 @@
       "b": {
         "roomId": "mast-base",
         "port": "positiveZ",
+        "offset": [
+          0,
+          -36
+        ]
+      }
+    },
+    {
+      "id": "east-ledge-lip",
+      "openingSize": [
+        15,
+        11
+      ],
+      "a": {
+        "roomId": "mast-base",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -10
+        ]
+      },
+      "b": {
+        "roomId": "east-ledge",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "west-ledge-lip",
+      "openingSize": [
+        15,
+        11
+      ],
+      "a": {
+        "roomId": "mast-base",
+        "port": "negativeX",
+        "offset": [
+          0,
+          16
+        ]
+      },
+      "b": {
+        "roomId": "west-ledge",
+        "port": "positiveX",
         "offset": [
           0,
           0
@@ -804,6 +1174,75 @@
           0
         ]
       }
+    },
+    {
+      "id": "mast-cellar-west-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "mast-base",
+        "port": "negativeX",
+        "offset": [
+          0,
+          -20
+        ]
+      },
+      "b": {
+        "roomId": "mast-cellar-west",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "mast-cellar-north-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "mast-base",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          -36
+        ]
+      },
+      "b": {
+        "roomId": "mast-cellar-north",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "quay-hold-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "kestrel-quay",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "quay-hold",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "devices": [
@@ -844,7 +1283,7 @@
       "position": [
         0,
         0,
-        -6
+        -8
       ]
     }
   ],
@@ -856,12 +1295,12 @@
     },
     {
       "id": "gallery-door",
-      "connectionId": "gallery-mast-out",
+      "connectionId": "west-gallery-in",
       "deviceId": "west-jammer-kill"
     },
     {
       "id": "hall-door",
-      "connectionId": "mast-hall-in",
+      "connectionId": "hall-east-in",
       "deviceId": "east-jammer-kill"
     },
     {
@@ -875,6 +1314,21 @@
       "connectionId": "mast-shaft-in",
       "deviceId": "mast-power",
       "kind": "force-field"
+    },
+    {
+      "id": "mast-cellar-west-door",
+      "connectionId": "mast-cellar-west-gate",
+      "deviceId": "mast-uplink"
+    },
+    {
+      "id": "mast-cellar-north-door",
+      "connectionId": "mast-cellar-north-gate",
+      "deviceId": "mast-uplink"
+    },
+    {
+      "id": "quay-hold-door",
+      "connectionId": "quay-hold-gate",
+      "deviceId": "mast-uplink"
     }
   ],
   "entities": [
@@ -887,6 +1341,28 @@
         6,
         0,
         -6
+      ]
+    },
+    {
+      "id": "west-pier-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "west-pier",
+      "position": [
+        -14,
+        1,
+        4
+      ]
+    },
+    {
+      "id": "east-pier-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "east-pier",
+      "position": [
+        14,
+        1,
+        -4
       ]
     },
     {
@@ -939,9 +1415,42 @@
       "type": "fighter",
       "roomId": "mast-base",
       "position": [
-        8,
-        2,
-        8
+        9,
+        -32,
+        9
+      ]
+    },
+    {
+      "id": "mast-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "mast-base",
+      "position": [
+        -9,
+        4,
+        -9
+      ]
+    },
+    {
+      "id": "ledge-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "east-ledge",
+      "position": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "ledge-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "west-ledge",
+      "position": [
+        -3,
+        0,
+        0
       ]
     },
     {
@@ -950,9 +1459,64 @@
       "type": "destroyer",
       "roomId": "mast-top",
       "position": [
-        5,
+        7,
+        1,
+        6
+      ]
+    },
+    {
+      "id": "cellar-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "mast-cellar-west",
+      "position": [
+        -2,
         0,
-        5
+        0
+      ]
+    },
+    {
+      "id": "cellar-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "mast-cellar-north",
+      "position": [
+        -2.5,
+        0,
+        -2
+      ]
+    },
+    {
+      "id": "cellar-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "mast-cellar-north",
+      "position": [
+        2.5,
+        0,
+        -2
+      ]
+    },
+    {
+      "id": "hold-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "quay-hold",
+      "position": [
+        2,
+        0,
+        -4.5
+      ]
+    },
+    {
+      "id": "hold-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "quay-hold",
+      "position": [
+        2,
+        0,
+        4.5
       ]
     },
     {
@@ -989,6 +1553,28 @@
       ]
     },
     {
+      "id": "west-pier-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "west-pier",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "east-pier-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "east-pier",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "id": "west-repair",
       "kind": "pickup",
       "type": "health",
@@ -1011,13 +1597,35 @@
       ]
     },
     {
+      "id": "east-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "east-jammer",
+      "position": [
+        0,
+        0,
+        8
+      ]
+    },
+    {
+      "id": "hall-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "generator-hall",
+      "position": [
+        6,
+        0,
+        6
+      ]
+    },
+    {
       "id": "mast-ammo",
       "kind": "pickup",
       "type": "pulseAmmo",
       "roomId": "mast-base",
       "position": [
         -9,
-        0,
+        -34,
         9
       ]
     },
@@ -1028,8 +1636,30 @@
       "roomId": "mast-base",
       "position": [
         9,
-        0,
+        -34,
         -9
+      ]
+    },
+    {
+      "id": "ledge-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "east-ledge",
+      "position": [
+        3,
+        -3,
+        4
+      ]
+    },
+    {
+      "id": "ledge-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "west-ledge",
+      "position": [
+        -3,
+        -3,
+        4
       ]
     },
     {
@@ -1038,9 +1668,20 @@
       "type": "health",
       "roomId": "mast-top",
       "position": [
-        -6,
+        -8,
         0,
-        6
+        8
+      ]
+    },
+    {
+      "id": "top-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "mast-top",
+      "position": [
+        8,
+        0,
+        -8
       ]
     },
     {
@@ -1078,7 +1719,7 @@
         -8
       ],
       "enemyType": "fighter",
-      "count": 3,
+      "count": 2,
       "intervalSeconds": 9,
       "maxAlive": 1
     },
@@ -1086,9 +1727,9 @@
       "id": "top-fab",
       "roomId": "mast-top",
       "position": [
-        -8,
+        -9,
         0,
-        -8
+        -9
       ],
       "enemyType": "scout",
       "count": 3,
@@ -1135,15 +1776,15 @@
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 140,
-    "maxPulseAmmo": 260
+    "initialPulseAmmo": 220,
+    "maxPulseAmmo": 360
   },
   "story": {
     "messages": [
       {
         "id": "ds:msg-start",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "We're home and we're deaf. The Consortium put jammers on both sides of the quay, so no rescue, no press, no lawyers. Kill both jammers together, power the old mast and get us back on air.",
+        "text": "We're home and we're deaf. The Consortium put a jammer at each end of the pier, so no rescue, no press, no lawyers. Kill both together, power the old mast, climb it and get us back on air.",
         "trigger": {
           "on": "start"
         }
@@ -1159,7 +1800,7 @@
       {
         "id": "ds:msg-west",
         "speaker": "FOREMAN",
-        "text": "THE JAMMERS ARE PAIRED. KILL ONE ALONE AND THE OTHER RESTARTS IT. FIFTEEN SECONDS.",
+        "text": "THE JAMMERS ARE PAIRED. KILL ONE ALONE AND THE OTHER RESTARTS IT. FIFTEEN SECONDS, FROM ONE END OF THE PIER TO THE OTHER. I HAVE DONE THE ARITHMETIC. FLY FASTER.",
         "trigger": {
           "on": "enter",
           "roomId": "west-jammer"
@@ -1177,7 +1818,7 @@
       {
         "id": "ds:msg-power",
         "speaker": "FOREMAN",
-        "text": "MAST POWER RESTORED. THE SHAFT IS OPEN. A HEAVY UNIT IS WAITING AT THE TOP. IT IS FACING THE DOOR.",
+        "text": "MAST POWER RESTORED. ONE HUNDRED METRES. THE LEDGES ARE OCCUPIED. A HEAVY UNIT IS WAITING AT THE TOP. IT TURNS SLOWLY.",
         "trigger": {
           "on": "device",
           "deviceId": "mast-power"
@@ -1186,7 +1827,7 @@
       {
         "id": "ds:msg-uplink",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "We're on air. Hana's on the line, the dorm crew's on the line, and so is half the sector. Now they know where we are too. Come home.",
+        "text": "We're on air. Hana's on the line, and so is half the sector. Which means they know where we are: drop ships at the foot of the mast, and something in the quay hold. Dive, Two.",
         "trigger": {
           "on": "device",
           "deviceId": "mast-uplink"
@@ -1208,6 +1849,15 @@
         "trigger": {
           "on": "enter",
           "roomId": "generator-hall"
+        }
+      },
+      {
+        "id": "ds:msg-mast",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Straight up. Don't look down. Well, you will on the way back.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "mast-base"
         }
       }
     ],
@@ -1242,7 +1892,7 @@
         "position": [
           6,
           0,
-          -6
+          -7
         ],
         "name": "Teo Mori"
       },

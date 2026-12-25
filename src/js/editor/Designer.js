@@ -4,6 +4,8 @@ import doorDialog from './DoorDialog.js';
 import escapeDialog from './EscapeDialog.js';
 import { generatorsDialog, relayRulesDialog } from './RelayRulesDialog.js';
 import storyDialog from './StoryDialog.js';
+import campaignDialog from './CampaignDialog.js';
+import UserCampaignLibrary from '../core/UserCampaignLibrary.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
 import { storyPlacements } from './StoryContent.js';
 import EditorDocument, { createDocument } from './EditorDocument.js';
@@ -38,7 +40,8 @@ host.innerHTML = `
     <div class="brand"><span>Kestrel Salvage</span><h1>Level designer</h1><a href="/" class="back-link">Back to game</a><button id="open-tutorial" class="link-button">Tutorial</button></div>
     <nav aria-label="Document controls">
       <div class="nav-group" role="group" aria-label="Open"><button id="new" title="Starter worlds, an empty room, your levels or a file">New or open…</button></div>
-      <div class="nav-group" role="group" aria-label="Mission"><button id="story-settings" aria-label="Story &amp; radio…" title="Story &amp; radio: messages, data logs and miners">Story…</button><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
+      <div class="nav-group" role="group" aria-label="Story"><button id="campaign-settings" aria-label="Story line…" title="Story line: put this mine in a campaign; write its opening, briefing and ending">Story line…</button><button id="story-settings" aria-label="Radio messages…" title="Radio messages, data logs and miners inside this mine">Radio…</button></div>
+      <div class="nav-group" role="group" aria-label="Mission"><button id="escape-settings" aria-label="Reactor escape…" title="Reactor escape countdown">Escape…</button><button id="relay-rules" aria-label="Team &amp; choice relays…" title="Team and choice relays">Relays…</button><button id="generator-settings" aria-label="Robot generators…" title="Robot generators">Generators…</button></div>
       <div class="nav-group" role="group" aria-label="Test and save"><button id="playtest" class="primary">Playtest level</button><button id="save-library">Save to My Levels</button><button id="save-library-copy" hidden>Save a copy</button><button id="export">Export JSON</button></div>
     </nav>
     <input id="file" type="file" accept=".json,application/json" hidden />
@@ -170,7 +173,7 @@ for (const key of ['position', 'size', 'place-position', 'content-position']) {
 }
 
 let model = new EditorDocument();
-const userLevels = new UserLevelLibrary();
+const userLevels = new UserLevelLibrary(), userCampaigns = new UserCampaignLibrary();
 let libraryKey = new URLSearchParams(location.search).get('level');
 /** @type {string | null} */ let librarySnapshot = null;
 let libraryNotice = '';
@@ -582,6 +585,13 @@ element('escape-settings').onclick = () => { positionMenu(); if (menu) { escapeD
 element('relay-rules').onclick = () => { positionMenu(); if (menu) { relayRulesDialog(model, menu, commit); viewport.controls.enabled = false; } };
 element('generator-settings').onclick = () => { positionMenu(); if (menu) { generatorsDialog(model, menu, commit); viewport.controls.enabled = false; } };
 element('story-settings').onclick = () => { positionMenu(); if (menu) { storyDialog(model, menu, commit); viewport.controls.enabled = false; } };
+/** @type {import('./CampaignDialog.js').CampaignDialogContext | null} */ let campaignContext = null;
+element('campaign-settings').onclick = () => {
+  positionMenu(); if (!menu) return;
+  campaignContext ??= { menu, campaigns: userCampaigns, levelKey: () => libraryKey, save: () => (saveToLibrary(false) ? libraryKey : null),
+    openRadio: () => element('story-settings').click(), notice: message => { element('notice').textContent = message; } };
+  campaignDialog(campaignContext); viewport.controls.enabled = false;
+};
 element('fit-opening').onclick = () => perform(() => model.fitOpening(select('opening-connection').value));
 element('properties').onsubmit = event => {
   event.preventDefault();
@@ -669,7 +679,8 @@ function saveToLibrary(asCopy) {
     tutorial.update(model.document, { saved: true });
     refresh(false); saveDraft();
     element('notice').textContent = `${userLevels.persistent ? 'Saved to My Levels.' : 'Not saved to My Levels.'} ${userLevels.status}`;
-  } catch (error) { report(error); }
+    return true;
+  } catch (error) { report(error); return false; }
 }
 element('save-library').onclick = () => saveToLibrary(false);
 element('save-library-copy').onclick = () => saveToLibrary(true);

@@ -30,14 +30,14 @@ The library re-reads saved data before mutations. If another tab changed or dele
 
 Chain your levels into an ordered campaign with a briefing before each mission. Campaigns are listed at the top of **MY LEVELS**.
 
-1. Choose **New campaign**, then give it a name and an optional description.
+1. Choose **New campaign**, then give it a name, an optional description, an **opening** (shown before mission 1) and an **ending** (shown after the last mission). **Story line** edits these later. The builder's **Story line…** button does the same and adds the mine you are editing.
 2. Pick a level under **Level** and choose **Add mission**. Repeat for each mission. **Earlier** and **Later** reorder them; **Remove** drops one.
 3. Choose **Briefing** on a mission to write what the pilot reads before launch (up to 800 characters).
 4. Choose **Start campaign**. Each mission opens with its briefing screen: **LAUNCH MISSION** or **BACK TO MY LEVELS**. After extraction, **NEXT MISSION** opens the next briefing.
 
 Each campaign keeps its own progress: **Continue · Mission N** resumes at the first mission not yet extracted, and **Reset progress** starts over. Progress follows a mission when you reorder, so reordering never loses it. Campaigns refer to your saved levels, so editing a level in the designer updates every campaign that uses it. Deleting a level warns which campaigns use it; those campaigns then show it as missing until you remove or replace it.
 
-**Export campaign** downloads one `.campaign.json` file with every level embedded, plus the name, description and briefings (not your progress). **Import campaign** adds its levels to My Levels as new entries and creates the campaign; if the file is invalid or My Levels lacks room, nothing is added. Up to 16 campaigns of up to 16 missions each are saved in this browser (`descended.campaigns.v1`), alongside the 32-level limit. User campaigns never change built-in campaign progress.
+**Export campaign** downloads one `.campaign.json` file with every level embedded, plus the name, description, opening, briefings and ending (not your progress). **Import campaign** adds its levels to My Levels as new entries and creates the campaign; if the file is invalid or My Levels lacks room, nothing is added. Up to 16 campaigns of up to 16 missions each are saved in this browser (`descended.campaigns.v1`), alongside the 32-level limit. User campaigns never change built-in campaign progress.
 
 ## Next steps
 

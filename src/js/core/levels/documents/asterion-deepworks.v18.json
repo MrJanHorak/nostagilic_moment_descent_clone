@@ -2984,6 +2984,105 @@
       ]
     },
     {
+      "id": "deck-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "observation-deck",
+      "position": [
+        10,
+        1,
+        -10
+      ]
+    },
+    {
+      "id": "deck-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "observation-deck",
+      "position": [
+        -10,
+        0,
+        10
+      ]
+    },
+    {
+      "id": "reservoir-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "coolant-reservoir",
+      "position": [
+        0,
+        3,
+        10
+      ]
+    },
+    {
+      "id": "power-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "power-control",
+      "position": [
+        -4,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "cargo-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "cargo-marshalling",
+      "position": [
+        4,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "overlook-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "reactor-overlook",
+      "position": [
+        0,
+        4,
+        3
+      ]
+    },
+    {
+      "id": "lower-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "lower-freight",
+      "position": [
+        -3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "quay-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "extraction-quay",
+      "position": [
+        8,
+        2,
+        -7
+      ]
+    },
+    {
+      "id": "vault-destroyer",
+      "kind": "enemy",
+      "type": "destroyer",
+      "roomId": "reactor-vault",
+      "position": [
+        8,
+        0,
+        -6
+      ]
+    },
+    {
       "id": "extraction",
       "kind": "exit",
       "roomId": "extraction-quay",
@@ -3014,7 +3113,8 @@
     "requiredEnemyIds": [
       "transfer-guard",
       "pump-guard",
-      "vault-fighter"
+      "vault-fighter",
+      "vault-destroyer"
     ],
     "requiredDeviceIds": [
       "power-relay",
@@ -3025,12 +3125,12 @@
     "exitId": "extraction",
     "escape": {
       "triggerDeviceId": "primary-reactor",
-      "durationSeconds": 120
+      "durationSeconds": 75
     }
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 120,
+    "initialPulseAmmo": 140,
     "maxPulseAmmo": 300
   },
   "story": {
@@ -3109,7 +3209,7 @@
       {
         "id": "dw:msg-rupture",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "It's rupturing. Two minutes to the south quay. Move!",
+        "text": "It's rupturing. Seventy-five seconds to the south quay, and the overhead hatch is your quickest way. They'll be waiting. Move!",
         "trigger": {
           "on": "device",
           "deviceId": "primary-reactor"
@@ -3122,6 +3222,15 @@
         "trigger": {
           "on": "enter",
           "roomId": "extraction-quay"
+        }
+      },
+      {
+        "id": "dw:msg-vault-destroyer",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Another security frame, right by the core. The front plate shrugs off everything. It turns slowly, so get in close, circle it and hit the back.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "reactor-vault"
         }
       }
     ],
@@ -3192,5 +3301,33 @@
         "name": "Inés Varga"
       }
     ]
-  }
+  },
+  "generators": [
+    {
+      "id": "vault-fab",
+      "roomId": "reactor-vault",
+      "position": [
+        11,
+        0,
+        6
+      ],
+      "enemyType": "scout",
+      "count": 4,
+      "intervalSeconds": 5,
+      "maxAlive": 2
+    },
+    {
+      "id": "concourse-fab",
+      "roomId": "observation-deck",
+      "position": [
+        12,
+        0,
+        12
+      ],
+      "enemyType": "fighter",
+      "count": 2,
+      "intervalSeconds": 8,
+      "maxAlive": 1
+    }
+  ]
 }

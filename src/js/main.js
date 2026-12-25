@@ -35,6 +35,7 @@ import { RunStats, debrief } from './core/MissionDebrief.js';
 import { GhostStore, GhostTrack, ghostKey, ghostPosition } from './core/PersonalBestGhost.js';
 import GhostMarker from './effects/GhostMarker.js';
 import ReactorDrama from './effects/ReactorDrama.js';
+import RoomAir from './effects/RoomAir.js';
 import { REGEN_DELAY_MS } from './core/Pilot.js';
 import { FINAL_CHOICE, campaignDocuments, campaignEnding } from './core/levels/Campaign.js';
 import { createGameServerApi, leaderboardLines, savedServer } from './net/GameServerApi.js';
@@ -90,6 +91,7 @@ export default class Game {
     this.lastStorySummary = null;
     this.failureReason = null;
     this.exploration = null;
+    /** @type {RoomAir | null} */ this.roomAir = null;
     this.currentLevelIndex = 0;
     this.importedLevelIndex = null;
     /** The user campaign mission being played, if any. @type {{key: string, missionId: string} | null} */
@@ -125,6 +127,7 @@ export default class Game {
       await this.levelManager.initMaterials();
       this.levelManager.loadLevel(0); // Static flight arena preview; no live session yet.
       if (!this.uiManager.createStartScreen()) throw new Error('Unable to create the start screen');
+      if (new URLSearchParams(globalThis.window?.location?.search).has('my-levels')) this.showUserLevels(); // The builder links straight here.
       this.initVr();
       this.initMenuMusic();
       this.startLoop();
@@ -388,6 +391,7 @@ export default class Game {
       }
       this.exploration = !endless && level.sourceDocument ? new ExplorationMap(level.sourceDocument) : null;
       this.exploration?.update(this.spaceship.group.position);
+      this.roomAir = new RoomAir(this.exploration?.document);
       if (this.cockpit) this.cockpit.lastUpdate = -Infinity;
       if (this.caveParticles) this.caveParticles.visible = this.levelManager.currentLevel?.kind !== 'arena';
       this.enemyManager.setLevelSegments(this.levelManager.getLevelSegments());
@@ -613,7 +617,8 @@ export default class Game {
       this.submitToLeaderboard(rated);
     };
     // Online teams that finish the final mission see the epilogue too.
-    this.lastEnding = progress || (this.online && this.coop) ? this.campaignEndingFor(rated) : null;
+    this.lastEnding = campaignProgress?.ending ? { title: campaignProgress.name.toUpperCase(), text: campaignProgress.ending }
+      : progress || (this.online && this.coop) ? this.campaignEndingFor(rated) : null;
     if (this.lastEnding && this.uiManager.showEpilogue) this.uiManager.showEpilogue(this.lastEnding, showResults);
     else showResults();
     return true;
@@ -658,7 +663,7 @@ export default class Game {
     if (!found) { this.uiManager.showMessage?.('That campaign mission is no longer available.', 2500, '#ffce77'); return false; }
     const { campaign, mission, entry } = found;
     this.uiManager.hideLevelSelect();
-    this.uiManager.showCampaignBriefing({ campaignName: campaign.name, index, total: campaign.missions.length, levelName: entry.document.name, briefing: mission.briefing },
+    this.uiManager.showCampaignBriefing({ campaignName: campaign.name, index, total: campaign.missions.length, levelName: entry.document.name, briefing: mission.briefing, opening: index === 0 ? campaign.opening : '' },
       () => this.startLevelDocument(entry.document, { key, missionId: mission.id }), () => this.showUserLevels());
     return true;
   }
@@ -685,7 +690,10 @@ export default class Game {
     const { campaigns } = this.uiManager.userLibraries();
     try {
       const result = campaigns.recordCompletion(this.userCampaign.key, this.userCampaign.missionId);
-      return { ...result, name: campaigns.get(this.userCampaign.key)?.name ?? 'Campaign' };
+      const campaign = campaigns.get(this.userCampaign.key);
+      // The author's ending plays when the last mission is flown and none are left.
+      const over = result.completed === result.total && this.nextUserCampaignIndex() === null;
+      return { ...result, name: campaign?.name ?? 'Campaign', ending: over ? campaign?.ending ?? '' : '' };
     } catch (error) {
       console.warn('Campaign progress was not recorded.', error);
       return null;
@@ -980,6 +988,8 @@ export default class Game {
     if (environment?.entered) this.uiManager.showMessage(environment.entered === 'lava'
       ? 'LAVA CONTACT · Move clear of the surface' : 'WATER / COOLANT · Surface contact', 1800, environment.entered === 'lava' ? '#ff9944' : '#70dce8');
     if (environment?.damage && !this.online) this.gameState.takeDamage(environment.damage, undefined, null, { cause: 'hazard surface' });
+    // The server owns ammunition online.
+    if (!this.online && !this.anarchy && this.levelManager.currentLevel?.sourceDocument) for (const pilot of this.gameState.pilots) if (pilot.chargePulse(delta) && pilot.local) this.uiManager.updateWeaponUI();
     // Every other pilot touches lava and water too (each with their own damage cadence).
     if (this.levelManager.environment && !this.online) for (const pilot of this.gameState.pilots) {
       if (pilot.local || !pilot.alive || !pilot.position) continue;
@@ -1357,6 +1367,9 @@ export default class Game {
         const aim = this.shipView.update(this.levelManager.solidColliders);
         this.uiManager?.updateShipView?.(aim);
       }
+      // Large halls have clearer air than tunnels. The escape drama thickens whatever is there.
+      const fog = /** @type {THREE.FogExp2 | null} */ (this.scene.fog), haze = this.roomAir?.update(this.exploration?.current, Math.min(delta, 0.1));
+      if (fog && haze) { if (this.reactorDrama?.fogBase) this.reactorDrama.fogBase.density = haze; if (!this.reactorDrama?.active) fog.density = haze; }
       // After ShipView has posed the camera: the escape drama may shake it for this frame.
       this.reactorDrama?.frame(Math.min(delta, 0.1), { phase: this.session.phase,
         remainingMs: this.mission?.remainingEscapeMs(this.session.timeMs) ?? null, durationMs: (this.mission?.definition.escape?.durationSeconds ?? 0) * 1000 });

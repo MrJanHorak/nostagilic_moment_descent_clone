@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 import { portFrame, connectableFace } from '../src/js/core/levels/document/RoomMath.js';
 import { sharedOpening } from '../src/js/editor/ConnectionTools.js';
+import { kit } from './lib/missionKit.mjs';
 import { validateLevelDocument } from '../src/js/core/levels/document/validateLevelDocument.js';
 
 const rooms = [], connections = [], devices = [], doors = [], entities = [];
@@ -109,7 +110,7 @@ const story = {
     say('msg-sump', V, "Careful in the sump. It's the lowest point in the works, so it floods first.", { on: 'enter', roomId: sump.id }),
     say('msg-evac', V, "Evac lift control. Once it's powered the whole lift line lights up. If the Consortium is watching, they'll see it.", { on: 'enter', roomId: evac.id }),
     say('msg-destroyer', F, "THAT UNIT WAS ORDERED TO FLOOD THE LOWER WORKS. IT WILL NOT.", { on: 'defeat', enemyId: 'asset-destroyer' }),
-    say('msg-override', F, "WARNING. CONSORTIUM OVERRIDE RECEIVED. RESERVOIR RELEASE IN SEVENTY-FIVE SECONDS. I CANNOT STOP IT. GO.", { on: 'device', deviceId: 'evac-power' }),
+    say('msg-override', F, "WARNING. CONSORTIUM OVERRIDE RECEIVED. RESERVOIR RELEASE IN SIXTY SECONDS. I CANNOT STOP IT. GO.", { on: 'device', deviceId: 'evac-power' }),
     say('msg-run', V, "Up the evac shaft, across the pump hall, back to the dock. Anyone aboard rides with you. Move!", { on: 'device', deviceId: 'evac-power' }),
     say('msg-platform', V, "Lift top. Pump hall, gallery, dock. You know the way.", { on: 'enter', roomId: platform.id }),
   ],
@@ -131,12 +132,22 @@ const story = {
   ],
 };
 
-const document = { formatVersion: 14, id: 'the-seal', name: 'The Seal', rooms, connections, devices, doors, entities,
+let document = { formatVersion: 16, id: 'the-seal', name: 'The Seal', rooms, connections, devices, doors, entities,
   playerSpawn: { roomId: dock.id, position: [0, 0, 8], rotation: [0, 0, 0, 1] },
   mission: { type: 'relay-clear-and-exit', requiredEnemyIds: ['ante-fighter-west', 'ante-fighter-east', 'asset-destroyer'],
-    requiredDeviceIds: devices.map(device => device.id), exitId: 'dock-exit', escape: { triggerDeviceId: 'evac-power', durationSeconds: 75 } },
-  combat: { pulseDamage: 10, initialPulseAmmo: 100, maxPulseAmmo: 250 }, story };
+    requiredDeviceIds: devices.map(device => device.id), exitId: 'dock-exit', escape: { triggerDeviceId: 'evac-power', durationSeconds: 60 } },
+  combat: { pulseDamage: 10, initialPulseAmmo: 140, maxPulseAmmo: 260 }, story };
+// December 24: a tougher way home. Powering the lift opens two service bays along it.
+{
+  const k = kit(document);
+  k.ambush('pump-service-bay', 'Pump service bay', k.find('pump-hall'), 0, 1, 'evac-power', [['pump-bay-fighter', 'fighter'], ['pump-bay-scout', 'scout']]);
+  k.ambush('gallery-service-bay', 'Gallery service bay', k.find('shaft-gallery'), 2, 1, 'evac-power', [['gallery-bay-scout', 'scout']], { at: [-14, 0, 0], size: [10, 8, 10] });
+  k.enemy('dorm-fighter', 'fighter', 'lower-dorms', [-10, 3, -8]); k.enemy('platform-fighter', 'fighter', 'evac-platform', [-6, 1, -6]);
+  k.generator('smelter-fab', 'old-smelter', [6, 0, -6], 'scout', 3, 6, 1);
+  k.pickup('platform-repair', 'health', 'evac-platform', [-6, 0, 6]); k.pickup('dorm-ammo-2', 'pulseAmmo', 'lower-dorms', [-12, 0, -2]);
+  document = { ...document, ...k.parts(), story: { ...story, messages: [...story.messages, say('msg-bays', V, "Service bays opening along the route home. Somebody planned for this. Don't stop for them unless you must.", { on: 'enter', roomId: 'evac-shaft' })] } };
+}
 const result = validateLevelDocument(document);
 if (!result.valid) throw new Error(result.errors.map(error => `${error.path}: ${error.message}`).join('\n'));
-writeFileSync(new URL('../src/js/core/levels/documents/the-seal.v14.json', import.meta.url), JSON.stringify(document, null, 2) + '\n');
-console.log(`${rooms.length} spaces, ${connections.length} passages, ${connections.length - rooms.length + 1} independent loops`);
+writeFileSync(new URL('../src/js/core/levels/documents/the-seal.v16.json', import.meta.url), JSON.stringify(document, null, 2) + '\n');
+console.log(`${document.rooms.length} spaces, ${document.connections.length} passages, ${document.connections.length - document.rooms.length + 1} independent loops`);

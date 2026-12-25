@@ -21,6 +21,7 @@ test('portable progress transfers campaign, hangar and daily records and rejects
   assert.equal(destination.getItem(PROGRESS_KEYS[0]), before);
   assert.throws(() => parseProgress('x'.repeat(1_000_001)), /large/);
 });
+import { MAP_EDITION } from '../src/js/core/MissionRating.js';
 import CampaignProgress, { CAMPAIGN_PROGRESS_KEY, formatMissionTime } from '../src/js/core/CampaignProgress.js';
 import Game from '../src/js/main.js';
 import createCampaign from '../src/js/core/levels/Campaign.js';
@@ -70,8 +71,18 @@ test('completions persist best score, best time and count, and report new record
   assert.equal(progress.saveStatus, 'saved');
   const reloaded = new CampaignProgress(() => storage);
   assert.deepEqual({ ...reloaded.get('signal-breach'), lastCompletedAt: undefined },
-    { completions: 3, bestScore: 1800, bestTimeMs: 90_000, lastCompletedAt: undefined, hardestDifficulty: 'pilot', mostRescued: 0, logIds: [] });
+    { completions: 3, bestScore: 1800, bestTimeMs: 90_000, lastCompletedAt: undefined, hardestDifficulty: 'pilot', mostRescued: 0, logIds: [], edition: MAP_EDITION });
   assert.ok(Object.isFrozen(reloaded.missions) && Object.isFrozen(reloaded.get('signal-breach')));
+});
+
+test('a rebuilt map drops the old best time and score but keeps the unlock, medal, miners and logs', () => {
+  const old = JSON.stringify({ version: 1, missions: { 'signal-breach': { completions: 3, bestScore: 9000, bestTimeMs: 21_000, lastCompletedAt: '2026-11-23T12:00:00Z', mostRescued: 2, logIds: ['a'], bestMedal: 'gold' } } });
+  const progress = new CampaignProgress(() => memoryStorage(old));
+  assert.ok(progress.isCompleted('signal-breach'));
+  const result = progress.recordCompletion(campaign[0], { score: 500, timeMs: 140_000, medal: 'bronze' });
+  assert.equal(result?.newBestTime, false); assert.equal(result?.firstCompletion, false);
+  const { completions, bestScore, bestTimeMs, mostRescued, bestMedal, edition } = /** @type {any} */ (progress.get('signal-breach'));
+  assert.deepEqual({ completions, bestScore, bestTimeMs, mostRescued, bestMedal, edition }, { completions: 4, bestScore: 500, bestTimeMs: 140_000, mostRescued: 2, bestMedal: 'gold', edition: MAP_EDITION });
 });
 
 test('malformed, future-version and hostile records fall back without rewriting stored data', () => {

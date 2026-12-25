@@ -36,14 +36,14 @@
       "label": "West pumphouse",
       "prefab": "box-room",
       "position": [
-        -52,
+        -60,
         0,
         0
       ],
       "size": [
-        24,
-        14,
-        24
+        28,
+        16,
+        28
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -64,14 +64,14 @@
       "label": "East pumphouse",
       "prefab": "box-room",
       "position": [
-        52,
+        60,
         0,
         0
       ],
       "size": [
-        24,
-        14,
-        24
+        28,
+        16,
+        28
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -92,9 +92,9 @@
       "label": "West valve room",
       "prefab": "box-room",
       "position": [
-        -52,
+        -66,
         0,
-        -48
+        -64
       ],
       "size": [
         20,
@@ -119,9 +119,9 @@
       "label": "East valve room",
       "prefab": "box-room",
       "position": [
-        52,
+        66,
         0,
-        -48
+        -64
       ],
       "size": [
         20,
@@ -148,12 +148,12 @@
       "position": [
         0,
         0,
-        -48
+        -64
       ],
       "size": [
-        24,
-        16,
-        24
+        44,
+        32,
+        44
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -169,18 +169,102 @@
       }
     },
     {
+      "id": "upper-bleed-room",
+      "label": "Upper bleed",
+      "prefab": "box-room",
+      "position": [
+        0,
+        46,
+        -64
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "lower-bleed-room",
+      "label": "Lower bleed",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -46,
+        -64
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "release-chamber",
+      "label": "Release chamber",
+      "prefab": "box-room",
+      "position": [
+        0,
+        0,
+        -124
+      ],
+      "size": [
+        32,
+        18,
+        32
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
       "id": "west-walk",
       "label": "West walk",
       "prefab": "straight-corridor",
       "position": [
-        -27,
+        -30,
         0,
         0
       ],
       "size": [
         9.5,
         9.5,
-        26
+        32
       ],
       "yaw": 90,
       "materialPreset": "industrial-blue",
@@ -191,14 +275,14 @@
       "label": "East walk",
       "prefab": "straight-corridor",
       "position": [
-        27,
+        30,
         0,
         0
       ],
       "size": [
         9.5,
         9.5,
-        26
+        32
       ],
       "yaw": 90,
       "materialPreset": "industrial-blue",
@@ -209,14 +293,14 @@
       "label": "West riser",
       "prefab": "straight-corridor",
       "position": [
-        -52,
+        -66,
         0,
-        -25
+        -34
       ],
       "size": [
         9.5,
         9.5,
-        26
+        40
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -227,14 +311,14 @@
       "label": "East riser",
       "prefab": "straight-corridor",
       "position": [
-        52,
+        66,
         0,
-        -25
+        -34
       ],
       "size": [
         9.5,
         9.5,
-        26
+        40
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -245,14 +329,14 @@
       "label": "West core line",
       "prefab": "straight-corridor",
       "position": [
-        -27,
+        -39,
         0,
-        -48
+        -64
       ],
       "size": [
         9.5,
         9.5,
-        30
+        34
       ],
       "yaw": 90,
       "materialPreset": "industrial-red",
@@ -263,16 +347,72 @@
       "label": "East core line",
       "prefab": "straight-corridor",
       "position": [
-        27,
+        39,
         0,
-        -48
+        -64
       ],
       "size": [
         9.5,
         9.5,
-        30
+        34
       ],
       "yaw": 90,
+      "materialPreset": "industrial-red",
+      "angledAlong": "z"
+    },
+    {
+      "id": "upper-pipe",
+      "label": "Upper pipe",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        27.5,
+        -64
+      ],
+      "size": [
+        9.5,
+        9.5,
+        23
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "pitch": 90,
+      "angledAlong": "z"
+    },
+    {
+      "id": "lower-pipe",
+      "label": "Lower pipe",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        -27.5,
+        -64
+      ],
+      "size": [
+        9.5,
+        9.5,
+        23
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "pitch": 90,
+      "angledAlong": "z"
+    },
+    {
+      "id": "release-walk",
+      "label": "Release walk",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        0,
+        -97
+      ],
+      "size": [
+        9.5,
+        9.5,
+        22
+      ],
+      "yaw": 0,
       "materialPreset": "industrial-red",
       "angledAlong": "z"
     },
@@ -283,15 +423,99 @@
       "position": [
         0,
         0,
-        -25
+        -28
       ],
       "size": [
         9.5,
         9.5,
-        22
+        28
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
+      "angledAlong": "z"
+    },
+    {
+      "id": "west-pump-bay",
+      "label": "West pump bay",
+      "prefab": "box-room",
+      "position": [
+        -81,
+        0,
+        0
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "east-pump-bay",
+      "label": "East pump bay",
+      "prefab": "box-room",
+      "position": [
+        81,
+        0,
+        0
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "drop-bay",
+      "label": "Steam bay",
+      "prefab": "box-room",
+      "position": [
+        29,
+        -10,
+        -64
+      ],
+      "size": [
+        14,
+        9,
+        16
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
       "angledAlong": "z"
     }
   ],
@@ -398,7 +622,7 @@
         "roomId": "west-pumphouse",
         "port": "negativeZ",
         "offset": [
-          0,
+          -6,
           0
         ]
       },
@@ -444,7 +668,7 @@
         "roomId": "east-pumphouse",
         "port": "negativeZ",
         "offset": [
-          0,
+          6,
           0
         ]
       },
@@ -573,6 +797,144 @@
       }
     },
     {
+      "id": "upper-pipe-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "pressure-core",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "upper-pipe",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "upper-pipe-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "upper-pipe",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "upper-bleed-room",
+        "port": "negativeY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lower-pipe-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "pressure-core",
+        "port": "negativeY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "lower-pipe",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lower-pipe-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "lower-pipe",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "lower-bleed-room",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "release-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "pressure-core",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "release-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "release-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "release-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "release-chamber",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
       "id": "core-return-in",
       "openingSize": [
         6,
@@ -617,6 +979,75 @@
           0
         ]
       }
+    },
+    {
+      "id": "west-pump-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "west-pumphouse",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "west-pump-bay",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-pump-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "east-pumphouse",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "east-pump-bay",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "drop-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "pressure-core",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -10
+        ]
+      },
+      "b": {
+        "roomId": "drop-bay",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "devices": [
@@ -625,7 +1056,7 @@
       "label": "West valve",
       "roomId": "west-valve-room",
       "position": [
-        4,
+        -4,
         0,
         -4
       ]
@@ -635,6 +1066,26 @@
       "label": "East valve",
       "roomId": "east-valve-room",
       "position": [
+        4,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "upper-bleed",
+      "label": "Upper bleed valve",
+      "roomId": "upper-bleed-room",
+      "position": [
+        4,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "lower-bleed",
+      "label": "Lower bleed valve",
+      "roomId": "lower-bleed-room",
+      "position": [
         -4,
         0,
         -4
@@ -643,11 +1094,11 @@
     {
       "id": "core-release",
       "label": "Pressure release",
-      "roomId": "pressure-core",
+      "roomId": "release-chamber",
       "position": [
         0,
         0,
-        -6
+        -9
       ]
     }
   ],
@@ -663,10 +1114,30 @@
       "deviceId": "east-valve"
     },
     {
+      "id": "release-gate",
+      "connectionId": "release-walk-in",
+      "deviceId": "upper-bleed"
+    },
+    {
       "id": "return-gate",
       "connectionId": "core-return-in",
       "deviceId": "core-release",
       "kind": "force-field"
+    },
+    {
+      "id": "west-pump-bay-door",
+      "connectionId": "west-pump-bay-gate",
+      "deviceId": "west-valve"
+    },
+    {
+      "id": "east-pump-bay-door",
+      "connectionId": "east-pump-bay-gate",
+      "deviceId": "east-valve"
+    },
+    {
+      "id": "drop-bay-door",
+      "connectionId": "drop-bay-gate",
+      "deviceId": "core-release"
     }
   ],
   "entities": [
@@ -676,9 +1147,20 @@
       "type": "scout",
       "roomId": "west-pumphouse",
       "position": [
-        6,
+        8,
         0,
-        -6
+        -8
+      ]
+    },
+    {
+      "id": "west-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "west-pumphouse",
+      "position": [
+        -7,
+        2,
+        6
       ]
     },
     {
@@ -687,9 +1169,20 @@
       "type": "scout",
       "roomId": "east-pumphouse",
       "position": [
-        -6,
+        -8,
         0,
-        -6
+        -8
+      ]
+    },
+    {
+      "id": "east-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "east-pumphouse",
+      "position": [
+        7,
+        2,
+        6
       ]
     },
     {
@@ -698,7 +1191,7 @@
       "type": "fighter",
       "roomId": "west-valve-room",
       "position": [
-        -4,
+        4,
         1,
         4
       ]
@@ -709,7 +1202,7 @@
       "type": "fighter",
       "roomId": "east-valve-room",
       "position": [
-        4,
+        -4,
         1,
         4
       ]
@@ -720,9 +1213,9 @@
       "type": "bomber",
       "roomId": "pressure-core",
       "position": [
-        -6,
-        2,
-        4
+        -14,
+        6,
+        12
       ]
     },
     {
@@ -731,9 +1224,119 @@
       "type": "destroyer",
       "roomId": "pressure-core",
       "position": [
-        5,
+        12,
         0,
         2
+      ]
+    },
+    {
+      "id": "core-warden-high",
+      "kind": "enemy",
+      "type": "destroyer",
+      "roomId": "pressure-core",
+      "position": [
+        -12,
+        6,
+        -12
+      ]
+    },
+    {
+      "id": "upper-guard",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "upper-bleed-room",
+      "position": [
+        -4,
+        0,
+        4
+      ]
+    },
+    {
+      "id": "lower-guard",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "lower-bleed-room",
+      "position": [
+        4,
+        1,
+        4
+      ]
+    },
+    {
+      "id": "release-destroyer",
+      "kind": "enemy",
+      "type": "destroyer",
+      "roomId": "release-chamber",
+      "position": [
+        8,
+        0,
+        4
+      ]
+    },
+    {
+      "id": "west-bay-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "west-pump-bay",
+      "position": [
+        -2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "west-bay-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "west-pump-bay",
+      "position": [
+        -2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "east-bay-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "east-pump-bay",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "east-bay-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "east-pump-bay",
+      "position": [
+        2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "steam-fighter-1",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "drop-bay",
+      "position": [
+        2,
+        0,
+        -3.5
+      ]
+    },
+    {
+      "id": "steam-fighter-2",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "drop-bay",
+      "position": [
+        2,
+        0,
+        3.5
       ]
     },
     {
@@ -766,7 +1369,7 @@
       "position": [
         -6,
         0,
-        6
+        10
       ]
     },
     {
@@ -777,7 +1380,7 @@
       "position": [
         6,
         0,
-        6
+        10
       ]
     },
     {
@@ -788,7 +1391,7 @@
       "position": [
         -6,
         0,
-        -6
+        6
       ]
     },
     {
@@ -799,7 +1402,7 @@
       "position": [
         6,
         0,
-        -6
+        6
       ]
     },
     {
@@ -808,9 +1411,75 @@
       "type": "health",
       "roomId": "pressure-core",
       "position": [
-        -8,
+        -16,
         0,
-        -8
+        -16
+      ]
+    },
+    {
+      "id": "core-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "pressure-core",
+      "position": [
+        16,
+        0,
+        -16
+      ]
+    },
+    {
+      "id": "core-repair-2",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "pressure-core",
+      "position": [
+        -16,
+        0,
+        16
+      ]
+    },
+    {
+      "id": "upper-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "upper-bleed-room",
+      "position": [
+        -5,
+        0,
+        -5
+      ]
+    },
+    {
+      "id": "lower-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "lower-bleed-room",
+      "position": [
+        5,
+        0,
+        -5
+      ]
+    },
+    {
+      "id": "release-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "release-chamber",
+      "position": [
+        11,
+        0,
+        11
+      ]
+    },
+    {
+      "id": "release-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "release-chamber",
+      "position": [
+        -11,
+        0,
+        -11
       ]
     },
     {
@@ -823,6 +1492,34 @@
         10
       ],
       "radius": 2
+    }
+  ],
+  "generators": [
+    {
+      "id": "core-fab",
+      "roomId": "pressure-core",
+      "position": [
+        17,
+        -8,
+        17
+      ],
+      "enemyType": "scout",
+      "count": 6,
+      "intervalSeconds": 6,
+      "maxAlive": 2
+    },
+    {
+      "id": "release-fab",
+      "roomId": "release-chamber",
+      "position": [
+        -11,
+        0,
+        11
+      ],
+      "enemyType": "fighter",
+      "count": 4,
+      "intervalSeconds": 7,
+      "maxAlive": 2
     }
   ],
   "playerSpawn": {
@@ -842,17 +1539,21 @@
   "mission": {
     "type": "relay-clear-and-exit",
     "requiredEnemyIds": [
-      "core-warden"
+      "core-warden",
+      "core-warden-high",
+      "release-destroyer"
     ],
     "requiredDeviceIds": [
       "west-valve",
       "east-valve",
+      "upper-bleed",
+      "lower-bleed",
       "core-release"
     ],
     "exitId": "drop-exit",
     "escape": {
       "triggerDeviceId": "core-release",
-      "durationSeconds": 60
+      "durationSeconds": 50
     },
     "linkedRelays": [
       {
@@ -860,14 +1561,21 @@
           "west-valve",
           "east-valve"
         ],
+        "windowSeconds": 12
+      },
+      {
+        "ids": [
+          "upper-bleed",
+          "lower-bleed"
+        ],
         "windowSeconds": 10
       }
     ]
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 100,
-    "maxPulseAmmo": 250
+    "initialPulseAmmo": 200,
+    "maxPulseAmmo": 320
   },
   "story": {
     "messages": [
@@ -882,7 +1590,7 @@
       {
         "id": "tv:msg-west",
         "speaker": "FOREMAN",
-        "text": "WEST VALVE. IT WILL HOLD FOR TEN SECONDS. THE EAST VALVE MUST TURN BEFORE IT LETS GO.",
+        "text": "WEST VALVE. IT WILL HOLD FOR TWELVE SECONDS. THE EAST VALVE MUST TURN BEFORE IT LETS GO.",
         "trigger": {
           "on": "enter",
           "roomId": "west-valve-room"
@@ -909,7 +1617,7 @@
       {
         "id": "tv:msg-core",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "That's a destroyer in the pressure core. Take it down together, then pull the release.",
+        "text": "Two heavies in the pressure core. One of you hold its eye, the other get behind it. Then two bleed valves: one straight up, one straight down.",
         "trigger": {
           "on": "enter",
           "roomId": "pressure-core"
@@ -918,10 +1626,28 @@
       {
         "id": "tv:msg-release",
         "speaker": "FOREMAN",
-        "text": "PRESSURE VENTING. THE CORE WILL FLOOD WITH STEAM IN SIXTY SECONDS. THE RETURN LINE IS OPEN. GO HOME.",
+        "text": "PRESSURE VENTING. THE CORE WILL FLOOD WITH STEAM IN FIFTY SECONDS. THE RETURN LINE IS OPEN. GO HOME.",
         "trigger": {
           "on": "device",
           "deviceId": "core-release"
+        }
+      },
+      {
+        "id": "tv:msg-bleed",
+        "speaker": "FOREMAN",
+        "text": "UPPER BLEED. SOMEONE MUST TURN THE LOWER ONE. ONE HUNDRED METRES BELOW YOU. TEN SECONDS. TRUST EACH OTHER.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "upper-bleed-room"
+        }
+      },
+      {
+        "id": "tv:msg-chamber",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Release chamber's open. One heavy, one fabricator. Whoever's hurt stays back; whoever isn't, circle.",
+        "trigger": {
+          "on": "device",
+          "deviceId": "lower-bleed"
         }
       }
     ],
@@ -935,7 +1661,7 @@
           6
         ],
         "title": "Station design note",
-        "text": "Two-valve interlock per Consortium safety standard 12: no single operator may vent the core. Valves must be turned within ten seconds of each other. Lone technicians: request a partner or don't touch it."
+        "text": "Two-valve interlock per Consortium safety standard 12: no single operator may vent the core. Valves must be turned within twelve seconds of each other. Lone technicians: request a partner or don't touch it."
       },
       {
         "id": "tv:log-shift",
@@ -943,7 +1669,7 @@
         "position": [
           6,
           0,
-          6
+          0
         ],
         "title": "Shift note",
         "text": "Mara's on west, I'm on east, radio check every five minutes. If FOREMAN shuts the station again we turn them together and walk out through the core. — D."

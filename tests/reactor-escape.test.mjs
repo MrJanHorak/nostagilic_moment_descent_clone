@@ -134,7 +134,7 @@ function fixture(t) {
 function activate(game, id) { game.spaceship.group.position.fromArray(game.levelManager.currentLevel.devices.find(device => device.id === id).position); return game.interact(); }
 function prepareEscape(game) {
   for (const enemy of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(enemy, { power: 1000 }, enemy.mesh.position);
-  activate(game, 'relay-coolant'); assert.equal(activate(game, 'relay-reactor'), true);
+  activate(game, 'relay-coolant'); activate(game, 'relay-rods'); assert.equal(activate(game, 'relay-reactor'), true);
 }
 
 test('real reactor interlock cannot open its gate or start a clock before required guards and coolant', t => {
@@ -142,9 +142,9 @@ test('real reactor interlock cannot open its gate or start a clock before requir
   assert.equal(activate(game, 'relay-reactor'), false); assert.equal(game.mission.escapeDeadline, null);
   assert.equal(interaction.activatedIds.has('relay-reactor'), false); assert.equal(interaction.closedConnections.has('return-loop'), true);
   assert(messages.at(-1).includes('INTERLOCK'));
-  activate(game, 'relay-coolant'); assert.equal(activate(game, 'relay-reactor'), false);
+  activate(game, 'relay-coolant'); assert.equal(activate(game, 'relay-reactor'), false); activate(game, 'relay-rods'); assert.equal(activate(game, 'relay-reactor'), false);
   for (const enemy of [...game.enemyManager.enemies]) game.enemyManager.hitEnemy(enemy, { power: 1000 }, enemy.mesh.position);
-  assert.equal(activate(game, 'relay-reactor'), true); assert.equal(game.mission.remainingEscapeMs(game.session.timeMs), 60000);
+  assert.equal(activate(game, 'relay-reactor'), true); assert.equal(game.mission.remainingEscapeMs(game.session.timeMs), 75000);
   assert(messages.at(-1).includes('REACTOR CRITICAL'));
   game.updateSimulation(0.8); assert.equal(interaction.closedConnections.has('return-loop'), false);
   game.pauseGame(); const left = game.mission.remainingEscapeMs(game.session.timeMs); game.updateSimulation(600); assert.equal(game.mission.remainingEscapeMs(game.session.timeMs), left);
@@ -153,17 +153,17 @@ test('real reactor interlock cannot open its gate or start a clock before requir
 test('real timeout precedes movement/extraction, awards no completion bonus, and restart rebuilds the closed escape gate', t => {
   const { game, results } = fixture(t); prepareEscape(game); const retired = game.mission;
   game.spaceship.group.position.copy(game.mission.exitPosition); const beforeScore = game.gameState.score;
-  game.updateSimulation(60); assert.equal(game.session.phase, 'dead'); assert.equal(game.failureReason, 'reactor');
+  game.updateSimulation(75); assert.equal(game.session.phase, 'dead'); assert.equal(game.failureReason, 'reactor');
   assert.equal(game.gameState.score, beforeScore); assert.deepEqual(results, ['dead']); assert.equal(game.session.tasks.size, 0);
   assert.equal(game.completeSession(), false); game.updateSimulation(100); assert.deepEqual(results, ['dead']);
   game.restartGame(); assert.notEqual(game.mission, retired); assert.equal(game.failureReason, null); assert.equal(game.gameState.playerHealth, 100);
   assert.equal(game.mission.escapeDeadline, null); assert.equal(game.levelManager.interaction.closedConnections.has('return-loop'), true);
-  assert.equal(game.levelManager.interaction.activatedIds.size, 0); game.updateSimulation(61); assert.notEqual(game.failureReason, 'reactor');
+  assert.equal(game.levelManager.interaction.activatedIds.size, 0); game.updateSimulation(76); assert.notEqual(game.failureReason, 'reactor');
 });
 
 test('successful extraction just before expiry stays complete; combat death and switching missions discard the old countdown', t => {
   const { game } = fixture(t); prepareEscape(game);
-  game.session.advance(59.9); game.spaceship.group.position.copy(game.mission.exitPosition); game.updateMission();
+  game.session.advance(74.9); game.spaceship.group.position.copy(game.mission.exitPosition); game.updateMission();
   assert.equal(game.session.phase, 'completed'); game.updateSimulation(100); assert.equal(game.session.phase, 'completed');
   game.restartGame(); game.updateSimulation(1 / 60); prepareEscape(game); game.gameState.takeDamage(100);
   assert.equal(game.session.phase, 'dead'); assert.equal(game.failureReason, 'combat');

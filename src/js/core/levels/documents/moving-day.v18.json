@@ -33,12 +33,12 @@
     },
     {
       "id": "service-ring",
-      "label": "Service ring",
+      "label": "Ring, south gate",
       "prefab": "box-room",
       "position": [
         0,
         0,
-        -52
+        -44
       ],
       "size": [
         24,
@@ -60,13 +60,69 @@
       "angledAlong": "z"
     },
     {
+      "id": "ring-south-west",
+      "label": "Ring, south-west",
+      "prefab": "box-room",
+      "position": [
+        -56,
+        0,
+        -44
+      ],
+      "size": [
+        18,
+        14,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-south-east",
+      "label": "Ring, south-east",
+      "prefab": "box-room",
+      "position": [
+        56,
+        0,
+        -44
+      ],
+      "size": [
+        18,
+        14,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
       "id": "west-transfer",
       "label": "West transfer station",
       "prefab": "box-room",
       "position": [
-        -52,
+        -56,
         0,
-        -52
+        -100
       ],
       "size": [
         24,
@@ -92,9 +148,9 @@
       "label": "East transfer station",
       "prefab": "box-room",
       "position": [
-        52,
+        56,
         0,
-        -52
+        -100
       ],
       "size": [
         24,
@@ -116,13 +172,124 @@
       "angledAlong": "z"
     },
     {
+      "id": "ring-north-west",
+      "label": "Ring, north-west",
+      "prefab": "box-room",
+      "position": [
+        -56,
+        0,
+        -156
+      ],
+      "size": [
+        18,
+        14,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-north-east",
+      "label": "Ring, north-east",
+      "prefab": "box-room",
+      "position": [
+        56,
+        0,
+        -156
+      ],
+      "size": [
+        18,
+        14,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "lift-top",
+      "label": "Lift top",
+      "prefab": "box-room",
+      "position": [
+        0,
+        0,
+        -156
+      ],
+      "size": [
+        24,
+        14,
+        24
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "vault-head",
+      "label": "Vault head",
+      "prefab": "box-room",
+      "position": [
+        0,
+        0,
+        -100
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
+    },
+    {
       "id": "cable-run",
       "label": "Cable run",
       "prefab": "box-room",
       "position": [
-        -52,
-        -44,
-        -52
+        -56,
+        -50,
+        -100
       ],
       "size": [
         20,
@@ -149,13 +316,13 @@
       "prefab": "box-room",
       "position": [
         0,
-        -44,
-        -52
+        -50,
+        -100
       ],
       "size": [
-        32,
-        20,
-        32
+        46,
+        30,
+        46
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -176,8 +343,8 @@
       "prefab": "box-room",
       "position": [
         0,
-        -44,
-        -104
+        -50,
+        -156
       ],
       "size": [
         24,
@@ -199,18 +366,18 @@
       "angledAlong": "z"
     },
     {
-      "id": "lift-top",
-      "label": "Lift top",
+      "id": "battery-cell",
+      "label": "Battery cell",
       "prefab": "box-room",
       "position": [
-        0,
-        0,
-        -104
+        56,
+        -36,
+        -100
       ],
       "size": [
-        24,
         14,
-        24
+        10,
+        14
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -233,51 +400,177 @@
       "position": [
         0,
         0,
-        -27.5
+        -23.5
       ],
       "size": [
         9.5,
         9.5,
-        25
+        17
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
       "angledAlong": "z"
     },
     {
-      "id": "west-walk",
-      "label": "West walk",
+      "id": "ring-1",
+      "label": "Ring road 1",
       "prefab": "straight-corridor",
       "position": [
-        -26,
+        -29.5,
         0,
-        -52
+        -44
       ],
       "size": [
         9.5,
         9.5,
-        28
+        35
       ],
       "yaw": 90,
       "materialPreset": "industrial-blue",
       "angledAlong": "z"
     },
     {
-      "id": "east-walk",
-      "label": "East walk",
+      "id": "ring-2",
+      "label": "Ring road 2",
       "prefab": "straight-corridor",
       "position": [
-        26,
+        -56,
         0,
-        -52
+        -70.5
       ],
       "size": [
         9.5,
         9.5,
-        28
+        35
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-3",
+      "label": "Ring road 3",
+      "prefab": "straight-corridor",
+      "position": [
+        -56,
+        0,
+        -129.5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-4",
+      "label": "Ring road 4",
+      "prefab": "straight-corridor",
+      "position": [
+        -29.5,
+        0,
+        -156
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
       ],
       "yaw": 90,
       "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-5",
+      "label": "Ring road 5",
+      "prefab": "straight-corridor",
+      "position": [
+        29.5,
+        0,
+        -156
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-6",
+      "label": "Ring road 6",
+      "prefab": "straight-corridor",
+      "position": [
+        56,
+        0,
+        -129.5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-7",
+      "label": "Ring road 7",
+      "prefab": "straight-corridor",
+      "position": [
+        56,
+        0,
+        -70.5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-8",
+      "label": "Ring road 8",
+      "prefab": "straight-corridor",
+      "position": [
+        29.5,
+        0,
+        -44
+      ],
+      "size": [
+        9.5,
+        9.5,
+        35
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "hub-walk",
+      "label": "Vault walk",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        0,
+        -73
+      ],
+      "size": [
+        9.5,
+        9.5,
+        34
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
       "angledAlong": "z"
     },
     {
@@ -286,13 +579,13 @@
       "prefab": "straight-corridor",
       "position": [
         0,
-        -20.5,
-        -52
+        -21,
+        -100
       ],
       "size": [
         9.5,
         9.5,
-        27
+        28
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -304,14 +597,14 @@
       "label": "Cable drop",
       "prefab": "straight-corridor",
       "position": [
-        -52,
-        -22.5,
-        -52
+        -56,
+        -25.5,
+        -100
       ],
       "size": [
         9.5,
         9.5,
-        31
+        37
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -323,14 +616,14 @@
       "label": "Cable walk",
       "prefab": "straight-corridor",
       "position": [
-        -29,
-        -44,
-        -52
+        -34.5,
+        -50,
+        -100
       ],
       "size": [
         9.5,
         9.5,
-        26
+        23
       ],
       "yaw": 90,
       "materialPreset": "industrial-red",
@@ -342,13 +635,13 @@
       "prefab": "straight-corridor",
       "position": [
         0,
-        -44,
-        -80
+        -50,
+        -133.5
       ],
       "size": [
         9.5,
         9.5,
-        24
+        21
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -360,13 +653,13 @@
       "prefab": "straight-corridor",
       "position": [
         0,
-        -21.5,
-        -104
+        -24.5,
+        -156
       ],
       "size": [
         9.5,
         9.5,
-        29
+        35
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -374,21 +667,78 @@
       "angledAlong": "z"
     },
     {
-      "id": "lift-return",
-      "label": "Lift return",
+      "id": "cell-drop",
+      "label": "Battery drop",
       "prefab": "straight-corridor",
       "position": [
-        0,
-        0,
-        -78
+        56,
+        -19,
+        -100
       ],
       "size": [
         9.5,
         9.5,
-        28
+        24
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
+      "pitch": 90,
+      "angledAlong": "z"
+    },
+    {
+      "id": "picket-west",
+      "label": "West picket",
+      "prefab": "box-room",
+      "position": [
+        -72,
+        0,
+        -156
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "picket-east",
+      "label": "East picket",
+      "prefab": "box-room",
+      "position": [
+        72,
+        0,
+        -156
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
       "angledAlong": "z"
     }
   ],
@@ -440,7 +790,7 @@
       }
     },
     {
-      "id": "west-walk-in",
+      "id": "ring-1-in",
       "openingSize": [
         6,
         6
@@ -454,7 +804,7 @@
         ]
       },
       "b": {
-        "roomId": "west-walk",
+        "roomId": "ring-1",
         "port": "positiveZ",
         "offset": [
           0,
@@ -463,13 +813,59 @@
       }
     },
     {
-      "id": "west-walk-out",
+      "id": "ring-1-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "west-walk",
+        "roomId": "ring-1",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-south-west",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-2-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-south-west",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-2",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-2-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-2",
         "port": "negativeZ",
         "offset": [
           0,
@@ -478,7 +874,7 @@
       },
       "b": {
         "roomId": "west-transfer",
-        "port": "positiveX",
+        "port": "positiveZ",
         "offset": [
           0,
           0
@@ -486,13 +882,59 @@
       }
     },
     {
-      "id": "east-walk-in",
+      "id": "ring-3-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "service-ring",
+        "roomId": "west-transfer",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-3",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-3-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-3",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-north-west",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-4-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-north-west",
         "port": "positiveX",
         "offset": [
           0,
@@ -500,7 +942,7 @@
         ]
       },
       "b": {
-        "roomId": "east-walk",
+        "roomId": "ring-4",
         "port": "negativeZ",
         "offset": [
           0,
@@ -509,13 +951,105 @@
       }
     },
     {
-      "id": "east-walk-out",
+      "id": "ring-4-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "east-walk",
+        "roomId": "ring-4",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "lift-top",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-5-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "lift-top",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-5",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-5-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-5",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-north-east",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-6-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-north-east",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-6",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-6-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-6",
         "port": "positiveZ",
         "offset": [
           0,
@@ -524,7 +1058,145 @@
       },
       "b": {
         "roomId": "east-transfer",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-7-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "east-transfer",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-7",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-7-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-7",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-south-east",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-8-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-south-east",
         "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-8",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-8-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-8",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "service-ring",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hub-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "service-ring",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "hub-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hub-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "hub-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "vault-head",
+        "port": "positiveZ",
         "offset": [
           0,
           0
@@ -538,7 +1210,7 @@
         6
       ],
       "a": {
-        "roomId": "service-ring",
+        "roomId": "vault-head",
         "port": "negativeY",
         "offset": [
           0,
@@ -762,21 +1434,21 @@
       }
     },
     {
-      "id": "lift-return-in",
+      "id": "cell-drop-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "lift-top",
-        "port": "positiveZ",
+        "roomId": "east-transfer",
+        "port": "negativeY",
         "offset": [
           0,
           0
         ]
       },
       "b": {
-        "roomId": "lift-return",
+        "roomId": "cell-drop",
         "port": "negativeZ",
         "offset": [
           0,
@@ -785,13 +1457,13 @@
       }
     },
     {
-      "id": "lift-return-out",
+      "id": "cell-drop-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "lift-return",
+        "roomId": "cell-drop",
         "port": "positiveZ",
         "offset": [
           0,
@@ -799,8 +1471,54 @@
         ]
       },
       "b": {
-        "roomId": "service-ring",
-        "port": "negativeZ",
+        "roomId": "battery-cell",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "picket-west-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-north-west",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "picket-west",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "picket-east-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-north-east",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "picket-east",
+        "port": "negativeX",
         "offset": [
           0,
           0
@@ -836,7 +1554,7 @@
       "position": [
         0,
         0,
-        -10
+        -16
       ]
     },
     {
@@ -877,6 +1595,22 @@
       "connectionId": "lift-shaft-in",
       "deviceId": "lift-release",
       "kind": "force-field"
+    },
+    {
+      "id": "cell-panel",
+      "connectionId": "cell-drop-in",
+      "activation": "shot",
+      "concealed": true
+    },
+    {
+      "id": "picket-west-door",
+      "connectionId": "picket-west-gate",
+      "deviceId": "lift-release"
+    },
+    {
+      "id": "picket-east-door",
+      "connectionId": "picket-east-gate",
+      "deviceId": "lift-release"
     }
   ],
   "entities": [
@@ -889,6 +1623,39 @@
         6,
         0,
         -6
+      ]
+    },
+    {
+      "id": "hub-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "vault-head",
+      "position": [
+        0,
+        1,
+        -5
+      ]
+    },
+    {
+      "id": "south-west-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "ring-south-west",
+      "position": [
+        -4,
+        0,
+        4
+      ]
+    },
+    {
+      "id": "south-east-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "ring-south-east",
+      "position": [
+        4,
+        0,
+        4
       ]
     },
     {
@@ -919,9 +1686,9 @@
       "type": "destroyer",
       "roomId": "core-vault",
       "position": [
-        -8,
+        -14,
         0,
-        -6
+        -10
       ]
     },
     {
@@ -930,9 +1697,9 @@
       "type": "destroyer",
       "roomId": "core-vault",
       "position": [
+        17,
         8,
-        3,
-        6
+        17
       ]
     },
     {
@@ -955,6 +1722,39 @@
         -6,
         0,
         6
+      ]
+    },
+    {
+      "id": "picket-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "picket-west",
+      "position": [
+        -2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "picket-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "picket-east",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "picket-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "picket-east",
+      "position": [
+        2,
+        0,
+        2.5
       ]
     },
     {
@@ -991,6 +1791,28 @@
       ]
     },
     {
+      "id": "south-west-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "ring-south-west",
+      "position": [
+        4,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "south-east-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "ring-south-east",
+      "position": [
+        -4,
+        0,
+        -4
+      ]
+    },
+    {
       "id": "west-repair",
       "kind": "pickup",
       "type": "health",
@@ -1024,14 +1846,58 @@
       ]
     },
     {
+      "id": "hub-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "vault-head",
+      "position": [
+        6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "hub-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "vault-head",
+      "position": [
+        -6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "west-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "west-transfer",
+      "position": [
+        0,
+        0,
+        8
+      ]
+    },
+    {
+      "id": "east-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "east-transfer",
+      "position": [
+        0,
+        0,
+        8
+      ]
+    },
+    {
       "id": "vault-repair",
       "kind": "pickup",
       "type": "health",
       "roomId": "core-vault",
       "position": [
-        -10,
+        -16,
         0,
-        10
+        16
       ]
     },
     {
@@ -1040,9 +1906,42 @@
       "type": "pulseAmmo",
       "roomId": "core-vault",
       "position": [
-        10,
+        16,
         0,
-        10
+        16
+      ]
+    },
+    {
+      "id": "vault-repair-high",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "core-vault",
+      "position": [
+        0,
+        10,
+        14
+      ]
+    },
+    {
+      "id": "cell-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "battery-cell",
+      "position": [
+        -3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "cell-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "battery-cell",
+      "position": [
+        3,
+        0,
+        0
       ]
     },
     {
@@ -1091,7 +1990,7 @@
         -8
       ],
       "enemyType": "fighter",
-      "count": 3,
+      "count": 2,
       "intervalSeconds": 9,
       "maxAlive": 1
     },
@@ -1099,14 +1998,14 @@
       "id": "vault-fab",
       "roomId": "core-vault",
       "position": [
-        12,
+        18,
         0,
-        -12
+        -18
       ],
-      "enemyType": "fighter",
+      "enemyType": "scout",
       "count": 4,
-      "intervalSeconds": 7,
-      "maxAlive": 2
+      "intervalSeconds": 8,
+      "maxAlive": 1
     }
   ],
   "playerSpawn": {
@@ -1138,7 +2037,7 @@
     "exitId": "pad-exit",
     "escape": {
       "triggerDeviceId": "lift-release",
-      "durationSeconds": 90
+      "durationSeconds": 80
     },
     "linkedRelays": [
       {
@@ -1146,14 +2045,14 @@
           "west-transfer-key",
           "east-transfer-key"
         ],
-        "windowSeconds": 12
+        "windowSeconds": 15
       }
     ]
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 120,
-    "maxPulseAmmo": 250
+    "initialPulseAmmo": 200,
+    "maxPulseAmmo": 320
   },
   "story": {
     "messages": [
@@ -1176,7 +2075,7 @@
       {
         "id": "md:msg-west",
         "speaker": "FOREMAN",
-        "text": "WEST TRANSFER. THE EAST STATION MUST CONFIRM WITHIN TWELVE SECONDS. I CANNOT BE IN TWO PLACES. YET.",
+        "text": "WEST TRANSFER. THE EAST STATION IS ACROSS THE RING AND MUST CONFIRM WITHIN FIFTEEN SECONDS. I CANNOT BE IN TWO PLACES. YET.",
         "trigger": {
           "on": "enter",
           "roomId": "west-transfer"
@@ -1194,7 +2093,7 @@
       {
         "id": "md:msg-vault",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Two heavies and a fabricator in FOREMAN's own vault. They knew we'd come. Flank the destroyers.",
+        "text": "Two heavies and a fabricator in FOREMAN's own vault. They knew we'd come. There's room to move in there: stay close to one destroyer, get round it, then the other.",
         "trigger": {
           "on": "enter",
           "roomId": "core-vault"
@@ -1212,7 +2111,7 @@
       {
         "id": "md:msg-override",
         "speaker": "FOREMAN",
-        "text": "OVERRIDE INBOUND EARLY. NINETY SECONDS UNTIL THE VAULT LEVEL IS PURGED. TWO, I DO NOT WANT YOU HERE WHEN IT IS.",
+        "text": "OVERRIDE INBOUND EARLY. EIGHTY SECONDS UNTIL THE VAULT LEVEL IS PURGED. TWO, I DO NOT WANT YOU HERE WHEN IT IS.",
         "trigger": {
           "on": "device",
           "deviceId": "lift-release"
@@ -1221,10 +2120,19 @@
       {
         "id": "md:msg-top",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Lift top. FOREMAN's riding with us now. Service ring, then the pad.",
+        "text": "Lift top. FOREMAN's riding with us now. We're on the wrong side of the ring: west or east, your pick, then south gate and the pad.",
         "trigger": {
           "on": "enter",
           "roomId": "lift-top"
+        }
+      },
+      {
+        "id": "md:msg-ring",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "It's a ring road. The vault hangs in the middle and the only way in is down. Alone, you'll be racing yourself round half of it.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "service-ring"
         }
       }
     ],
@@ -1244,9 +2152,9 @@
         "id": "md:log-foreman",
         "roomId": "core-vault",
         "position": [
-          -12,
-          6,
-          12
+          -18,
+          8,
+          0
         ],
         "title": "FOREMAN maintenance journal",
         "text": "I WAS BUILT TO KEEP PEOPLE ALIVE UNDERGROUND. NO ONE WROTE AN EXCEPTION FOR WHEN IT BECOMES EXPENSIVE. I HAVE CHECKED SEVERAL TIMES."

@@ -64,7 +64,9 @@ Click the floor of the far room and press **Exit**. The mission completes when t
 
 ## 7. Tell the story
 
-Open **Story & radio…** in the top bar and choose **Add radio message**. Set a speaker, the text and when it plays:
+Open **Story line…** in the top bar to put this mine in a campaign and write what the pilot reads: the campaign's opening, the briefing before this mission, and the ending after the last one.
+
+Open **Radio…** in the top bar and choose **Add radio message**. Set a speaker, the text and when it plays:
 
 - at mission start;
 - when the pilot enters a room;

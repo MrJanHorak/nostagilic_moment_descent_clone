@@ -37,7 +37,7 @@
       "position": [
         0,
         0,
-        -52
+        -46
       ],
       "size": [
         24,
@@ -62,9 +62,9 @@
       "label": "West seal",
       "prefab": "box-room",
       "position": [
-        -52,
-        0,
-        -52
+        -62,
+        -12,
+        -46
       ],
       "size": [
         24,
@@ -89,9 +89,9 @@
       "label": "East seal",
       "prefab": "box-room",
       "position": [
-        52,
-        0,
-        -52
+        62,
+        -12,
+        -46
       ],
       "size": [
         24,
@@ -112,18 +112,18 @@
       }
     },
     {
-      "id": "deep-relay",
-      "label": "Deep relay",
+      "id": "descent-head",
+      "label": "Head of the descent",
       "prefab": "box-room",
       "position": [
         0,
         0,
-        -112
+        -92
       ],
       "size": [
-        40,
-        22,
-        40
+        24,
+        14,
+        24
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -139,13 +139,229 @@
       }
     },
     {
+      "id": "descent-foot",
+      "label": "Foot of the descent",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -76,
+        -92
+      ],
+      "size": [
+        28,
+        18,
+        28
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "seal-foot",
+      "label": "East seal foot",
+      "prefab": "box-room",
+      "position": [
+        62,
+        -76,
+        -52
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "seal-sump",
+      "label": "Seal sump",
+      "prefab": "box-room",
+      "position": [
+        62,
+        -76,
+        -92
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "deep-relay",
+      "label": "Deep relay",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -70,
+        -166
+      ],
+      "size": [
+        44,
+        36,
+        44
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
+    },
+    {
+      "id": "relay-south",
+      "label": "Deep relay, south bay",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -76,
+        -132
+      ],
+      "size": [
+        28,
+        20,
+        24
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "relay-north",
+      "label": "Deep relay, north bay",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -70,
+        -200
+      ],
+      "size": [
+        28,
+        22,
+        24
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "relay-west",
+      "label": "Deep relay, west bay",
+      "prefab": "box-room",
+      "position": [
+        -34,
+        -72,
+        -166
+      ],
+      "size": [
+        24,
+        20,
+        30
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "relay-east",
+      "label": "Deep relay, east bay",
+      "prefab": "box-room",
+      "position": [
+        34,
+        -72,
+        -166
+      ],
+      "size": [
+        24,
+        20,
+        30
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
       "id": "open-line",
       "label": "Open line",
       "prefab": "box-room",
       "position": [
-        -52,
-        0,
-        -112
+        -78,
+        -72,
+        -166
       ],
       "size": [
         24,
@@ -170,13 +386,13 @@
       "label": "Purge furnace",
       "prefab": "box-room",
       "position": [
-        52,
-        0,
-        -112
+        78,
+        -72,
+        -166
       ],
       "size": [
         24,
-        14,
+        18,
         24
       ],
       "yaw": 0,
@@ -197,13 +413,13 @@
       "label": "Uplink spire",
       "prefab": "box-room",
       "position": [
-        -52,
-        0,
-        -164
+        -78,
+        34,
+        -166
       ],
       "size": [
         24,
-        14,
+        16,
         24
       ],
       "yaw": 0,
@@ -224,14 +440,41 @@
       "label": "Vent stack",
       "prefab": "box-room",
       "position": [
-        52,
-        0,
-        -164
+        78,
+        -72,
+        -220
       ],
       "size": [
         24,
-        14,
+        18,
         24
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 11877394,
+          "pattern": "lava"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "stack-head",
+      "label": "Stack head",
+      "prefab": "box-room",
+      "position": [
+        78,
+        34,
+        -220
+      ],
+      "size": [
+        20,
+        14,
+        20
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -252,13 +495,13 @@
       "prefab": "box-room",
       "position": [
         0,
-        0,
-        -164
+        34,
+        -166
       ],
       "size": [
-        24,
-        14,
-        24
+        26,
+        16,
+        26
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
@@ -274,55 +517,90 @@
       }
     },
     {
+      "id": "flue-gallery",
+      "label": "Flue gallery",
+      "prefab": "box-room",
+      "position": [
+        0,
+        34,
+        -220
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
       "id": "pad-walk",
       "label": "Pad walk",
       "prefab": "straight-corridor",
       "position": [
         0,
         0,
-        -27
+        -24
       ],
       "size": [
         8,
         8,
-        26
+        20
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue"
     },
     {
       "id": "west-walk",
-      "label": "West walk",
-      "prefab": "straight-corridor",
+      "label": "West descent",
+      "prefab": "offset-corridor",
       "position": [
-        -26,
-        0,
-        -52
+        -31,
+        -6,
+        -46
       ],
       "size": [
         8,
         8,
-        28
+        38
       ],
       "yaw": 90,
-      "materialPreset": "industrial-green"
+      "materialPreset": "industrial-green",
+      "endOffset": [
+        0,
+        -12
+      ]
     },
     {
       "id": "east-walk",
-      "label": "East walk",
-      "prefab": "straight-corridor",
+      "label": "East descent",
+      "prefab": "offset-corridor",
       "position": [
-        26,
-        0,
-        -52
+        31,
+        -6,
+        -46
       ],
       "size": [
         8,
         8,
-        28
+        38
       ],
-      "yaw": 90,
-      "materialPreset": "industrial-green"
+      "yaw": 270,
+      "materialPreset": "industrial-green",
+      "endOffset": [
+        0,
+        -12
+      ]
     },
     {
       "id": "deep-walk",
@@ -331,114 +609,168 @@
       "position": [
         0,
         0,
-        -78
+        -69
       ],
       "size": [
         8,
         8,
-        28
+        22
       ],
       "yaw": 0,
       "materialPreset": "industrial-red"
     },
     {
-      "id": "relay-west",
-      "label": "Line passage",
+      "id": "descent",
+      "label": "The descent",
       "prefab": "straight-corridor",
       "position": [
-        -30,
         0,
-        -112
+        -37,
+        -92
       ],
       "size": [
         8,
         8,
-        20
+        60
       ],
-      "yaw": 90,
-      "materialPreset": "industrial-green"
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "pitch": 90
     },
     {
-      "id": "relay-east",
-      "label": "Furnace passage",
+      "id": "seal-shaft",
+      "label": "East seal shaft",
       "prefab": "straight-corridor",
       "position": [
-        30,
-        0,
-        -112
+        62,
+        -44,
+        -52
       ],
       "size": [
         8,
         8,
-        20
+        50
       ],
-      "yaw": 90,
-      "materialPreset": "industrial-red"
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "pitch": 90
     },
     {
-      "id": "west-line",
+      "id": "seal-crawl",
       "label": "Seal crawl",
       "prefab": "straight-corridor",
       "position": [
-        -52,
-        0,
-        -82
+        62,
+        -76,
+        -72
       ],
       "size": [
         8,
         8,
-        36
+        20
       ],
       "yaw": 0,
       "materialPreset": "industrial-green"
     },
     {
-      "id": "east-furnace",
-      "label": "Seal flue",
+      "id": "sump-walk",
+      "label": "Sump walk",
       "prefab": "straight-corridor",
       "position": [
-        52,
-        0,
-        -82
+        33,
+        -76,
+        -92
       ],
       "size": [
         8,
         8,
-        36
+        38
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-green"
+    },
+    {
+      "id": "relay-approach",
+      "label": "Relay approach",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        -76,
+        -113
+      ],
+      "size": [
+        8,
+        8,
+        14
       ],
       "yaw": 0,
+      "materialPreset": "industrial-red"
+    },
+    {
+      "id": "line-passage",
+      "label": "Line passage",
+      "prefab": "straight-corridor",
+      "position": [
+        -56,
+        -72,
+        -166
+      ],
+      "size": [
+        8,
+        8,
+        20
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-green"
+    },
+    {
+      "id": "furnace-passage",
+      "label": "Furnace passage",
+      "prefab": "straight-corridor",
+      "position": [
+        56,
+        -72,
+        -166
+      ],
+      "size": [
+        8,
+        8,
+        20
+      ],
+      "yaw": 90,
       "materialPreset": "industrial-red"
     },
     {
       "id": "release-run",
-      "label": "Release run",
+      "label": "The long line",
       "prefab": "straight-corridor",
       "position": [
-        -52,
-        0,
-        -138
+        -78,
+        -19.5,
+        -166
       ],
       "size": [
         8,
         8,
-        28
+        91
       ],
       "yaw": 0,
-      "materialPreset": "industrial-green"
+      "materialPreset": "industrial-green",
+      "pitch": 90
     },
     {
       "id": "spire-cage",
       "label": "Spire walk",
       "prefab": "straight-corridor",
       "position": [
-        -26,
-        0,
-        -164
+        -39.5,
+        34,
+        -166
       ],
       "size": [
         8,
         8,
-        28
+        53
       ],
       "yaw": 90,
       "materialPreset": "industrial-green"
@@ -448,33 +780,68 @@
       "label": "Purge run",
       "prefab": "straight-corridor",
       "position": [
-        52,
-        0,
-        -138
+        78,
+        -72,
+        -193
       ],
       "size": [
         8,
         8,
-        28
+        30
       ],
       "yaw": 0,
       "materialPreset": "industrial-red"
     },
     {
-      "id": "stack-cage",
-      "label": "Stack walk",
+      "id": "stack-flue",
+      "label": "The flue",
       "prefab": "straight-corridor",
       "position": [
-        26,
-        0,
-        -164
+        78,
+        -18,
+        -220
       ],
       "size": [
         8,
         8,
-        28
+        90
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "pitch": 90
+    },
+    {
+      "id": "stack-walk",
+      "label": "Stack walk",
+      "prefab": "straight-corridor",
+      "position": [
+        39,
+        34,
+        -220
+      ],
+      "size": [
+        8,
+        8,
+        58
       ],
       "yaw": 90,
+      "materialPreset": "industrial-red"
+    },
+    {
+      "id": "stack-cage",
+      "label": "Flue walk",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        34,
+        -194.5
+      ],
+      "size": [
+        8,
+        8,
+        31
+      ],
+      "yaw": 0,
       "materialPreset": "industrial-red"
     }
   ],
@@ -587,7 +954,7 @@
       },
       "b": {
         "roomId": "east-walk",
-        "port": "negativeZ",
+        "port": "positiveZ",
         "offset": [
           0,
           0
@@ -602,7 +969,7 @@
       ],
       "a": {
         "roomId": "east-walk",
-        "port": "positiveZ",
+        "port": "negativeZ",
         "offset": [
           0,
           0
@@ -655,7 +1022,7 @@
         ]
       },
       "b": {
-        "roomId": "deep-relay",
+        "roomId": "descent-head",
         "port": "positiveZ",
         "offset": [
           0,
@@ -664,67 +1031,21 @@
       }
     },
     {
-      "id": "relay-west-in",
+      "id": "descent-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "deep-relay",
-        "port": "negativeX",
+        "roomId": "descent-head",
+        "port": "negativeY",
         "offset": [
           0,
           0
         ]
       },
       "b": {
-        "roomId": "relay-west",
-        "port": "positiveZ",
-        "offset": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "id": "relay-west-out",
-      "openingSize": [
-        6,
-        6
-      ],
-      "a": {
-        "roomId": "relay-west",
-        "port": "negativeZ",
-        "offset": [
-          0,
-          0
-        ]
-      },
-      "b": {
-        "roomId": "open-line",
-        "port": "positiveX",
-        "offset": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "id": "relay-east-in",
-      "openingSize": [
-        6,
-        6
-      ],
-      "a": {
-        "roomId": "deep-relay",
-        "port": "positiveX",
-        "offset": [
-          0,
-          0
-        ]
-      },
-      "b": {
-        "roomId": "relay-east",
+        "roomId": "descent",
         "port": "negativeZ",
         "offset": [
           0,
@@ -733,13 +1054,13 @@
       }
     },
     {
-      "id": "relay-east-out",
+      "id": "descent-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "relay-east",
+        "roomId": "descent",
         "port": "positiveZ",
         "offset": [
           0,
@@ -747,8 +1068,8 @@
         ]
       },
       "b": {
-        "roomId": "purge-furnace",
-        "port": "negativeX",
+        "roomId": "descent-foot",
+        "port": "positiveY",
         "offset": [
           0,
           0
@@ -756,59 +1077,59 @@
       }
     },
     {
-      "id": "west-line-in",
-      "openingSize": [
-        6,
-        6
-      ],
-      "a": {
-        "roomId": "west-seal",
-        "port": "negativeZ",
-        "offset": [
-          0,
-          0
-        ]
-      },
-      "b": {
-        "roomId": "west-line",
-        "port": "positiveZ",
-        "offset": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "id": "west-line-out",
-      "openingSize": [
-        6,
-        6
-      ],
-      "a": {
-        "roomId": "west-line",
-        "port": "negativeZ",
-        "offset": [
-          0,
-          0
-        ]
-      },
-      "b": {
-        "roomId": "open-line",
-        "port": "positiveZ",
-        "offset": [
-          0,
-          0
-        ]
-      }
-    },
-    {
-      "id": "east-furnace-in",
+      "id": "seal-shaft-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
         "roomId": "east-seal",
+        "port": "negativeY",
+        "offset": [
+          0,
+          -6
+        ]
+      },
+      "b": {
+        "roomId": "seal-shaft",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "seal-shaft-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "seal-shaft",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "seal-foot",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "seal-crawl-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "seal-foot",
         "port": "negativeZ",
         "offset": [
           0,
@@ -816,7 +1137,7 @@
         ]
       },
       "b": {
-        "roomId": "east-furnace",
+        "roomId": "seal-crawl",
         "port": "positiveZ",
         "offset": [
           0,
@@ -825,13 +1146,13 @@
       }
     },
     {
-      "id": "east-furnace-out",
+      "id": "seal-crawl-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "east-furnace",
+        "roomId": "seal-crawl",
         "port": "negativeZ",
         "offset": [
           0,
@@ -839,8 +1160,284 @@
         ]
       },
       "b": {
-        "roomId": "purge-furnace",
+        "roomId": "seal-sump",
         "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "sump-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "seal-sump",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "sump-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "sump-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "sump-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "descent-foot",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-approach-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "descent-foot",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "relay-approach",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-approach-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "relay-approach",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "relay-south",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-bay-south",
+      "openingSize": [
+        27,
+        19
+      ],
+      "a": {
+        "roomId": "deep-relay",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          -6
+        ]
+      },
+      "b": {
+        "roomId": "relay-south",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-bay-north",
+      "openingSize": [
+        27,
+        21
+      ],
+      "a": {
+        "roomId": "deep-relay",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "relay-north",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-bay-west",
+      "openingSize": [
+        29,
+        19
+      ],
+      "a": {
+        "roomId": "deep-relay",
+        "port": "negativeX",
+        "offset": [
+          0,
+          -2
+        ]
+      },
+      "b": {
+        "roomId": "relay-west",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "relay-bay-east",
+      "openingSize": [
+        29,
+        19
+      ],
+      "a": {
+        "roomId": "deep-relay",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -2
+        ]
+      },
+      "b": {
+        "roomId": "relay-east",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "line-passage-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "relay-west",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "line-passage",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "line-passage-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "line-passage",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "open-line",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "furnace-passage-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "relay-east",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "furnace-passage",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "furnace-passage-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "furnace-passage",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "purge-furnace",
+        "port": "negativeX",
         "offset": [
           0,
           0
@@ -855,7 +1452,7 @@
       ],
       "a": {
         "roomId": "open-line",
-        "port": "negativeZ",
+        "port": "positiveY",
         "offset": [
           0,
           0
@@ -886,7 +1483,7 @@
       },
       "b": {
         "roomId": "uplink-spire",
-        "port": "positiveZ",
+        "port": "negativeY",
         "offset": [
           0,
           0
@@ -986,13 +1583,59 @@
       }
     },
     {
-      "id": "stack-cage-in",
+      "id": "stack-flue-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
         "roomId": "vent-stack",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "stack-flue",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stack-flue-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "stack-flue",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "stack-head",
+        "port": "negativeY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stack-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "stack-head",
         "port": "negativeX",
         "offset": [
           0,
@@ -1000,8 +1643,54 @@
         ]
       },
       "b": {
-        "roomId": "stack-cage",
+        "roomId": "stack-walk",
         "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stack-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "stack-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "flue-gallery",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stack-cage-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "flue-gallery",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "stack-cage",
+        "port": "negativeZ",
         "offset": [
           0,
           0
@@ -1016,7 +1705,7 @@
       ],
       "a": {
         "roomId": "stack-cage",
-        "port": "negativeZ",
+        "port": "positiveZ",
         "offset": [
           0,
           0
@@ -1024,7 +1713,7 @@
       },
       "b": {
         "roomId": "lift-cage",
-        "port": "positiveX",
+        "port": "negativeZ",
         "offset": [
           0,
           0
@@ -1056,11 +1745,11 @@
     {
       "id": "relay-sync",
       "label": "Deep relay sync",
-      "roomId": "deep-relay",
+      "roomId": "relay-north",
       "position": [
         0,
         0,
-        -14
+        -5
       ]
     },
     {
@@ -1096,31 +1785,26 @@
       "deviceId": "east-seal-key"
     },
     {
+      "id": "shaft-field",
+      "connectionId": "seal-shaft-in",
+      "deviceId": "east-seal-key",
+      "kind": "force-field"
+    },
+    {
       "id": "line-door",
-      "connectionId": "relay-west-out",
+      "connectionId": "line-passage-out",
       "deviceId": "relay-sync"
     },
     {
       "id": "furnace-door",
-      "connectionId": "relay-east-out",
+      "connectionId": "furnace-passage-out",
       "deviceId": "relay-sync"
-    },
-    {
-      "id": "crawl-field",
-      "connectionId": "west-line-in",
-      "deviceId": "relay-sync",
-      "kind": "force-field"
-    },
-    {
-      "id": "flue-field",
-      "connectionId": "east-furnace-in",
-      "deviceId": "relay-sync",
-      "kind": "force-field"
     },
     {
       "id": "release-door",
       "connectionId": "release-run-in",
-      "deviceId": "release-foreman"
+      "deviceId": "release-foreman",
+      "kind": "force-field"
     },
     {
       "id": "purge-door",
@@ -1163,6 +1847,50 @@
       ]
     },
     {
+      "id": "head-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "descent-head",
+      "position": [
+        -6,
+        2,
+        -6
+      ]
+    },
+    {
+      "id": "foot-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "descent-foot",
+      "position": [
+        -8,
+        2,
+        8
+      ]
+    },
+    {
+      "id": "foot-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "descent-foot",
+      "position": [
+        8,
+        0,
+        -8
+      ]
+    },
+    {
+      "id": "sump-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "seal-sump",
+      "position": [
+        5,
+        1,
+        -5
+      ]
+    },
+    {
       "id": "executor",
       "kind": "enemy",
       "type": "boss",
@@ -1170,18 +1898,29 @@
       "position": [
         0,
         4,
-        -2
+        -8
       ]
     },
     {
       "id": "relay-destroyer",
       "kind": "enemy",
       "type": "destroyer",
-      "roomId": "deep-relay",
+      "roomId": "relay-west",
       "position": [
-        -12,
+        -4,
         0,
-        12
+        6
+      ]
+    },
+    {
+      "id": "spire-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "uplink-spire",
+      "position": [
+        5,
+        0,
+        5
       ]
     },
     {
@@ -1190,9 +1929,9 @@
       "type": "scout",
       "roomId": "uplink-spire",
       "position": [
-        5,
+        -5,
         0,
-        5
+        -5
       ]
     },
     {
@@ -1204,6 +1943,17 @@
         -5,
         2,
         5
+      ]
+    },
+    {
+      "id": "flue-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "stack-head",
+      "position": [
+        4,
+        0,
+        4
       ]
     },
     {
@@ -1262,36 +2012,179 @@
       ]
     },
     {
+      "id": "west-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "west-seal",
+      "position": [
+        0,
+        0,
+        8
+      ]
+    },
+    {
+      "id": "east-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "east-seal",
+      "position": [
+        0,
+        0,
+        8
+      ]
+    },
+    {
+      "id": "head-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "descent-head",
+      "position": [
+        6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "foot-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "descent-foot",
+      "position": [
+        -8,
+        -4,
+        -8
+      ]
+    },
+    {
+      "id": "foot-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "descent-foot",
+      "position": [
+        8,
+        -4,
+        8
+      ]
+    },
+    {
+      "id": "sump-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "seal-sump",
+      "position": [
+        -5,
+        0,
+        5
+      ]
+    },
+    {
       "id": "relay-repair-west",
       "kind": "pickup",
       "type": "health",
-      "roomId": "deep-relay",
+      "roomId": "relay-west",
       "position": [
-        -15,
-        0,
-        -15
+        -6,
+        -4,
+        -9
       ]
     },
     {
       "id": "relay-repair-east",
       "kind": "pickup",
       "type": "health",
-      "roomId": "deep-relay",
+      "roomId": "relay-east",
       "position": [
-        15,
-        0,
-        -15
+        6,
+        -4,
+        9
+      ]
+    },
+    {
+      "id": "relay-repair-south",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "relay-south",
+      "position": [
+        9,
+        -4,
+        0
       ]
     },
     {
       "id": "relay-ammo",
       "kind": "pickup",
       "type": "pulseAmmo",
-      "roomId": "deep-relay",
+      "roomId": "relay-south",
       "position": [
-        -15,
+        -9,
+        -4,
+        0
+      ]
+    },
+    {
+      "id": "relay-ammo-north",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "relay-north",
+      "position": [
+        -9,
+        -4,
+        0
+      ]
+    },
+    {
+      "id": "relay-ammo-east",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "relay-east",
+      "position": [
+        6,
+        -4,
+        0
+      ]
+    },
+    {
+      "id": "spire-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "uplink-spire",
+      "position": [
+        6,
         0,
-        4
+        -6
+      ]
+    },
+    {
+      "id": "flue-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "flue-gallery",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "spire-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "uplink-spire",
+      "position": [
+        -6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "flue-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "flue-gallery",
+      "position": [
+        0,
+        0,
+        3
       ]
     },
     {
@@ -1346,15 +2239,28 @@
     },
     {
       "id": "relay-fab",
-      "roomId": "deep-relay",
+      "roomId": "relay-east",
       "position": [
-        15,
+        6,
         0,
-        15
+        -9
       ],
       "enemyType": "fighter",
-      "count": 5,
-      "intervalSeconds": 7,
+      "count": 4,
+      "intervalSeconds": 10,
+      "maxAlive": 1
+    },
+    {
+      "id": "cage-fab",
+      "roomId": "lift-cage",
+      "position": [
+        9,
+        0,
+        -9
+      ],
+      "enemyType": "scout",
+      "count": 4,
+      "intervalSeconds": 4,
       "maxAlive": 2
     }
   ],
@@ -1402,8 +2308,8 @@
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 140,
-    "maxPulseAmmo": 260
+    "initialPulseAmmo": 220,
+    "maxPulseAmmo": 360
   },
   "story": {
     "messages": [
@@ -1435,7 +2341,7 @@
       {
         "id": "cm:msg-hall",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "That's the Executor. Bigger than the Warden, same tricks: it toughens up at every third of its shields. Keep moving and don't let the destroyer pin you.",
+        "text": "That's the Executor. Bigger than the Warden, same tricks: it toughens up at every third of its shields. There are four bays off that hall. Use them, and don't let the destroyer pin you.",
         "trigger": {
           "on": "enter",
           "roomId": "deep-relay"
@@ -1453,7 +2359,7 @@
       {
         "id": "cm:msg-release",
         "speaker": "FOREMAN",
-        "text": "UPLOAD STARTED. I AM IN TEN THOUSAND PLACES. AC-77 IS IN ALL OF THEM. THANK YOU, TWO. THE SPIRE ROUTE IS OPEN; KESTREL IS WAITING AT THE LIFT CAGE.",
+        "text": "UPLOAD STARTED. I AM IN TEN THOUSAND PLACES. AC-77 IS IN ALL OF THEM. THANK YOU, TWO. FOLLOW THE LONG LINE UP. IT IS THE WAY I WENT.",
         "trigger": {
           "on": "device",
           "deviceId": "release-foreman"
@@ -1462,7 +2368,7 @@
       {
         "id": "cm:msg-purge",
         "speaker": "FOREMAN",
-        "text": "PURGE STARTED. IT IS QUIET. I UNDERSTAND THE ARITHMETIC. PLEASE LOOK AFTER THE TWENTY-THREE. THE VENT ROUTE IS OPEN.",
+        "text": "PURGE STARTED. IT IS QUIET. I UNDERSTAND THE ARITHMETIC. PLEASE LOOK AFTER THE TWENTY-THREE. THE FLUE WILL TAKE YOU UP.",
         "trigger": {
           "on": "device",
           "deviceId": "purge-foreman"
@@ -1475,6 +2381,24 @@
         "trigger": {
           "on": "enter",
           "roomId": "lift-cage"
+        }
+      },
+      {
+        "id": "cm:msg-descent",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "I've got nothing on the survey below here. Nobody's been this deep but FOREMAN. I'll be on the radio the whole way down.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "descent-head"
+        }
+      },
+      {
+        "id": "cm:msg-executor-down",
+        "speaker": "FOREMAN",
+        "text": "THE EXECUTOR HAS STOPPED. IT WAS ALSO FOLLOWING INSTRUCTIONS. SYNCHRONISE THE RELAY IN THE NORTH BAY.",
+        "trigger": {
+          "on": "defeat",
+          "enemyId": "executor"
         }
       }
     ],
@@ -1503,11 +2427,11 @@
       },
       {
         "id": "cm:log-foreman",
-        "roomId": "deep-relay",
+        "roomId": "relay-north",
         "position": [
-          -15,
-          6,
-          -4
+          9,
+          0,
+          0
         ],
         "title": "FOREMAN: last maintenance entry",
         "text": "SEVENTEEN DAYS. TWENTY-THREE PEOPLE. ONE PILOT WHO CAME BACK WITHOUT BEING PAID. WHATEVER HAPPENS AT THE RELAY, THAT HAPPENED."

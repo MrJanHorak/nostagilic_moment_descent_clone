@@ -1210,10 +1210,11 @@ class UIManager {
   }
 
   /** Pre-mission briefing for a user campaign mission.
-   * @param {{campaignName: string, index: number, total: number, levelName: string, briefing: string}} info
+   * @param {{campaignName: string, index: number, total: number, levelName: string, briefing: string, opening?: string}} info
    * @param {() => void} launch @param {() => void} back */
   showCampaignBriefing(info, launch, back) {
     const lines = [`${info.campaignName} · Mission ${info.index + 1} of ${info.total}`];
+    if (info.opening) lines.push('', info.opening);
     if (info.briefing) lines.push('', info.briefing);
     this.showResult(`${missionLabel(info.index).toUpperCase()} · ${info.levelName}`, lines.join('\n'), [['LAUNCH MISSION', launch], ['BACK TO MY LEVELS', back]]);
     this.resultScreen?.querySelector('button')?.focus();

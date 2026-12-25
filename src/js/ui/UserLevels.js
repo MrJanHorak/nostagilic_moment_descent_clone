@@ -40,6 +40,8 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
     .user-level-library .campaign-missions .level-actions { margin:6px 0; }
     .user-level-library .campaign-missions button { min-height:32px; padding:4px 10px 4px 20px !important; font-size:13px !important; }
     .user-level-library .campaign-briefing { margin:4px 0; white-space:pre-line; }
+    .user-level-library .campaign-inside { margin:2px 0; font-size:13px; color:#8fd0d6; }
+    .user-level-library .campaign-beat { margin:10px 0; padding-left:12px; border-left:2px solid #5e8aa0; }
     .user-level-library .campaign-briefing.empty { font-style:italic; color:#7f98a8; }
     .user-level-library textarea, .user-level-library select { font:inherit; width:100%; max-width:100%; padding:7px; background:#0d1a26; color:#deedf4; border:1px solid #45677b; border-radius:5px; }
     .user-level-library label { display:block; margin:8px 0; }
@@ -169,10 +171,10 @@ export default function createUserLevels(play, back, library = new UserLevelLibr
   importButton.onclick = () => file.click();
   newCampaign.onclick = () => run(() => {
     const created = campaigns.create(`My campaign ${campaigns.campaigns.length + 1}`);
-    status.textContent = `Created ${created.name}. Add missions from your levels, then write a briefing for each. ${campaigns.status}`;
+    status.textContent = `Created ${created.name}. Write its story line, then add missions from your levels. ${campaigns.status}`;
     render(null, created.key);
     const card = campaignList.querySelector(`[data-campaign-key="${CSS.escape(created.key)}"]`);
-    /** @type {HTMLButtonElement | null | undefined} */ (card?.querySelector('[aria-label^="Edit details"]'))?.click();
+    /** @type {HTMLButtonElement | null | undefined} */ (card?.querySelector('[aria-label^="Edit the story line"]'))?.click();
   });
   importCampaign.onclick = () => campaignFile.click();
   campaignFile.onchange = async () => {

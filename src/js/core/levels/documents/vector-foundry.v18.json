@@ -166,6 +166,7 @@
           "pattern": "panels"
         }
       },
+      "label": "Upper gantry",
       "angledAlong": "z"
     },
     {
@@ -191,6 +192,264 @@
         "negativeZ": {
           "color": 3896684,
           "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "casting-hall",
+      "label": "Casting hall",
+      "prefab": "box-room",
+      "position": [
+        72,
+        30,
+        -36
+      ],
+      "size": [
+        52,
+        40,
+        52
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 11877394,
+          "pattern": "lava"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "ladle-control",
+      "label": "Ladle control",
+      "prefab": "box-room",
+      "position": [
+        72,
+        34,
+        -92
+      ],
+      "size": [
+        22,
+        14,
+        22
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "slag-gallery",
+      "label": "Slag gallery",
+      "prefab": "box-room",
+      "position": [
+        138,
+        6,
+        -36
+      ],
+      "size": [
+        28,
+        16,
+        28
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "freight-lift",
+      "label": "Freight lift",
+      "prefab": "box-room",
+      "position": [
+        138,
+        6,
+        -84
+      ],
+      "size": [
+        22,
+        14,
+        22
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "crane-cache",
+      "label": "Crane cab",
+      "prefab": "box-room",
+      "position": [
+        72,
+        42,
+        6
+      ],
+      "size": [
+        12,
+        10,
+        12
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "gantry-walk",
+      "label": "Gantry walk",
+      "prefab": "straight-corridor",
+      "position": [
+        38,
+        38,
+        -36
+      ],
+      "size": [
+        9.5,
+        9.5,
+        16
+      ],
+      "yaw": 90,
+      "materialPreset": "industrial-blue",
+      "angledAlong": "z"
+    },
+    {
+      "id": "ladle-walk",
+      "label": "Ladle walk",
+      "prefab": "straight-corridor",
+      "position": [
+        72,
+        34,
+        -71.5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        19
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "crane-crawl",
+      "label": "Crane crawl",
+      "prefab": "straight-corridor",
+      "position": [
+        72,
+        42,
+        -5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        10
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "angledAlong": "z"
+    },
+    {
+      "id": "slag-chute",
+      "label": "Slag chute",
+      "prefab": "offset-corridor",
+      "position": [
+        111,
+        12,
+        -36
+      ],
+      "size": [
+        8,
+        8,
+        26
+      ],
+      "yaw": 270,
+      "materialPreset": "industrial-red",
+      "endOffset": [
+        0,
+        -12
+      ]
+    },
+    {
+      "id": "freight-walk",
+      "label": "Freight walk",
+      "prefab": "straight-corridor",
+      "position": [
+        138,
+        6,
+        -61.5
+      ],
+      "size": [
+        9.5,
+        9.5,
+        23
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "angledAlong": "z"
+    },
+    {
+      "id": "mould-bay",
+      "label": "Mould store",
+      "prefab": "box-room",
+      "position": [
+        58,
+        26,
+        -3
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
         }
       }
     }
@@ -285,6 +544,259 @@
         8,
         6
       ]
+    },
+    {
+      "id": "gantry-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "extraction",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "gantry-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "gantry-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "gantry-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "casting-hall",
+        "port": "negativeX",
+        "offset": [
+          0,
+          8
+        ]
+      }
+    },
+    {
+      "id": "ladle-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "casting-hall",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          4
+        ]
+      },
+      "b": {
+        "roomId": "ladle-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ladle-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ladle-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ladle-control",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crane-crawl-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "casting-hall",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          12
+        ]
+      },
+      "b": {
+        "roomId": "crane-crawl",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crane-crawl-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "crane-crawl",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "crane-cache",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "slag-chute-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "casting-hall",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -12
+        ]
+      },
+      "b": {
+        "roomId": "slag-chute",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "slag-chute-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "slag-chute",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "slag-gallery",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "freight-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "slag-gallery",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "freight-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "freight-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "freight-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "freight-lift",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "mould-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "casting-hall",
+        "port": "positiveZ",
+        "offset": [
+          -14,
+          -4
+        ]
+      },
+      "b": {
+        "roomId": "mould-bay",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "entities": [
@@ -355,13 +867,167 @@
       ]
     },
     {
-      "id": "exit",
-      "kind": "exit",
+      "id": "casting-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "casting-hall",
+      "position": [
+        12,
+        6,
+        10
+      ]
+    },
+    {
+      "id": "casting-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "casting-hall",
+      "position": [
+        -10,
+        10,
+        -16
+      ]
+    },
+    {
+      "id": "casting-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "casting-hall",
+      "position": [
+        16,
+        0,
+        -14
+      ]
+    },
+    {
+      "id": "ladle-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "ladle-control",
+      "position": [
+        -5,
+        1,
+        5
+      ]
+    },
+    {
+      "id": "freight-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "freight-lift",
+      "position": [
+        5,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "mould-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "mould-bay",
+      "position": [
+        -2.5,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "mould-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "mould-bay",
+      "position": [
+        2.5,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "gantry-health",
+      "kind": "pickup",
+      "type": "health",
       "roomId": "extraction",
       "position": [
         4,
+        -2,
+        -5
+      ]
+    },
+    {
+      "id": "casting-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "casting-hall",
+      "position": [
+        0,
+        10,
+        0
+      ]
+    },
+    {
+      "id": "ladle-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "ladle-control",
+      "position": [
+        6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "ladle-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "ladle-control",
+      "position": [
+        -6,
+        0,
+        -5
+      ]
+    },
+    {
+      "id": "slag-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "slag-gallery",
+      "position": [
+        -8,
+        0,
+        -8
+      ]
+    },
+    {
+      "id": "crane-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "crane-cache",
+      "position": [
+        -2,
         0,
         0
+      ]
+    },
+    {
+      "id": "crane-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "crane-cache",
+      "position": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "exit",
+      "kind": "exit",
+      "roomId": "freight-lift",
+      "position": [
+        0,
+        0,
+        -4
       ],
       "radius": 1.5
     }
@@ -386,6 +1052,16 @@
         0,
         0
       ]
+    },
+    {
+      "id": "relay-ladle",
+      "label": "Ladle release",
+      "roomId": "ladle-control",
+      "position": [
+        0,
+        0,
+        -5
+      ]
     }
   ],
   "doors": [
@@ -399,6 +1075,23 @@
       "id": "extraction-door",
       "connectionId": "extraction-gate",
       "deviceId": "relay-control"
+    },
+    {
+      "id": "slag-door",
+      "connectionId": "slag-chute-in",
+      "deviceId": "relay-ladle",
+      "kind": "force-field"
+    },
+    {
+      "id": "crane-panel",
+      "connectionId": "crane-crawl-in",
+      "activation": "shot",
+      "concealed": true
+    },
+    {
+      "id": "mould-bay-door",
+      "connectionId": "mould-bay-gate",
+      "deviceId": "relay-ladle"
     }
   ],
   "playerSpawn": {
@@ -420,21 +1113,22 @@
     "requiredEnemyIds": [],
     "requiredDeviceIds": [
       "relay-lift",
-      "relay-control"
+      "relay-control",
+      "relay-ladle"
     ],
     "exitId": "exit"
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 80,
-    "maxPulseAmmo": 120
+    "initialPulseAmmo": 100,
+    "maxPulseAmmo": 160
   },
   "story": {
     "messages": [
       {
         "id": "vf:msg-start",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Same mine, second contract. The Consortium wants the foundry lift running so their 'recovery team' can follow you up. Climb, unlock extraction, get out. And keep an ear on that distress loop.",
+        "text": "Same mine, second contract. The Consortium wants the foundry lift running so their 'recovery team' can follow you up. Climb, cross the casting hall, leave by the freight lift. And keep an ear on that distress loop.",
         "trigger": {
           "on": "start"
         }
@@ -505,10 +1199,46 @@
       {
         "id": "vf:msg-gate",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Extraction gate is open. 'Not down.' That memo said the lower works were being closed. I think FOREMAN read it too.",
+        "text": "Gantry's open. 'Not down.' That memo said the lower works were being closed. I think FOREMAN read it too.",
         "trigger": {
           "on": "device",
           "deviceId": "relay-control"
+        }
+      },
+      {
+        "id": "vf:msg-casting",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Look at that. The whole floor is melt, and it's still hot after nine days. Something is keeping it fed. Stay high, and watch the one that throws bombs: leave the marked circle.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "casting-hall"
+        }
+      },
+      {
+        "id": "vf:msg-ladle",
+        "speaker": "FOREMAN",
+        "text": "THE LADLE FEEDS THE LOWER HEATERS. THEY ARE WARM BECAUSE OF IT. PLEASE RELEASE IT SLOWLY.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "ladle-control"
+        }
+      },
+      {
+        "id": "vf:msg-released",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "'They'? Two, did it say 'they'? Never mind, company behind you. The chute field is down. Out across the melt and down the slope.",
+        "trigger": {
+          "on": "device",
+          "deviceId": "relay-ladle"
+        }
+      },
+      {
+        "id": "vf:msg-slag",
+        "speaker": "FOREMAN",
+        "text": "THE GALLERY PRINTERS ARE AUTOMATIC. I HAVE ASKED THEM TO STOP. THEY ANSWER TO SOMEONE ELSE.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "slag-gallery"
         }
       }
     ],
@@ -558,5 +1288,20 @@
         "name": "Mira Sato"
       }
     ]
-  }
+  },
+  "generators": [
+    {
+      "id": "slag-fab",
+      "roomId": "slag-gallery",
+      "position": [
+        9,
+        0,
+        9
+      ],
+      "enemyType": "scout",
+      "count": 3,
+      "intervalSeconds": 4,
+      "maxAlive": 2
+    }
+  ]
 }

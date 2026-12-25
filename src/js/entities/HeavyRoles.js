@@ -3,6 +3,11 @@ import * as THREE from 'three';
 
 /** Damage multipliers by where a shot lands on a destroyer. */
 export const DESTROYER_ARMOR = Object.freeze({ front: 0.25, side: 0.8, rear: 2 });
+/** How fast a destroyer turns, in radians a second. A pilot circling within about 10 units
+ * outruns it and reaches its weak rear; from farther away it keeps up. */
+export const DESTROYER_TURN_RATE = 0.5;
+/** It fires only at pilots within this angle of its nose, so its flank is also the safe side. */
+export const DESTROYER_FIRING_ARC = Math.PI / 3;
 /** Boss phases begin at these shield fractions (phase 2 at 2/3, phase 3 at 1/3). */
 export const BOSS_PHASES = Object.freeze([2 / 3, 1 / 3]);
 /** Escorts a boss calls in at the start of each new phase. */
@@ -28,6 +33,15 @@ export function hitScale(enemy, projectile, point) {
     : point && projectile?.launchOrigin?.isVector3 ? point.clone().sub(projectile.launchOrigin) : new THREE.Vector3();
   const side = armorSide(enemy.mesh.getWorldDirection(new THREE.Vector3()), direction);
   return { scale: DESTROYER_ARMOR[side], side };
+}
+
+const wanted = new THREE.Object3D();
+/** Turn a heavy robot towards a point, no faster than `rate` radians a second.
+ * @param {THREE.Object3D} mesh @param {THREE.Vector3} point @param {number} rate @param {number} delta */
+export function turnToward(mesh, point, rate, delta) {
+  if (mesh.position.distanceToSquared(point) < 1e-9) return;
+  wanted.position.copy(mesh.position); wanted.lookAt(point);
+  mesh.quaternion.rotateTowards(wanted.quaternion, rate * delta);
 }
 
 /** The boss's phase for its remaining shields: 1, 2 or 3. @param {number} fraction health / max health */

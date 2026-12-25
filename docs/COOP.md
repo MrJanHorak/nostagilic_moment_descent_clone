@@ -54,15 +54,17 @@ Fly the campaign as a team of up to four pilots. Phase 4 built it in five steps;
 
 | Mission | Spaces | Linked pairs | Robots | Escape |
 | --- | --- | --- | --- | --- |
-| **Twin Valves** | 13 | West + East valve, 10 s (40 s solo) | 6, warden destroyer required | 60 s |
-| **Deep Freight** | 14 on two levels | North + South crane, 12 s; West + East rail switch, 8 s | 8, two fighters and a destroyer required | 90 s |
+| **Twin Valves** | 22 | West + East valve, 12 s; Upper + Lower bleed, 10 s | 18 and two fabricators; three destroyers required | 50 s |
+| **Deep Freight** | 20 on two levels | North + South crane, 12 s; West + East rail switch, 8 s | 14 and two fabricators; two fighters, a destroyer and the Freight Hauler boss required | 75 s |
 
 - **Twin Valves:** the pump station's valves sit at the ends of the west and east wings and open both core lines together.
-  - Clear the warden, pull Pressure release, and return to the drop through the core return line.
-  - Solo, the 40-second window covers the long way round through the drop.
+  - Two destroyers hold the core. They turn slowly, so one pilot holds their eye while the other hits the back.
+  - The bleed valves then split the team again, one straight up and one straight down, and open the Release chamber with a third destroyer and a fabricator.
+  - Turning the first valves opens a scout bay in each pumphouse; Pressure release opens a fighter bay in the core, on the way home.
 - **Deep Freight:** the freight line Asset Protection used.
   - The cranes at either end of the dock lower the freight shaft. The rail switches either side of the cargo hold open the freight lock; the switch room has a slag floor.
-  - The line release seals the tunnel and opens the maintenance lift straight up to the north crane.
+  - Beyond the deep line is the Marshalling yard and the **Freight Hauler**, a boss that can only face one pilot. The line release is on its back wall.
+  - The line release opens ambush bays in the north crane and the dock, seals the tunnel and opens the maintenance lift straight up to the north crane.
   - Its logs tie into The Seal: the freight manifest for Closure Order AC-77.
 - Both missions have radio, data logs and miners.
 - **Where they appear:** in the mission picker as *TEAM MISSION* cards after the campaign (solo play allowed), and first in the online co-op mission list, marked "(team)".
@@ -112,7 +114,7 @@ The host can share the invite link from the waiting room and see each pilot join
   - the server creating co-op rooms and refusing unknown maps;
   - live: a headless client game joins a co-op room with a second pilot. Robots stay near the server's, a relay opened by the wingmate opens here, a robot destroyed on the server disappears here, drawn robot fire never hurts the ship, local shots never damage robots, and the server's failure and restart reach the client.
 - `tests/team-play.test.mjs` (4): signal cleaning, aim points stopping at walls and the rate limit; revive progress, draining, refunds and revives with no lives; in a mission: reviving a wingmate at their wreck, per-pilot ammunition and first-come repairs, quick-chat keys not switching weapons, and pings that fade; the server relaying signals with a rate limit and listing wrecks.
-- `tests/team-missions.test.mjs` (5): v15 validation and its errors; solo arming, disarming after 40 s and opening the pair (core gates open); a two-pilot pair inside the 10 s team window; both team missions played through in the simulation (pairs, relays, escape clock, extraction) and listed first for co-op; the server's armed and disarmed events and `coop.armed`.
+- `tests/team-missions.test.mjs` (5): v15 validation and its errors; solo arming, disarming after 48 s and opening the pair (core gates open); a two-pilot pair inside the 12 s team window; both team missions played through in the simulation (pairs, relays, escape clock, extraction) and listed first for co-op; the server's armed and disarmed events and `coop.armed`.
 - `tests/browser/online-lobby.spec.js` adds a co-op room for Signal Breach with team lives in the HUD.
 
 ## Known gaps

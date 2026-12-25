@@ -11,11 +11,15 @@ export const MEDAL_ICONS = Object.freeze({ bronze: '🥉', silver: '🥈', gold:
 /** Hand-set par times (seconds) for the authored missions: a confident, clean run.
  * Tune these from playtests. */
 export const PAR_SECONDS = Object.freeze({
-  'signal-breach': 150, 'vector-foundry': 150, 'nightfall-reactor': 180, 'asterion-deepworks': 420, 'the-seal': 360,
-  witness: 300, fabricator: 330, 'moving-day': 360,
-  'dead-signal': 300, 'breaker-yard': 330, 'core-of-the-matter': 420,
-  'team-twin-valves': 240, 'team-deep-freight': 330,
+  'signal-breach': 165, 'vector-foundry': 240, 'nightfall-reactor': 210, 'asterion-deepworks': 420, 'the-seal': 300,
+  witness: 270, fabricator: 480, 'moving-day': 390,
+  'dead-signal': 420, 'breaker-yard': 420, 'core-of-the-matter': 450,
+  'team-twin-valves': 330, 'team-deep-freight': 390,
 });
+/** Raised when the authored maps change enough that old times mean nothing. Leaderboard
+ * entries, best times and ghosts from another edition are dropped; unlocked missions,
+ * medals, rescued miners and logs are kept. */
+export const MAP_EDITION = 2;
 /** Silver allows this much over par. */
 export const SILVER_PAR_FACTOR = 1.5;
 

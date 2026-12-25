@@ -283,7 +283,7 @@ Editor: version-13 documents open, export and undo normally.
 - Deleting a relay or robot removes messages triggered by it.
 - New editor IDs never collide with story IDs.
 
-- **Story & radio…** edits radio messages: speaker, text, trigger and order.
+- **Radio…** edits radio messages: speaker, text, trigger and order.
 - Right-click inside a room places a data log or a trapped miner; the Content inspector edits its text or name. Like other content, they can be moved and deleted.
 - The first story edit upgrades a draft to version 13.
 

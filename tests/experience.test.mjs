@@ -94,10 +94,12 @@ test('original music is deterministic stereo with bounded samples and a continuo
   assert.notDeepEqual(left.slice(0, 20000), left.slice(160000, 180000), 'arrangement develops over the loop');
 });
 
+const ROOMS = { 'signal-breach': 20, 'vector-foundry': 18, 'nightfall-reactor': 20, 'asterion-deepworks': 48, 'the-seal': 28, witness: 24, fabricator: 27,
+  'moving-day': 32, 'dead-signal': 26, 'breaker-yard': 30, 'core-of-the-matter': 37 };
 for (const level of createCampaign()) test(`${level.name}: valid round trip, gated progression and all physical portals traverse after activation`, () => {
   const document = level.sourceDocument;
   assert.equal(validateLevelDocument(JSON.parse(JSON.stringify(document))).valid, true);
-  assert.equal(document.rooms.length, level.id === 'asterion-deepworks' ? 48 : level.id === 'the-seal' ? 26 : level.id === 'fabricator' ? 19 : ['witness', 'moving-day', 'dead-signal'].includes(level.id) ? 17 : level.id === 'breaker-yard' ? 20 : level.id === 'core-of-the-matter' ? 22 : level.id === 'signal-breach' ? 11 : 7);
+  assert.equal(document.rooms.length, ROOMS[level.id]);
   const world = buildArena(level), session = new GameSession(); session.begin(); session.transition('playing');
   const relay = new RelayController(level, world.group, world.colliders, session), mission = new MissionObjective(level.mission);
   assert.equal(mission.ready, false); assert.equal(mission.tryComplete(new THREE.Vector3(...level.mission.exit.position)), false);
@@ -189,11 +191,13 @@ test('Signal Breach: safe arrival, doorway cover and a body-clear overhead appro
   }
   const mission = new MissionObjective(level.mission);
   mission.recordDeviceActivation('relay-signal');
+  assert.equal(mission.ready, false, 'the mast is the second objective');
+  mission.recordDeviceActivation('relay-mast');
   assert.equal(mission.ready, true, 'both routes support optional combat');
 });
 
 test('Signal Breach: the guard fires real damaging projectiles, takes four normal pulse shots and resets', t => {
-  const { player, manager, state, shots, tick } = signalEncounter(t);
+  const { level, player, manager, state, shots, tick } = signalEncounter(t);
   player.position.set(0, 0, -15);
   const fighter = manager.enemies.find(enemy => enemy.type.name === 'fighter');
   for (let frame = 0; frame < 600 && state.playerHealth === 100; frame++) tick();
@@ -205,12 +209,13 @@ test('Signal Breach: the guard fires real damaging projectiles, takes four norma
     assert(fighter.health < before, 'wait for the normal projectile travel time to the braced fighter');
     assert.equal(fighter.isActive, shot < 4);
   }
-  assert.equal(state.weaponInventory.pulse.ammo, 76);
+  assert.equal(state.weaponInventory.pulse.ammo, level.combat.initialPulseAmmo - 4);
   assert.equal(state.enemyKills.fighter, 1); assert.equal(state.score, 100);
-  assert.equal(manager.enemies.length, 3, 'the optional maintenance scouts and the extraction scout remain independent');
+  const robots = level.enemySpawns?.length ?? level.sourceDocument.entities.filter(entity => entity.kind === 'enemy').length;
+  assert.equal(manager.enemies.length, robots - 1, 'the other robots remain independent');
   manager.resetLevel(); state.resetForSession(); manager.updateEnemies(0);
   assert.equal(state.playerHealth, 100);
-  assert.equal(manager.enemies.length, 4);
+  assert.equal(manager.enemies.length, robots);
   assert.equal(manager.enemies.find(enemy => enemy.type.name === 'fighter').health, 40);
   assert.equal(manager.projectileManager.enemyProjectiles.length, 0);
 });
