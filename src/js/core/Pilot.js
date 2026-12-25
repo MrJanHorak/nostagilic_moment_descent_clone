@@ -21,6 +21,9 @@ export const neutralLoadout = () => ({ hullId: 'kestrel', twin: false, homing: f
 /** Regenerative shields start recharging this long after the last hit. */
 export const REGEN_DELAY_MS = 4000;
 
+/** The pulse refills itself to this many shots, one every so many seconds. */
+export const EMERGENCY_PULSE = Object.freeze({ shots: 10, seconds: 0.9 });
+
 export default class Pilot {
   /** @param {{id: string, local?: boolean, ship?: import('../entities/Spaceship.js').default | null, maxHealth?: number}} options */
   constructor({ id, local = false, ship = null, maxHealth = 100 }) {
@@ -51,6 +54,17 @@ export default class Pilot {
     this.loadout = neutralLoadout();
     /** Session time of the last damage taken (regenerative shields wait after a hit). */
     this.lastHitMs = -Infinity;
+    /** Seconds of emergency charge gathered towards the next pulse. */ this.pulseCharge = 0;
+  }
+
+  /** With the pulse nearly empty, its capacitor slowly refills to a last few shots, so a mission
+   * can never be stranded without ammunition. @param {number} delta seconds @returns {boolean} a shot was added */
+  chargePulse(delta) {
+    const { pulse } = this.weaponInventory;
+    if (!this.alive || !Number.isFinite(pulse.ammo) || pulse.ammo >= EMERGENCY_PULSE.shots) { this.pulseCharge = 0; return false; }
+    this.pulseCharge += delta;
+    if (this.pulseCharge < EMERGENCY_PULSE.seconds) return false;
+    this.pulseCharge -= EMERGENCY_PULSE.seconds; pulse.ammo++; return true;
   }
 
   /** World position of the ship's authoritative root (not its camera shake). */
@@ -75,7 +89,7 @@ export default class Pilot {
   /** @param {import('./GameSession.js').default} session */
   resetForSession(session) {
     this.health = this.maxHealth;
-    this.alive = true;
+    this.alive = true; this.pulseCharge = 0;
     this.kills = 0;
     this.input = {};
     this.speedMultiplier = 1;

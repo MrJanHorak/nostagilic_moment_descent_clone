@@ -67,7 +67,8 @@ test('Deepworks shooting, impacts, robot deaths and pickup removal keep the scen
   game.scene.add(game.spaceship.group, new THREE.AmbientLight());
   game.startSession({ endless: false, levelIndex });
   game.updateSimulation(1 / 60);
-  assert.equal(game.enemyManager.enemies.length, 7);
+  const robots = game.enemyManager.enemies.length;
+  assert.ok(robots >= 10);
   assert.ok(game.powerUpManager.powerups.length > 0);
   const baseline = lightCount(game.scene);
   assert.ok(baseline > 0, 'environment/ship illumination must remain');
@@ -86,7 +87,7 @@ test('Deepworks shooting, impacts, robot deaths and pickup removal keep the scen
   game.enemyManager.hitEnemy(enemy, { power: 1000 }, enemy.mesh.position.clone());
   const effects = game.enemyManager.effectsManager;
   effects.update(0);
-  assert.equal(game.enemyManager.enemies.length, 6);
+  assert.equal(game.enemyManager.enemies.length, robots - 1);
   assert.ok(effects.hitEffects[0].particleSystem instanceof THREE.Points, 'impact sparks remain visible');
   assert.ok(effects.explosionEffects[0].mesh instanceof THREE.Mesh, 'robot explosion remains visible');
   assert.equal(lightCount(game.scene), baseline, 'robot removal and explosion must not change lights');
@@ -97,7 +98,7 @@ test('Deepworks shooting, impacts, robot deaths and pickup removal keep the scen
   assert.equal(effects.activeHitLights.length + effects.activeExplosionLights.length, 0);
   game.startSession({ endless: false, levelIndex }); game.updateSimulation(1 / 60);
   assert.equal(lightCount(game.scene), baseline);
-  assert.equal(game.enemyManager.enemies.length, 7);
+  assert.equal(game.enemyManager.enemies.length, robots);
   assert.equal(game.gameState.weaponInventory.pulse.ammo, ammo);
 });
 

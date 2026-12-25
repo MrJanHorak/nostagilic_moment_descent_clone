@@ -324,6 +324,164 @@
       "materialPreset": "industrial-green",
       "pitch": 90,
       "angledAlong": "z"
+    },
+    {
+      "id": "line-yard",
+      "label": "Marshalling yard",
+      "prefab": "box-room",
+      "position": [
+        0,
+        -40,
+        -116
+      ],
+      "size": [
+        56,
+        34,
+        48
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "x"
+    },
+    {
+      "id": "west-siding",
+      "label": "West siding",
+      "prefab": "box-room",
+      "position": [
+        -40,
+        -44,
+        -116
+      ],
+      "size": [
+        24,
+        18,
+        28
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "east-siding",
+      "label": "East siding",
+      "prefab": "box-room",
+      "position": [
+        40,
+        -44,
+        -116
+      ],
+      "size": [
+        24,
+        18,
+        28
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "yard-lead",
+      "label": "Yard lead",
+      "prefab": "straight-corridor",
+      "position": [
+        0,
+        -44,
+        -80
+      ],
+      "size": [
+        9.5,
+        9.5,
+        24
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "angledAlong": "z"
+    },
+    {
+      "id": "dock-hold",
+      "label": "Dock hold",
+      "prefab": "box-room",
+      "position": [
+        23,
+        0,
+        0
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "crane-hold",
+      "label": "Crane hold",
+      "prefab": "box-room",
+      "position": [
+        -19,
+        0,
+        -52
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
     }
   ],
   "connections": [
@@ -648,6 +806,144 @@
           0
         ]
       }
+    },
+    {
+      "id": "yard-lead-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "deep-line",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "yard-lead",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "yard-lead-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "yard-lead",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "line-yard",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          -4
+        ]
+      }
+    },
+    {
+      "id": "west-points",
+      "openingSize": [
+        27,
+        17
+      ],
+      "a": {
+        "roomId": "line-yard",
+        "port": "negativeX",
+        "offset": [
+          0,
+          -4
+        ]
+      },
+      "b": {
+        "roomId": "west-siding",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-points",
+      "openingSize": [
+        27,
+        17
+      ],
+      "a": {
+        "roomId": "line-yard",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -4
+        ]
+      },
+      "b": {
+        "roomId": "east-siding",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "dock-hold-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "freight-dock",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "dock-hold",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "crane-hold-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "north-crane",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "crane-hold",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "devices": [
@@ -694,11 +990,11 @@
     {
       "id": "line-release",
       "label": "Line release",
-      "roomId": "deep-line",
+      "roomId": "line-yard",
       "position": [
         0,
-        0,
-        -10
+        -4,
+        -18
       ]
     }
   ],
@@ -724,9 +1020,85 @@
       "connectionId": "maintenance-lift-in",
       "deviceId": "line-release",
       "kind": "force-field"
+    },
+    {
+      "id": "dock-hold-door",
+      "connectionId": "dock-hold-gate",
+      "deviceId": "line-release"
+    },
+    {
+      "id": "crane-hold-door",
+      "connectionId": "crane-hold-gate",
+      "deviceId": "line-release"
     }
   ],
   "entities": [
+    {
+      "id": "freight-hauler",
+      "kind": "enemy",
+      "type": "boss",
+      "roomId": "line-yard",
+      "position": [
+        0,
+        4,
+        -8
+      ]
+    },
+    {
+      "id": "siding-guard",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "west-siding",
+      "position": [
+        -3,
+        0,
+        -6
+      ]
+    },
+    {
+      "id": "hold-bay-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "dock-hold",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "hold-bay-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "dock-hold",
+      "position": [
+        2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "crane-bay-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "crane-hold",
+      "position": [
+        -2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "crane-bay-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "crane-hold",
+      "position": [
+        -2,
+        0,
+        2.5
+      ]
+    },
     {
       "id": "north-scout",
       "kind": "enemy",
@@ -801,7 +1173,7 @@
       "position": [
         0,
         0,
-        4
+        -4
       ]
     },
     {
@@ -812,7 +1184,7 @@
       "position": [
         -6,
         3,
-        -4
+        -11
       ]
     },
     {
@@ -882,6 +1254,17 @@
       ]
     },
     {
+      "id": "hold-repair-2",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "cargo-hold",
+      "position": [
+        -12,
+        0,
+        0
+      ]
+    },
+    {
       "id": "rail-repair",
       "kind": "pickup",
       "type": "health",
@@ -890,6 +1273,17 @@
         -6,
         0,
         -6
+      ]
+    },
+    {
+      "id": "switch-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "switch-room",
+      "position": [
+        6,
+        3,
+        0
       ]
     },
     {
@@ -904,6 +1298,72 @@
       ]
     },
     {
+      "id": "yard-repair-west",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "west-siding",
+      "position": [
+        -6,
+        -4,
+        -10
+      ]
+    },
+    {
+      "id": "yard-ammo-west",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "west-siding",
+      "position": [
+        5,
+        -4,
+        -10
+      ]
+    },
+    {
+      "id": "yard-repair-east",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "east-siding",
+      "position": [
+        6,
+        -4,
+        -10
+      ]
+    },
+    {
+      "id": "yard-ammo-east",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "east-siding",
+      "position": [
+        -5,
+        -4,
+        -10
+      ]
+    },
+    {
+      "id": "yard-repair-gate",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "line-yard",
+      "position": [
+        12,
+        -8,
+        18
+      ]
+    },
+    {
+      "id": "line-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "deep-line",
+      "position": [
+        -8,
+        0,
+        10
+      ]
+    },
+    {
       "id": "line-repair",
       "kind": "pickup",
       "type": "health",
@@ -912,6 +1372,17 @@
         8,
         0,
         10
+      ]
+    },
+    {
+      "id": "line-repair-2",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "deep-line",
+      "position": [
+        8,
+        0,
+        -8
       ]
     },
     {
@@ -924,6 +1395,34 @@
         -2
       ],
       "radius": 2
+    }
+  ],
+  "generators": [
+    {
+      "id": "hold-fab",
+      "roomId": "cargo-hold",
+      "position": [
+        0,
+        0,
+        11
+      ],
+      "enemyType": "scout",
+      "count": 3,
+      "intervalSeconds": 12,
+      "maxAlive": 1
+    },
+    {
+      "id": "siding-fab",
+      "roomId": "east-siding",
+      "position": [
+        4,
+        0,
+        8
+      ],
+      "enemyType": "scout",
+      "count": 4,
+      "intervalSeconds": 9,
+      "maxAlive": 1
     }
   ],
   "playerSpawn": {
@@ -945,7 +1444,8 @@
     "requiredEnemyIds": [
       "hold-fighter-west",
       "hold-fighter-east",
-      "line-destroyer"
+      "line-destroyer",
+      "freight-hauler"
     ],
     "requiredDeviceIds": [
       "crane-north",
@@ -957,7 +1457,7 @@
     "exitId": "dock-exit",
     "escape": {
       "triggerDeviceId": "line-release",
-      "durationSeconds": 90
+      "durationSeconds": 75
     },
     "linkedRelays": [
       {
@@ -978,8 +1478,8 @@
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 120,
-    "maxPulseAmmo": 250
+    "initialPulseAmmo": 220,
+    "maxPulseAmmo": 360
   },
   "story": {
     "messages": [
@@ -1021,7 +1521,7 @@
       {
         "id": "df:msg-line",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Line release is at the far end. Pull it and the whole line seals. Then the maintenance lift takes you straight up to the north crane.",
+        "text": "Far end of this hall is the marshalling yard. The release is in there, and so is whatever they shipped last.",
         "trigger": {
           "on": "enter",
           "roomId": "deep-line"
@@ -1030,7 +1530,7 @@
       {
         "id": "df:msg-release",
         "speaker": "FOREMAN",
-        "text": "LINE SEALING. THE YARD WILL VENT THE TUNNEL IN NINETY SECONDS. THE LIFT IS OPEN. TAKE YOUR FRIENDS.",
+        "text": "LINE SEALING. THE YARD WILL VENT THE TUNNEL IN SEVENTY-FIVE SECONDS. THE LIFT IS OPEN. TAKE YOUR FRIENDS.",
         "trigger": {
           "on": "device",
           "deviceId": "line-release"
@@ -1043,6 +1543,24 @@
         "trigger": {
           "on": "defeat",
           "enemyId": "line-destroyer"
+        }
+      },
+      {
+        "id": "df:msg-yard",
+        "speaker": "FOREMAN",
+        "text": "FREIGHT HAULER. IT CARRIED SIX SECURITY FRAMES HERE. IT IS NOT CARRYING ANYTHING NOW. SPREAD OUT. IT CAN ONLY LOOK AT ONE OF YOU.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "line-yard"
+        }
+      },
+      {
+        "id": "df:msg-hauler",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Hauler's scrap. Line release is on the back wall.",
+        "trigger": {
+          "on": "defeat",
+          "enemyId": "freight-hauler"
         }
       }
     ],

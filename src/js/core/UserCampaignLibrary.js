@@ -2,11 +2,11 @@ import { parseLevelDocument, serializeLevelDocument } from './levels/document/va
 
 export const USER_CAMPAIGNS_KEY = 'descended.campaigns.v1';
 export const CAMPAIGN_BUNDLE_FORMAT = 'descended-campaign';
-export const CAMPAIGN_LIMITS = Object.freeze({ campaigns: 16, missions: 16, name: 80, description: 400, briefing: 800, text: 400_000, bundle: 8_000_000 });
+export const CAMPAIGN_LIMITS = Object.freeze({ campaigns: 16, missions: 16, name: 80, description: 400, briefing: 800, story: 1200, text: 400_000, bundle: 8_000_000 });
 const KEY = /^[a-zA-Z0-9-]{1,80}$/;
 
 /** @typedef {{id: string, levelKey: string, briefing: string}} CampaignMission */
-/** @typedef {{key: string, name: string, description: string, missions: CampaignMission[], completed: string[]}} UserCampaign */
+/** @typedef {{key: string, name: string, description: string, opening: string, ending: string, missions: CampaignMission[], completed: string[]}} UserCampaign */
 /** @template T @param {T} value @returns {T} */
 const copy = value => JSON.parse(JSON.stringify(value));
 const newKey = () => globalThis.crypto.randomUUID();
@@ -19,6 +19,10 @@ function text(value, label, limit, required = false) {
   if (trimmed.length > limit) throw new Error(`${label} is limited to ${limit} characters.`);
   return trimmed;
 }
+
+/** The words before the first mission and after the last. Campaigns saved before they existed have none.
+ * @param {Record<string, unknown>} value */
+const storyLine = value => ({ opening: text(value.opening ?? '', 'Opening', CAMPAIGN_LIMITS.story), ending: text(value.ending ?? '', 'Ending', CAMPAIGN_LIMITS.story) });
 
 /** Validate one stored campaign; reject the whole record on any problem.
  * @param {unknown} value @returns {UserCampaign} */
@@ -34,7 +38,7 @@ function readCampaign(value) {
     return { id: mission.id, levelKey: mission.levelKey, briefing: text(mission.briefing ?? '', 'Briefing', CAMPAIGN_LIMITS.briefing) };
   });
   return { key: campaign.key, name: text(campaign.name, 'Campaign name', CAMPAIGN_LIMITS.name, true), description: text(campaign.description ?? '', 'Description', CAMPAIGN_LIMITS.description),
-    missions, completed: campaign.completed.filter(id => typeof id === 'string' && ids.has(id)) };
+    ...storyLine(campaign), missions, completed: campaign.completed.filter(id => typeof id === 'string' && ids.has(id)) };
 }
 
 /** User campaigns: an ordered list of My Levels entries with briefings and
@@ -107,20 +111,22 @@ export default class UserCampaignLibrary {
     return copy(valid);
   }
 
-  /** @param {string} name @param {string} [description] @param {Omit<CampaignMission, 'id'>[]} [missions] */
-  create(name, description = '', missions = []) {
+  /** @param {string} name @param {string} [description] @param {Omit<CampaignMission, 'id'>[]} [missions] @param {{opening?: string, ending?: string}} [story] */
+  create(name, description = '', missions = [], story = {}) {
     this.sync();
     if (missions.length > CAMPAIGN_LIMITS.missions) throw new Error(`A campaign holds at most ${CAMPAIGN_LIMITS.missions} missions.`);
-    const campaign = readCampaign({ key: newKey(), name, description, missions: missions.map(mission => ({ ...mission, id: newKey() })), completed: [] });
+    const campaign = readCampaign({ key: newKey(), name, description, opening: story.opening, ending: story.ending, missions: missions.map(mission => ({ ...mission, id: newKey() })), completed: [] });
     this.write([...this.campaigns, campaign]);
     return copy(campaign);
   }
 
-  /** @param {string} key @param {{name?: string, description?: string}} values */
+  /** @param {string} key @param {{name?: string, description?: string, opening?: string, ending?: string}} values */
   update(key, values) {
     return this.change(key, campaign => {
       if (values.name !== undefined) campaign.name = text(values.name, 'Campaign name', CAMPAIGN_LIMITS.name, true);
       if (values.description !== undefined) campaign.description = text(values.description, 'Description', CAMPAIGN_LIMITS.description);
+      if (values.opening !== undefined) campaign.opening = text(values.opening, 'Opening', CAMPAIGN_LIMITS.story);
+      if (values.ending !== undefined) campaign.ending = text(values.ending, 'Ending', CAMPAIGN_LIMITS.story);
     });
   }
 
@@ -197,7 +203,7 @@ export function exportCampaignBundle(campaign, levels) {
     if (!entry) throw new Error(`Mission ${index + 1} uses a level that is no longer in My Levels. Remove or replace it first.`);
     return { briefing: mission.briefing, level: JSON.parse(serializeLevelDocument(entry.document)) };
   });
-  return `${JSON.stringify({ format: CAMPAIGN_BUNDLE_FORMAT, version: 1, name: campaign.name, description: campaign.description, missions }, null, 2)}\n`;
+  return `${JSON.stringify({ format: CAMPAIGN_BUNDLE_FORMAT, version: 1, name: campaign.name, description: campaign.description, opening: campaign.opening, ending: campaign.ending, missions }, null, 2)}\n`;
 }
 
 /** Validate a bundle completely before anything is saved.
@@ -216,7 +222,7 @@ export function parseCampaignBundle(input) {
       return { briefing: text(mission?.briefing ?? '', 'Briefing', CAMPAIGN_LIMITS.briefing), document: parseLevelDocument(JSON.stringify(mission?.level)) };
     } catch (error) { throw new Error(`Mission ${index + 1}: ${error instanceof Error ? error.message : String(error)}`, { cause: error }); }
   });
-  return { name: text(bundle.name, 'Campaign name', CAMPAIGN_LIMITS.name, true), description: text(bundle.description ?? '', 'Description', CAMPAIGN_LIMITS.description), missions };
+  return { name: text(bundle.name, 'Campaign name', CAMPAIGN_LIMITS.name, true), description: text(bundle.description ?? '', 'Description', CAMPAIGN_LIMITS.description), ...storyLine(bundle), missions };
 }
 
 /** Add a bundle's levels to My Levels and create its campaign. Levels are added
@@ -227,5 +233,5 @@ export function importCampaignBundle(input, levels, campaigns) {
   campaigns.sync();
   if (campaigns.campaigns.length >= CAMPAIGN_LIMITS.campaigns) throw new Error(`Campaign storage is full (${CAMPAIGN_LIMITS.campaigns} campaigns). Export and delete one first.`);
   const entries = levels.saveMany(bundle.missions.map(mission => mission.document));
-  return campaigns.create(bundle.name, bundle.description, bundle.missions.map((mission, index) => ({ levelKey: entries[index].key, briefing: mission.briefing })));
+  return campaigns.create(bundle.name, bundle.description, bundle.missions.map((mission, index) => ({ levelKey: entries[index].key, briefing: mission.briefing })), bundle);
 }

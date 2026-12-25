@@ -2,9 +2,9 @@
 
 The first mission of Act 2. Kestrel goes back into the Asterion mine without a contract to evacuate the miners trapped below FOREMAN's seal. It follows Asterion Deepworks in the campaign; **NEXT MISSION** after Deepworks leads here.
 
-- **File:** `src/js/core/levels/documents/the-seal.v14.json`, produced by `node scripts/build-the-seal.mjs`. Edit the script and re-run it rather than editing the JSON by hand; the script validates before writing.
-- **Size:** 26 named spaces on two levels 40 units apart, 28 passages, three independent loops, two vertical shafts and a secret maintenance drop between levels.
-- **Format:** 14, for room names in the pilot's guide, with the full story block.
+- **File:** `src/js/core/levels/documents/the-seal.v18.json`, produced by `node scripts/build-the-seal.mjs` (writes the v16 square version) and then `node scripts/angle-missions.mjs`. Edit the script and re-run it rather than editing the JSON by hand; the script validates before writing.
+- **Size:** 28 named spaces on two levels 40 units apart, 30 passages, three independent loops, two vertical shafts and a secret maintenance drop between levels.
+- **Format:** 18, with room names, the full story block and a robot generator in the Old smelter.
 
 ## Objectives
 
@@ -13,7 +13,7 @@ The first mission of Act 2. Kestrel goes back into the Asterion mine without a c
 3. Descend to the **Seal antechamber** and destroy both Consortium Asset Protection fighters (required).
 4. Activate **Seal release** in Seal control. It opens the seal bulkhead to the lower works and the gate back from the Old smelter.
 5. Destroy the **Asset Protection destroyer** in Evac lift control (required) and activate **Evacuation lift power**.
-6. The Consortium override floods the works: **75 seconds** to climb the evac lift shaft, cross the Pump hall and Shaft gallery, and reach the exit ring in the Kestrel dock.
+6. The Consortium override floods the works: **60 seconds** to climb the evac lift shaft, cross the Pump hall and Shaft gallery, and reach the exit ring in the Kestrel dock. Two service bays open on the way and let robots out: one in the Pump hall, one in the Shaft gallery.
 
 Optional: four miners (Hana Okafor and Luis Ferro in the Lower dorms, Pavel Ostrov in the Flood sump, Kit Brandt in the Old smelter) and four logs. Miners count only if you reach the exit. Grab them before powering the lift, or on a fast run during the countdown.
 
@@ -29,7 +29,7 @@ Optional: four miners (Hana Okafor and Luis Ferro in the Lower dorms, Pavel Ostr
 | Flood sump (water floor) | Scout |
 | Evac lift control | Destroyer (required) |
 
-Starting ammunition (100 pulse rounds) covers every robot; supplies are spread along the route, and two more sit in a secret cache.
+Extra fighters patrol the route, and the escape opens two ambush bays. Starting ammunition (140 pulse rounds) covers every robot; supplies are spread along the route, and two more sit in a secret cache.
 
 <details><summary>Secrets and shortcuts (spoilers)</summary>
 

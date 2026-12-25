@@ -7,7 +7,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash, randomBytes } from 'node:crypto';
 import { cleanName } from '../src/js/net/Protocol.js';
-import { isMedal } from '../src/js/core/MissionRating.js';
+import { MAP_EDITION, isMedal } from '../src/js/core/MissionRating.js';
 import { minimumTimeMs, rulesOf, sameRules } from '../src/js/core/LeaderboardRules.js';
 import { isCurrentDailyId } from '../src/js/core/DailyChallenge.js';
 import { validateLevelDocument } from '../src/js/core/levels/document/validateLevelDocument.js';
@@ -67,6 +67,8 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
   if (dataDir) {
     await mkdir(join(dataDir, 'levels'), { recursive: true });
     scores = await readJson(join(dataDir, 'scores.json'), {});
+    // Times flown on an older edition of the maps are dropped, so rebuilt missions start with clean boards.
+    for (const [mission, entries] of Object.entries(scores)) scores[mission] = Array.isArray(entries) ? entries.filter(entry => entry?.edition === MAP_EDITION) : [];
     levels = await readJson(join(dataDir, 'levels', 'index.json'), []);
     featured = await readJson(join(dataDir, 'featured.json'), null);
   }
@@ -131,7 +133,7 @@ export async function createHttpApi({ dataDir = null, allowOrigins = null, missi
     if (!Number.isFinite(score) || score < 0 || score > 10_000_000) return { error: 'bad-score' };
     const { difficulty, ship } = rulesOf(body);
     return { mission, entry: { name: cleanName(body.name), timeMs, score, medal: isMedal(body.medal) ? body.medal : null,
-      difficulty, ship, at: new Date(now()).toISOString() } };
+      difficulty, ship, edition: MAP_EDITION, at: new Date(now()).toISOString() } };
   }
 
   /** @param {import('node:http').IncomingMessage} request */

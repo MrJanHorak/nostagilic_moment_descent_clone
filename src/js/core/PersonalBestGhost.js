@@ -3,7 +3,10 @@
  * Local only, so it rewards getting better without depending on any leaderboard.
  * GhostTrack samples a run; GhostStore keeps the best; `ghostPosition` interpolates. */
 
-export const GHOST_KEY = 'descended.ghosts.v1';
+import { MAP_EDITION } from './MissionRating.js';
+
+/** Routes belong to one edition of the maps: a ghost from an old layout would fly through walls. */
+export const GHOST_KEY = `descended.ghosts.v${MAP_EDITION}`;
 /** Sample spacing in session time. Four a second is smooth enough when interpolated. */
 export const GHOST_SAMPLE_MS = 250;
 /** Longest stored route (about 15 minutes at four samples a second); longer runs are thinned. */
@@ -57,6 +60,7 @@ export class GhostStore {
   constructor(storageProvider = () => globalThis.localStorage) {
     this.storageProvider = storageProvider;
     /** @type {Record<string, GhostRoute>} */ this.routes = {};
+    try { for (let old = 1; old < MAP_EDITION; old++) storageProvider()?.removeItem?.(`descended.ghosts.v${old}`); } catch { /* Storage off. */ }
     try { const saved = JSON.parse(storageProvider()?.getItem(GHOST_KEY) ?? '{}'); if (saved && typeof saved === 'object') this.routes = saved; } catch { this.routes = {}; }
   }
   /** @param {string} key @returns {GhostRoute | null} */

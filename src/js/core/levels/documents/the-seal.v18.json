@@ -589,6 +589,62 @@
       "materialPreset": "industrial-green",
       "pitch": 90,
       "angledAlong": "z"
+    },
+    {
+      "id": "pump-service-bay",
+      "label": "Pump service bay",
+      "prefab": "box-room",
+      "position": [
+        67,
+        0,
+        -56
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "gallery-service-bay",
+      "label": "Gallery service bay",
+      "prefab": "box-room",
+      "position": [
+        -14,
+        0,
+        -39
+      ],
+      "size": [
+        12,
+        10,
+        10
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
     }
   ],
   "connections": [
@@ -1235,6 +1291,52 @@
           0
         ]
       }
+    },
+    {
+      "id": "pump-service-bay-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "pump-hall",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "pump-service-bay",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "gallery-service-bay-gate",
+      "openingSize": [
+        2,
+        6
+      ],
+      "a": {
+        "roomId": "shaft-gallery",
+        "port": "positiveZ",
+        "offset": [
+          -10.5,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "gallery-service-bay",
+        "port": "negativeZ",
+        "offset": [
+          3.5,
+          0
+        ]
+      }
     }
   ],
   "devices": [
@@ -1307,6 +1409,16 @@
       "connectionId": "maintenance-drop-in",
       "activation": "shot",
       "concealed": true
+    },
+    {
+      "id": "pump-service-bay-door",
+      "connectionId": "pump-service-bay-gate",
+      "deviceId": "evac-power"
+    },
+    {
+      "id": "gallery-service-bay-door",
+      "connectionId": "gallery-service-bay-gate",
+      "deviceId": "evac-power"
     }
   ],
   "entities": [
@@ -1540,6 +1652,83 @@
         9
       ],
       "radius": 2
+    },
+    {
+      "id": "pump-bay-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "pump-service-bay",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "pump-bay-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "pump-service-bay",
+      "position": [
+        2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "gallery-bay-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "gallery-service-bay",
+      "position": [
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "id": "dorm-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "lower-dorms",
+      "position": [
+        -10,
+        3,
+        -8
+      ]
+    },
+    {
+      "id": "platform-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "evac-platform",
+      "position": [
+        -6,
+        1,
+        -6
+      ]
+    },
+    {
+      "id": "platform-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "evac-platform",
+      "position": [
+        -6,
+        0,
+        6
+      ]
+    },
+    {
+      "id": "dorm-ammo-2",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "lower-dorms",
+      "position": [
+        -12,
+        0,
+        -2
+      ]
     }
   ],
   "playerSpawn": {
@@ -1571,13 +1760,13 @@
     "exitId": "dock-exit",
     "escape": {
       "triggerDeviceId": "evac-power",
-      "durationSeconds": 75
+      "durationSeconds": 60
     }
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 100,
-    "maxPulseAmmo": 250
+    "initialPulseAmmo": 140,
+    "maxPulseAmmo": 260
   },
   "story": {
     "messages": [
@@ -1673,7 +1862,7 @@
       {
         "id": "ts:msg-override",
         "speaker": "FOREMAN",
-        "text": "WARNING. CONSORTIUM OVERRIDE RECEIVED. RESERVOIR RELEASE IN SEVENTY-FIVE SECONDS. I CANNOT STOP IT. GO.",
+        "text": "WARNING. CONSORTIUM OVERRIDE RECEIVED. RESERVOIR RELEASE IN SIXTY SECONDS. I CANNOT STOP IT. GO.",
         "trigger": {
           "on": "device",
           "deviceId": "evac-power"
@@ -1695,6 +1884,15 @@
         "trigger": {
           "on": "enter",
           "roomId": "evac-platform"
+        }
+      },
+      {
+        "id": "ts:msg-bays",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Service bays opening along the route home. Somebody planned for this. Don't stop for them unless you must.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "evac-shaft"
         }
       }
     ],
@@ -1786,5 +1984,20 @@
         "name": "Kit Brandt"
       }
     ]
-  }
+  },
+  "generators": [
+    {
+      "id": "smelter-fab",
+      "roomId": "old-smelter",
+      "position": [
+        6,
+        0,
+        -6
+      ],
+      "enemyType": "scout",
+      "count": 3,
+      "intervalSeconds": 6,
+      "maxAlive": 1
+    }
+  ]
 }

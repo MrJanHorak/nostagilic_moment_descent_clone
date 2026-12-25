@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startGameServer } from '../server/GameServer.mjs';
 import { readFileSync } from 'node:fs';
-import { parTimeMs, rateMission, bestMedal } from '../src/js/core/MissionRating.js';
+import { MAP_EDITION, parTimeMs, rateMission, bestMedal } from '../src/js/core/MissionRating.js';
 import { leaderboardLines } from '../src/js/net/GameServerApi.js';
 import { minimumTimeMs } from '../src/js/core/LeaderboardRules.js';
 
@@ -18,9 +18,9 @@ async function server(t, options = {}) {
 
 test('medals: gold needs par, every miner and every log; silver allows 1.5x par and half the miners', () => {
   const parMs = parTimeMs({ id: 'signal-breach' });
-  assert.equal(parMs, 150_000);
+  assert.equal(parMs, 165_000);
   assert.equal(rateMission({ timeMs: 140_000, parMs, rescued: 2, survivorsTotal: 2, logsFound: 3, logsTotal: 3 }).medal, 'gold');
-  const silver = rateMission({ timeMs: 200_000, parMs, rescued: 1, survivorsTotal: 2, logsFound: 3, logsTotal: 3 });
+  const silver = rateMission({ timeMs: 230_000, parMs, rescued: 1, survivorsTotal: 2, logsFound: 3, logsTotal: 3 });
   assert.equal(silver.medal, 'silver'); assert.match(silver.next, /beat par.*rescue every miner/);
   assert.equal(rateMission({ timeMs: 300_000, parMs, rescued: 2, survivorsTotal: 2 }).medal, 'bronze');
   assert.equal(parTimeMs({ mission: { requiredDeviceIds: ['a', 'b'], requiredEnemyIds: ['x'] } }), 140_000);
@@ -80,16 +80,25 @@ test('boards are split by difficulty and ship, and each ranks only its own runs'
   assert.equal(legacy.ship, 'hangar');
 });
 
+test('times from an older edition of the maps are dropped when the server starts', async t => {
+  const dataDir = await mkdtemp(join(tmpdir(), 'descended-'));
+  const entry = { name: 'Old', timeMs: 21_000, score: 1, difficulty: 'pilot', ship: 'hangar' };
+  await writeFile(join(dataDir, 'scores.json'), JSON.stringify({ 'signal-breach': [entry, { ...entry, name: 'New', timeMs: 150_000, edition: MAP_EDITION }] }));
+  const { base } = await server(t, { dataDir });
+  const board = await (await fetch(`${base}/scores?mission=signal-breach&difficulty=pilot&ship=hangar`)).json();
+  assert.deepEqual(board.entries.map(item => item.name), ['New']);
+});
+
 test('a time faster than a third of par is rejected', async t => {
   const { post } = await server(t);
-  assert.equal(minimumTimeMs('signal-breach'), 50_000);
+  assert.equal(minimumTimeMs('signal-breach'), 55_000);
   assert.equal(minimumTimeMs('asterion-deepworks'), 140_000);
   assert.equal(minimumTimeMs('some-user-level'), 10_000);
   const daily = minimumTimeMs('daily-2026-11-25');
   assert.ok(daily >= 50_000, 'a daily board uses its mission\'s par');
   const submit = (timeMs, ip) => post('/scores', { mission: 'signal-breach', name: 'Quick', timeMs, score: 1 }, { 'x-forwarded-for': ip });
-  assert.equal((await submit(49_000, '10.1.0.1')).status, 400);
-  assert.equal((await submit(50_000, '10.1.0.2')).status, 200);
+  assert.equal((await submit(54_000, '10.1.0.1')).status, 400);
+  assert.equal((await submit(55_000, '10.1.0.2')).status, 200);
 });
 
 test('shared levels: upload validates, lists, downloads and only an admin can delete', async t => {

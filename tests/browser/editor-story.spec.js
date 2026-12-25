@@ -25,8 +25,8 @@ async function contextAt(page, point) {
 
 test('designer story: write radio messages, place a data log and a miner, export a v13 mission', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
-  await page.getByRole('button', { name: 'Story & radio…', exact: true }).click();
-  let story = page.getByRole('dialog', { name: 'Story and radio', exact: true });
+  await page.getByRole('button', { name: 'Radio messages…', exact: true }).click();
+  let story = page.getByRole('dialog', { name: 'Radio messages', exact: true });
   await expect(story).toContainText('No radio messages yet');
   await expect(story).toContainText('upgrades this level to format 13');
 
@@ -37,18 +37,18 @@ test('designer story: write radio messages, place a data log and a miner, export
     await form.getByLabel('Speaker', { exact: true }).fill(speaker);
     await form.getByLabel(/^Message/).fill(text);
     await form.getByRole('button', { name: 'Add message', exact: true }).click();
-    story = page.getByRole('dialog', { name: 'Story and radio', exact: true });
+    story = page.getByRole('dialog', { name: 'Radio messages', exact: true });
     await expect(story).toContainText(`${speaker}: ${text}`);
   }
   await expect(story.locator('.story-row').first()).toContainText('Mission start');
   await story.getByRole('button', { name: 'Move msg-2 earlier', exact: true }).click();
-  story = page.getByRole('dialog', { name: 'Story and radio', exact: true });
+  story = page.getByRole('dialog', { name: 'Radio messages', exact: true });
   await expect(story.locator('.story-row').first()).toContainText('FOREMAN: Seal breach detected.');
   await expect(story.getByRole('button', { name: 'Edit msg-2', exact: true })).toBeFocused();
   // Cancel from the editor returns to the list without changes.
   await story.getByRole('button', { name: 'Edit msg-1', exact: true }).click();
   await page.getByRole('dialog', { name: 'Edit msg-1', exact: true }).getByRole('button', { name: 'Cancel', exact: true }).click();
-  story = page.getByRole('dialog', { name: 'Story and radio', exact: true });
+  story = page.getByRole('dialog', { name: 'Radio messages', exact: true });
   await expect(story.locator('.story-row')).toHaveCount(2);
   await page.screenshot({ path: testInfo.outputPath('story-dialog.png'), fullPage: true });
   await story.getByRole('button', { name: 'Close', exact: true }).click();

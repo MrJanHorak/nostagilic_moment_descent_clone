@@ -1,10 +1,10 @@
 import { DIFFICULTIES, isDifficultyId } from './Difficulty.js';
-import { bestMedal, isMedal } from './MissionRating.js';
+import { MAP_EDITION, bestMedal, isMedal } from './MissionRating.js';
 
 export const CAMPAIGN_PROGRESS_KEY = 'descended.campaign.v1';
 
 /** @typedef {{ completions: number, bestScore: number, bestTimeMs: number, lastCompletedAt: string,
- *   hardestDifficulty: import('./Difficulty.js').DifficultyId, mostRescued: number, logIds: readonly string[], bestMedal?: import('./MissionRating.js').Medal }} MissionRecord */
+ *   hardestDifficulty: import('./Difficulty.js').DifficultyId, mostRescued: number, logIds: readonly string[], bestMedal?: import('./MissionRating.js').Medal, edition: number }} MissionRecord */
 /** @typedef {{ id: string, campaignOrder: number }} CampaignMission */
 
 const MAX_COUNT = 1e6, MAX_SCORE = 1e9, MAX_TIME_MS = 864e5, MAX_LOGS = 32;
@@ -32,7 +32,7 @@ function normalizeRecord(source) {
   const saved = record.hardestDifficulty;
   const hardestDifficulty = isDifficultyId(saved) ? saved : 'pilot';
   return Object.freeze({ completions, bestScore, bestTimeMs, lastCompletedAt: when, hardestDifficulty,
-    mostRescued: bounded(record.mostRescued, 64) ?? 0, logIds: logList(record.logIds), ...(isMedal(record.bestMedal) ? { bestMedal: record.bestMedal } : {}) });
+    edition: bounded(record.edition, 1e4) || 1, mostRescued: bounded(record.mostRescued, 64) ?? 0, logIds: logList(record.logIds), ...(isMedal(record.bestMedal) ? { bestMedal: record.bestMedal } : {}) });
 }
 
 /** @param {unknown} source @returns {Readonly<Record<string, MissionRecord>>} */
@@ -102,13 +102,16 @@ export default class CampaignProgress {
     if (!mission || !Number.isInteger(mission.campaignOrder) || mission.campaignOrder < 1 || typeof mission.id !== 'string') return null;
     const score = bounded(result.score, MAX_SCORE) ?? 0, timeMs = bounded(result.timeMs, MAX_TIME_MS) ?? MAX_TIME_MS;
     const previous = this.get(mission.id);
+    // Times and scores from an older edition of the map are not comparable.
+    const comparable = previous?.edition === MAP_EDITION ? previous : null;
     const difficulty = isDifficultyId(result.difficulty) ? result.difficulty : 'pilot';
     const hardestDifficulty = previous && DIFFICULTIES[previous.hardestDifficulty].rank >= DIFFICULTIES[difficulty].rank
       ? previous.hardestDifficulty : difficulty;
     const record = Object.freeze({
       completions: Math.min(MAX_COUNT, (previous?.completions ?? 0) + 1),
-      bestScore: Math.max(previous?.bestScore ?? 0, score),
-      bestTimeMs: previous ? Math.min(previous.bestTimeMs, timeMs) : timeMs,
+      bestScore: Math.max(comparable?.bestScore ?? 0, score),
+      bestTimeMs: comparable ? Math.min(comparable.bestTimeMs, timeMs) : timeMs,
+      edition: MAP_EDITION,
       lastCompletedAt: now.toISOString(),
       hardestDifficulty,
       // Best rescue count and every data log ever recovered in this mission.
@@ -121,8 +124,8 @@ export default class CampaignProgress {
     this.save();
     return {
       record, firstCompletion: !previous,
-      newBestScore: !!previous && score > previous.bestScore,
-      newBestTime: !!previous && timeMs < previous.bestTimeMs,
+      newBestScore: !!comparable && score > comparable.bestScore,
+      newBestTime: !!comparable && timeMs < comparable.bestTimeMs,
       newHardestDifficulty: !!previous && hardestDifficulty !== previous.hardestDifficulty,
       newBestMedal: isMedal(result.medal) && result.medal !== previous?.bestMedal && bestMedal(previous?.bestMedal, result.medal) === result.medal,
     };

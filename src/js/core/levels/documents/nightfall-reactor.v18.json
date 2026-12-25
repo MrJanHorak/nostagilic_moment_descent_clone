@@ -187,6 +187,312 @@
           "pattern": "panels"
         }
       }
+    },
+    {
+      "id": "ring-nw",
+      "label": "Containment ring, north-west",
+      "prefab": "box-room",
+      "position": [
+        4,
+        54,
+        -40
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "ring-n",
+      "label": "Containment ring, north",
+      "prefab": "box-room",
+      "position": [
+        24,
+        54,
+        -40
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-ne",
+      "label": "Containment ring, north-east",
+      "prefab": "box-room",
+      "position": [
+        44,
+        54,
+        -40
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "ring-w",
+      "label": "Containment ring, west",
+      "prefab": "box-room",
+      "position": [
+        4,
+        54,
+        -20
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "ring-e",
+      "label": "Containment ring, east",
+      "prefab": "box-room",
+      "position": [
+        44,
+        54,
+        -20
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "ring-sw",
+      "label": "Containment ring, south-west",
+      "prefab": "box-room",
+      "position": [
+        4,
+        54,
+        0
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "ring-s",
+      "label": "Containment ring, south",
+      "prefab": "box-room",
+      "position": [
+        24,
+        54,
+        0
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "ring-se",
+      "label": "Containment ring, south-east",
+      "prefab": "box-room",
+      "position": [
+        44,
+        54,
+        0
+      ],
+      "size": [
+        20,
+        14,
+        20
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        }
+      }
+    },
+    {
+      "id": "core-chamber",
+      "label": "Core chamber",
+      "prefab": "box-room",
+      "position": [
+        24,
+        54,
+        -84
+      ],
+      "size": [
+        40,
+        26,
+        40
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 11877394,
+          "pattern": "lava"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
+    },
+    {
+      "id": "rod-shaft",
+      "label": "Rod shaft",
+      "prefab": "straight-corridor",
+      "position": [
+        24,
+        35.5,
+        0
+      ],
+      "size": [
+        9.5,
+        9.5,
+        23
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "pitch": 90,
+      "angledAlong": "z"
+    },
+    {
+      "id": "core-walk",
+      "label": "Core walk",
+      "prefab": "straight-corridor",
+      "position": [
+        24,
+        54,
+        -57
+      ],
+      "size": [
+        9.5,
+        9.5,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "angledAlong": "z"
+    },
+    {
+      "id": "shield-bay-west",
+      "label": "West shield bay",
+      "prefab": "box-room",
+      "position": [
+        -13,
+        54,
+        -20
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
+    },
+    {
+      "id": "shield-bay-east",
+      "label": "East shield bay",
+      "prefab": "box-room",
+      "position": [
+        61,
+        54,
+        -20
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      },
+      "angledAlong": "z"
     }
   ],
   "connections": [
@@ -294,6 +600,328 @@
         8,
         6
       ]
+    },
+    {
+      "id": "ring-nw-n",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-nw",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-n",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-n-ne",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-n",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-ne",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-sw-s",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-sw",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-s",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-s-se",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-s",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-se",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-nw-w",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-nw",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-w",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-w-sw",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-w",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-sw",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-ne-e",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-ne",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-e",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ring-e-se",
+      "openingSize": [
+        19,
+        13
+      ],
+      "a": {
+        "roomId": "ring-e",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-se",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "rod-shaft-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "upper-control",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "rod-shaft",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "rod-shaft-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "rod-shaft",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "ring-s",
+        "port": "negativeY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "core-walk-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-n",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "core-walk",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "core-walk-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "core-walk",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "core-chamber",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "shield-bay-west-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-w",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "shield-bay-west",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "shield-bay-east-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "ring-e",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "shield-bay-east",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "entities": [
@@ -397,6 +1025,138 @@
       ]
     },
     {
+      "id": "ring-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "ring-w",
+      "position": [
+        -4,
+        1,
+        0
+      ]
+    },
+    {
+      "id": "ring-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "ring-e",
+      "position": [
+        4,
+        0,
+        -4
+      ]
+    },
+    {
+      "id": "ring-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "ring-ne",
+      "position": [
+        3,
+        2,
+        -3
+      ]
+    },
+    {
+      "id": "core-fighter-west",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "core-chamber",
+      "position": [
+        -12,
+        2,
+        -6
+      ]
+    },
+    {
+      "id": "core-fighter-east",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "core-chamber",
+      "position": [
+        12,
+        4,
+        -10
+      ]
+    },
+    {
+      "id": "bay-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "shield-bay-west",
+      "position": [
+        -2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "bay-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "shield-bay-east",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "bay-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "shield-bay-east",
+      "position": [
+        2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "ring-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "ring-nw",
+      "position": [
+        -3,
+        -2,
+        -3
+      ]
+    },
+    {
+      "id": "ring-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "ring-se",
+      "position": [
+        4,
+        -2,
+        4
+      ]
+    },
+    {
+      "id": "core-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "core-chamber",
+      "position": [
+        -14,
+        2,
+        12
+      ]
+    },
+    {
+      "id": "core-health",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "core-chamber",
+      "position": [
+        14,
+        2,
+        12
+      ]
+    },
+    {
       "id": "exit",
       "kind": "exit",
       "roomId": "arrival",
@@ -420,13 +1180,23 @@
       ]
     },
     {
-      "id": "relay-reactor",
-      "label": "Reactor shutdown",
+      "id": "relay-rods",
+      "label": "Control rod release",
       "roomId": "upper-control",
       "position": [
-        2,
+        6,
         0,
-        0
+        5
+      ]
+    },
+    {
+      "id": "relay-reactor",
+      "label": "Reactor shutdown",
+      "roomId": "core-chamber",
+      "position": [
+        0,
+        0,
+        -10
       ]
     }
   ],
@@ -439,6 +1209,22 @@
     {
       "id": "extraction-door",
       "connectionId": "return-loop",
+      "deviceId": "relay-reactor"
+    },
+    {
+      "id": "rod-field",
+      "connectionId": "rod-shaft-in",
+      "deviceId": "relay-rods",
+      "kind": "force-field"
+    },
+    {
+      "id": "shield-bay-west-door",
+      "connectionId": "shield-bay-west-gate",
+      "deviceId": "relay-reactor"
+    },
+    {
+      "id": "shield-bay-east-door",
+      "connectionId": "shield-bay-east-gate",
       "deviceId": "relay-reactor"
     }
   ],
@@ -464,25 +1250,26 @@
     ],
     "requiredDeviceIds": [
       "relay-coolant",
+      "relay-rods",
       "relay-reactor"
     ],
     "exitId": "exit",
     "escape": {
       "triggerDeviceId": "relay-reactor",
-      "durationSeconds": 60
+      "durationSeconds": 75
     }
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 80,
-    "maxPulseAmmo": 120
+    "initialPulseAmmo": 110,
+    "maxPulseAmmo": 180
   },
   "story": {
     "messages": [
       {
         "id": "nr:msg-start",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Nightfall powers half the Ridge. The Consortium wants it shut down 'for safe recovery'. Clear the guards, open the coolant bypass, trigger shutdown, then you have sixty seconds to get back here.",
+        "text": "Nightfall powers half the Ridge. The Consortium wants it shut down 'for safe recovery'. Clear the guards, open the coolant bypass, get past the containment ring and trigger shutdown at the core. Then you have sixty seconds to get back here.",
         "trigger": {
           "on": "start"
         }
@@ -520,13 +1307,13 @@
         "text": "SHUTDOWN WILL START MY FAILSAFE. THE LOWER WORKS WILL SEAL ON BACKUP AIR. THEY WILL BE SAFE IN THE DARK.",
         "trigger": {
           "on": "enter",
-          "roomId": "upper-control"
+          "roomId": "core-chamber"
         }
       },
       {
         "id": "nr:msg-run",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Reactor's going critical and the failsafe is live. Sixty seconds. Drop through the floor hatch and run west. Go!",
+        "text": "Reactor's going critical and the failsafe is live. Sixty seconds. Back round the ring, down both shafts, then west. Go!",
         "trigger": {
           "on": "device",
           "deviceId": "relay-reactor"
@@ -557,6 +1344,24 @@
         "trigger": {
           "on": "enter",
           "roomId": "upper-cache"
+        }
+      },
+      {
+        "id": "nr:msg-rods",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Upper control, but no shutdown here; only the control rods. Pull them and the field on that shaft drops. The core is further up than the plans say.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "upper-control"
+        }
+      },
+      {
+        "id": "nr:msg-ring",
+        "speaker": "FOREMAN",
+        "text": "THIS RING IS SHIELDING. THE STONE IN THE MIDDLE IS BETWEEN YOU AND THE CORE. IT WILL ALSO BE BETWEEN YOU AND WHATEVER FOLLOWS YOU.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "ring-s"
         }
       }
     ],

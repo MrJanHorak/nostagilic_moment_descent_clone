@@ -2,14 +2,28 @@
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
 
+## December 24: every mission rebuilt
+
+Not committed yet.
+- **All 11 missions and both team missions have new or extended layouts.** Missions 7 to 11 had shared one floor plan; each now has its own. Rebuild with `build-act1`, `build-the-seal`, `build-act2`, `build-act3`, `build-team-missions`, then `angle-missions`.
+- **Destroyers can be flanked.** They used to turn to face the pilot instantly. They now turn at 0.5 rad/s and fire only within 60° of where they face (`entities/HeavyRoles.js`), in authored mines.
+- **Bosses:** 450 health (was 200) and speed 1.6 (was 0.3).
+- **Emergency recharge:** an empty pulse gun trickles back 10 shots in solo missions, so nobody is stranded (`core/Pilot.js`).
+- **Test pilot:** `tests/helpers/missionPilot.mjs` flies any mission with legal inputs. `tests/mission-pilot.test.mjs` proves each one can be finished in time, near par.
+- **Clear air in big halls** (`effects/RoomAir.js`): haze was tuned for 20-unit rooms and hid anything past about 50 units. It now thins with the size of the space and settles over 0.7 s on entry.
+- **Tests:** 901 unit tests, lint and typecheck pass. The browser specs were run in groups: all pass. The Signal Breach, Vector Foundry, Nightfall and Deepworks routes are flown end to end.
+- **Map edition:** `MAP_EDITION` in `core/MissionRating.js` is now 2. Leaderboard entries, best times and ghosts from the old maps are dropped by themselves; unlocks, medals, miners and logs stay. Raise it after the next big map change.
+- **Campaign story line:** user campaigns have an opening and an ending as well as briefings, editable in the builder (**Story line…**) and in My Levels.
+- **Owner checks:** fly Breaker Yard and Deep Freight. The test pilot loses each about half the time when flying alone; tune ammunition and fabricators in the build scripts if real pilots find them unfair.
+- **Open question:** a wall pattern editor instead of image uploads.
+
 ## December 24: a level builder people can start with
 
-Not committed yet. Details in the [editor UX review](../EDITOR_UX_REVIEW.md#third-pass-december-24-easier-to-start-easier-to-build) and [VR.md](../VR.md#level-building-in-vr).
+Committed as `a65bed1`. Details in the [editor UX review](../EDITOR_UX_REVIEW.md#third-pass-december-24-easier-to-start-easier-to-build) and [VR.md](../VR.md#level-building-in-vr).
 - **Start screen** with five starter worlds; **build bar** under the 3D view; **rooms, hallways and doors in VR** with the trigger.
 - **Stale browser tests fixed:** the editor polish test expected format 14, and the VR *save and fly* test was one menu step short; both had failed since the eight-sided rooms.
 - **Tests:** 882 unit tests pass, and the editor, My Levels and VR browser specs.
 - **Owner check:** build a hallway, a room and a door in a real headset.
-- **Open question:** enlarging missions 1–3. At the ship's top speed of 6 units a second, their required routes are 61, 93 and 149 units; missions 4–11 are 325 to 571.
 
 ## December 20 Phase 0: CI and browser-suite gaps
 

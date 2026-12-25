@@ -36,7 +36,7 @@ export const TUTORIAL_STEPS = /** @type {readonly TutorialStep[]} */ (Object.fre
     'The pilot must clear the required enemies and relays, then fly into the green exit ring.',
   ], done: document => document.entities.some(entity => entity.kind === 'exit' && entity.roomId !== document.playerSpawn.roomId) },
   { title: 'Tell the story', body: [
-    'Open "Story & radio…" in the top bar and add a radio message that plays at mission start.',
+    'Open "Radio…" in the top bar and add a radio message that plays at mission start.',
     'Add more that play when the pilot enters a room, activates a relay or destroys a robot.',
   ], done: document => (storyOf(document)?.messages.length ?? 0) > 0 },
   { title: 'Hide a log or a miner', body: [

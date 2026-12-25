@@ -123,7 +123,11 @@ test('development: Deepworks portal visibility, loop route, native reactor destr
   await settleViewport(page, 1280, 800);
   await page.screenshot({ path: info.outputPath('deepworks-reactor-vault.png'), animations: 'disabled' });
   await page.setViewportSize({ width: 640, height: 400 });
-  for (let i = 0; i < 15; i++) { await page.keyboard.press('f'); for (let tick = 0; tick < 8; tick++) await page.clock.fastForward(100); }
+  // 15 hits rupture it; the vault's fabricator prints scouts that can take a shot meant for the core.
+  for (let i = 0; i < 40 && !await page.locator('#escape-countdown').isVisible(); i++) {
+    if (i % 5 === 0 && await button(page, 'Neutralize drones (test)').isVisible()) await button(page, 'Neutralize drones (test)').press('Enter');
+    await page.keyboard.press('f'); for (let tick = 0; tick < 8; tick++) await page.clock.fastForward(100);
+  }
   await expect(page.locator('#escape-countdown')).toBeVisible(); await expect(page.locator('#cockpit-objective')).toContainText('EXIT READY');
   await settleViewport(page, 1280, 800); await page.keyboard.press('m'); await page.clock.runFor(100);
   for (let tick = 0; tick < 32; tick++) await page.clock.fastForward(100);

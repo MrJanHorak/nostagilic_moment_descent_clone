@@ -149,13 +149,13 @@ function gameFixture(t, libraries) {
 test('the game briefs, launches, records and chains user campaign missions', t => {
   const libraries = stores();
   const a = libraries.levels.save(mine('Alpha')), b = libraries.levels.save(mine('Bravo'));
-  let campaign = libraries.campaigns.create('Chain');
+  let campaign = libraries.campaigns.create('Chain', '', [], { opening: 'Long ago.', ending: 'Home.' });
   campaign = libraries.campaigns.addMission(campaign.key, a.key, 'Go in.');
   campaign = libraries.campaigns.addMission(campaign.key, b.key, 'Go deeper.');
   const { game, events } = gameFixture(t, libraries);
   assert.equal(game.playUserCampaign(campaign.key, 0), true);
   const briefing = events.find(event => event.briefing);
-  assert.deepEqual(briefing.briefing, { campaignName: 'Chain', index: 0, total: 2, levelName: 'Alpha', briefing: 'Go in.' });
+  assert.deepEqual(briefing.briefing, { campaignName: 'Chain', index: 0, total: 2, levelName: 'Alpha', briefing: 'Go in.', opening: 'Long ago.' });
   assert.equal(game.session.phase !== 'playing', true, 'nothing launches before the briefing is accepted');
   briefing.launch();
   assert.equal(game.session.phase, 'playing'); assert.equal(game.levelManager.currentLevel.name, 'Alpha');
@@ -163,14 +163,14 @@ test('the game briefs, launches, records and chains user campaign missions', t =
   game.mission = null; assert.equal(game.completeSession(), true);
   const completion = events.find(event => event.completion).completion;
   assert.equal(completion.hasNext, true); assert.equal(completion.progress, null, 'built-in campaign progress is untouched');
-  assert.deepEqual(completion.campaign, { completed: 1, total: 2, saved: true, name: 'Chain' });
+  assert.deepEqual(completion.campaign, { completed: 1, total: 2, saved: true, name: 'Chain', ending: '' });
   assert.equal(game.nextMission(), true);
   const second = events.filter(event => event.briefing)[1];
-  assert.equal(second.briefing.levelName, 'Bravo'); second.launch();
+  assert.equal(second.briefing.levelName, 'Bravo'); assert.equal(second.briefing.opening, '', 'the opening is told once'); second.launch();
   game.restartLevel(); assert.equal(game.userCampaign?.missionId, campaign.missions[1].id, 'replay keeps the campaign');
   game.mission = null; game.completeSession();
   const last = events.filter(event => event.completion)[1].completion;
-  assert.equal(last.hasNext, false); assert.deepEqual(last.campaign, { completed: 2, total: 2, saved: true, name: 'Chain' });
+  assert.equal(last.hasNext, false); assert.deepEqual(last.campaign, { completed: 2, total: 2, saved: true, name: 'Chain', ending: 'Home.' });
   game.selectLevel(0); assert.equal(game.userCampaign, null, 'other entries leave the campaign');
   assert.equal(game.playUserCampaign(campaign.key, 9), false);
 });

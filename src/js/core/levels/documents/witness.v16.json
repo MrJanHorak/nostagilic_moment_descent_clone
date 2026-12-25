@@ -32,17 +32,17 @@
     },
     {
       "id": "reception",
-      "label": "Reception",
+      "label": "Atrium",
       "prefab": "box-room",
       "position": [
         0,
-        0,
-        -50
+        30,
+        -52
       ],
       "size": [
-        24,
-        12,
-        24
+        32,
+        84,
+        32
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue",
@@ -62,9 +62,9 @@
       "label": "Records hall",
       "prefab": "box-room",
       "position": [
-        -50,
-        0,
-        -50
+        -52,
+        12,
+        -52
       ],
       "size": [
         28,
@@ -89,9 +89,9 @@
       "label": "Security wing",
       "prefab": "box-room",
       "position": [
-        50,
-        0,
-        -50
+        52,
+        28,
+        -52
       ],
       "size": [
         24,
@@ -116,14 +116,41 @@
       "label": "Records vault",
       "prefab": "box-room",
       "position": [
-        -50,
-        0,
-        -96
+        -52,
+        12,
+        -100
       ],
       "size": [
-        16,
+        18,
         12,
-        16
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
+      "id": "file-stacks",
+      "label": "File stacks",
+      "prefab": "box-room",
+      "position": [
+        -52,
+        52,
+        -100
+      ],
+      "size": [
+        20,
+        14,
+        20
       ],
       "yaw": 0,
       "materialPreset": "industrial-green",
@@ -144,13 +171,13 @@
       "prefab": "box-room",
       "position": [
         0,
-        0,
-        -96
+        56,
+        -106
       ],
       "size": [
-        26,
-        14,
-        26
+        32,
+        18,
+        32
       ],
       "yaw": 0,
       "materialPreset": "industrial-red",
@@ -166,13 +193,40 @@
       }
     },
     {
+      "id": "roof-lounge",
+      "label": "Roof lounge",
+      "prefab": "box-room",
+      "position": [
+        52,
+        56,
+        -106
+      ],
+      "size": [
+        18,
+        12,
+        18
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "surfaces": {
+        "negativeY": {
+          "color": 2194618,
+          "pattern": "water"
+        },
+        "negativeZ": {
+          "color": 6648443,
+          "pattern": "panels"
+        }
+      }
+    },
+    {
       "id": "dorm-annex",
       "label": "Dorm annex",
       "prefab": "box-room",
       "position": [
-        50,
-        0,
-        -96
+        52,
+        28,
+        -106
       ],
       "size": [
         20,
@@ -197,9 +251,9 @@
       "label": "Evidence locker",
       "prefab": "box-room",
       "position": [
-        50,
-        0,
-        -132
+        52,
+        28,
+        -142
       ],
       "size": [
         12,
@@ -226,12 +280,12 @@
       "position": [
         0,
         0,
-        -26
+        -25
       ],
       "size": [
         8,
         8,
-        24
+        22
       ],
       "yaw": 0,
       "materialPreset": "industrial-blue"
@@ -241,14 +295,14 @@
       "label": "Records walk",
       "prefab": "straight-corridor",
       "position": [
-        -24,
-        0,
-        -50
+        -27,
+        12,
+        -52
       ],
       "size": [
         8,
         8,
-        24
+        22
       ],
       "yaw": 90,
       "materialPreset": "industrial-blue"
@@ -258,14 +312,14 @@
       "label": "Security walk",
       "prefab": "straight-corridor",
       "position": [
-        25,
-        0,
-        -50
+        28,
+        28,
+        -52
       ],
       "size": [
         8,
         8,
-        26
+        24
       ],
       "yaw": 90,
       "materialPreset": "industrial-red"
@@ -275,43 +329,61 @@
       "label": "Vault corridor",
       "prefab": "straight-corridor",
       "position": [
-        -50,
-        0,
-        -75
+        -52,
+        12,
+        -77.5
+      ],
+      "size": [
+        8,
+        8,
+        27
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green"
+    },
+    {
+      "id": "file-lift",
+      "label": "File lift",
+      "prefab": "straight-corridor",
+      "position": [
+        -52,
+        31.5,
+        -100
+      ],
+      "size": [
+        8,
+        8,
+        27
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-green",
+      "pitch": 90
+    },
+    {
+      "id": "vault-suite",
+      "label": "Stack passage",
+      "prefab": "straight-corridor",
+      "position": [
+        -29,
+        52,
+        -100
       ],
       "size": [
         8,
         8,
         26
       ],
-      "yaw": 0,
-      "materialPreset": "industrial-green"
-    },
-    {
-      "id": "vault-suite",
-      "label": "Vault passage",
-      "prefab": "straight-corridor",
-      "position": [
-        -27.5,
-        0,
-        -96
-      ],
-      "size": [
-        8,
-        8,
-        29
-      ],
       "yaw": 90,
       "materialPreset": "industrial-red"
     },
     {
-      "id": "suite-annex",
-      "label": "Annex passage",
+      "id": "suite-roof",
+      "label": "Roof passage",
       "prefab": "straight-corridor",
       "position": [
-        26.5,
-        0,
-        -96
+        29.5,
+        56,
+        -106
       ],
       "size": [
         8,
@@ -322,35 +394,53 @@
       "materialPreset": "industrial-red"
     },
     {
-      "id": "annex-security",
+      "id": "annex-stair",
       "label": "Annex stair",
       "prefab": "straight-corridor",
       "position": [
-        50,
-        0,
-        -74
+        52,
+        42,
+        -106
       ],
       "size": [
         8,
         8,
-        24
+        16
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-blue",
+      "pitch": 90
+    },
+    {
+      "id": "annex-security",
+      "label": "Annex passage",
+      "prefab": "straight-corridor",
+      "position": [
+        52,
+        28,
+        -80
+      ],
+      "size": [
+        8,
+        8,
+        32
       ],
       "yaw": 0,
       "materialPreset": "industrial-red"
     },
     {
       "id": "suite-return",
-      "label": "Suite return",
+      "label": "Suite balcony",
       "prefab": "straight-corridor",
       "position": [
         0,
-        0,
-        -72.5
+        56,
+        -79
       ],
       "size": [
         8,
         8,
-        21
+        22
       ],
       "yaw": 0,
       "materialPreset": "industrial-red"
@@ -360,9 +450,9 @@
       "label": "Locker crawl",
       "prefab": "straight-corridor",
       "position": [
-        50,
-        0,
-        -116
+        52,
+        28,
+        -126
       ],
       "size": [
         8,
@@ -371,6 +461,87 @@
       ],
       "yaw": 0,
       "materialPreset": "industrial-green"
+    },
+    {
+      "id": "guard-post-high",
+      "label": "Upper guard post",
+      "prefab": "box-room",
+      "position": [
+        -23,
+        44,
+        -52
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
+    },
+    {
+      "id": "guard-post-low",
+      "label": "Lower guard post",
+      "prefab": "box-room",
+      "position": [
+        23,
+        2,
+        -52
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
+    },
+    {
+      "id": "garage",
+      "label": "Security garage",
+      "prefab": "box-room",
+      "position": [
+        -21,
+        0,
+        0
+      ],
+      "size": [
+        14,
+        10,
+        14
+      ],
+      "yaw": 0,
+      "materialPreset": "industrial-red",
+      "surfaces": {
+        "negativeY": {
+          "color": 4609117,
+          "pattern": "grid"
+        },
+        "negativeZ": {
+          "color": 10451766,
+          "pattern": "hazard"
+        }
+      }
     }
   ],
   "connections": [
@@ -416,7 +587,7 @@
         "port": "positiveZ",
         "offset": [
           0,
-          0
+          -30
         ]
       }
     },
@@ -431,7 +602,7 @@
         "port": "negativeX",
         "offset": [
           0,
-          0
+          -18
         ]
       },
       "b": {
@@ -477,7 +648,7 @@
         "port": "positiveX",
         "offset": [
           0,
-          0
+          -2
         ]
       },
       "b": {
@@ -559,13 +730,59 @@
       }
     },
     {
-      "id": "vault-suite-in",
+      "id": "file-lift-in",
       "openingSize": [
         6,
         6
       ],
       "a": {
         "roomId": "records-vault",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "file-lift",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "file-lift-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "file-lift",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "file-stacks",
+        "port": "negativeY",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "vault-suite-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "file-stacks",
         "port": "positiveX",
         "offset": [
           0,
@@ -599,13 +816,13 @@
         "roomId": "executive-suite",
         "port": "negativeX",
         "offset": [
-          0,
-          0
+          6,
+          -4
         ]
       }
     },
     {
-      "id": "suite-annex-in",
+      "id": "suite-roof-in",
       "openingSize": [
         6,
         6
@@ -619,7 +836,7 @@
         ]
       },
       "b": {
-        "roomId": "suite-annex",
+        "roomId": "suite-roof",
         "port": "negativeZ",
         "offset": [
           0,
@@ -628,13 +845,13 @@
       }
     },
     {
-      "id": "suite-annex-out",
+      "id": "suite-roof-out",
       "openingSize": [
         6,
         6
       ],
       "a": {
-        "roomId": "suite-annex",
+        "roomId": "suite-roof",
         "port": "positiveZ",
         "offset": [
           0,
@@ -642,8 +859,54 @@
         ]
       },
       "b": {
-        "roomId": "dorm-annex",
+        "roomId": "roof-lounge",
         "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "annex-stair-in",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "dorm-annex",
+        "port": "positiveY",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "annex-stair",
+        "port": "positiveZ",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "annex-stair-out",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "annex-stair",
+        "port": "negativeZ",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "roof-lounge",
+        "port": "negativeY",
         "offset": [
           0,
           0
@@ -738,7 +1001,7 @@
         "port": "negativeZ",
         "offset": [
           0,
-          0
+          26
         ]
       }
     },
@@ -787,6 +1050,75 @@
           0
         ]
       }
+    },
+    {
+      "id": "guard-post-high-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "reception",
+        "port": "negativeX",
+        "offset": [
+          0,
+          14
+        ]
+      },
+      "b": {
+        "roomId": "guard-post-high",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "guard-post-low-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "reception",
+        "port": "positiveX",
+        "offset": [
+          0,
+          -28
+        ]
+      },
+      "b": {
+        "roomId": "guard-post-low",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "garage-gate",
+      "openingSize": [
+        6,
+        6
+      ],
+      "a": {
+        "roomId": "kestrel-pad",
+        "port": "negativeX",
+        "offset": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "roomId": "garage",
+        "port": "positiveX",
+        "offset": [
+          0,
+          0
+        ]
+      }
     }
   ],
   "devices": [
@@ -817,7 +1149,7 @@
       "position": [
         0,
         0,
-        -9
+        -11
       ]
     }
   ],
@@ -833,9 +1165,10 @@
       "deviceId": "archive-power"
     },
     {
-      "id": "suite-door",
-      "connectionId": "vault-suite-out",
-      "deviceId": "ledger-download"
+      "id": "file-field",
+      "connectionId": "file-lift-in",
+      "deviceId": "ledger-download",
+      "kind": "force-field"
     },
     {
       "id": "return-field",
@@ -848,6 +1181,21 @@
       "connectionId": "locker-crawl-in",
       "activation": "shot",
       "concealed": true
+    },
+    {
+      "id": "guard-post-high-door",
+      "connectionId": "guard-post-high-gate",
+      "deviceId": "uplink"
+    },
+    {
+      "id": "guard-post-low-door",
+      "connectionId": "guard-post-low-gate",
+      "deviceId": "uplink"
+    },
+    {
+      "id": "garage-door",
+      "connectionId": "garage-gate",
+      "deviceId": "uplink"
     }
   ],
   "entities": [
@@ -857,9 +1205,31 @@
       "type": "scout",
       "roomId": "reception",
       "position": [
-        6,
-        0,
-        -6
+        9,
+        -26,
+        -8
+      ]
+    },
+    {
+      "id": "atrium-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "reception",
+      "position": [
+        -9,
+        2,
+        8
+      ]
+    },
+    {
+      "id": "atrium-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "reception",
+      "position": [
+        8,
+        24,
+        -8
       ]
     },
     {
@@ -885,6 +1255,28 @@
       ]
     },
     {
+      "id": "stacks-fighter",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "file-stacks",
+      "position": [
+        5,
+        1,
+        -5
+      ]
+    },
+    {
+      "id": "stacks-scout",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "file-stacks",
+      "position": [
+        -5,
+        0,
+        5
+      ]
+    },
+    {
       "id": "suite-destroyer",
       "kind": "enemy",
       "type": "destroyer",
@@ -904,6 +1296,61 @@
         -6,
         0,
         6
+      ]
+    },
+    {
+      "id": "post-fighter-1",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "guard-post-high",
+      "position": [
+        -2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "post-fighter-2",
+      "kind": "enemy",
+      "type": "fighter",
+      "roomId": "guard-post-high",
+      "position": [
+        -2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "post-scout-1",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "guard-post-low",
+      "position": [
+        2,
+        0,
+        -2.5
+      ]
+    },
+    {
+      "id": "post-scout-2",
+      "kind": "enemy",
+      "type": "scout",
+      "roomId": "guard-post-low",
+      "position": [
+        2,
+        0,
+        2.5
+      ]
+    },
+    {
+      "id": "garage-bomber",
+      "kind": "enemy",
+      "type": "bomber",
+      "roomId": "garage",
+      "position": [
+        -2,
+        0,
+        0
       ]
     },
     {
@@ -929,6 +1376,28 @@
       ]
     },
     {
+      "id": "atrium-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "reception",
+      "position": [
+        0,
+        20,
+        0
+      ]
+    },
+    {
+      "id": "atrium-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "reception",
+      "position": [
+        -10,
+        -30,
+        10
+      ]
+    },
+    {
       "id": "records-ammo",
       "kind": "pickup",
       "type": "pulseAmmo",
@@ -945,9 +1414,31 @@
       "type": "health",
       "roomId": "records-vault",
       "position": [
-        -4,
+        -5,
         0,
-        4
+        5
+      ]
+    },
+    {
+      "id": "stacks-ammo",
+      "kind": "pickup",
+      "type": "pulseAmmo",
+      "roomId": "file-stacks",
+      "position": [
+        5,
+        0,
+        5
+      ]
+    },
+    {
+      "id": "roof-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "roof-lounge",
+      "position": [
+        0,
+        1,
+        0
       ]
     },
     {
@@ -959,6 +1450,17 @@
         -9,
         0,
         9
+      ]
+    },
+    {
+      "id": "suite-repair",
+      "kind": "pickup",
+      "type": "health",
+      "roomId": "executive-suite",
+      "position": [
+        11,
+        0,
+        11
       ]
     },
     {
@@ -1011,13 +1513,13 @@
       "id": "suite-fabricator",
       "roomId": "executive-suite",
       "position": [
-        -9,
+        -11,
         0,
-        -9
+        -11
       ],
       "enemyType": "scout",
       "count": 4,
-      "intervalSeconds": 8,
+      "intervalSeconds": 7,
       "maxAlive": 2
     },
     {
@@ -1062,15 +1564,15 @@
   },
   "combat": {
     "pulseDamage": 10,
-    "initialPulseAmmo": 120,
-    "maxPulseAmmo": 250
+    "initialPulseAmmo": 200,
+    "maxPulseAmmo": 320
   },
   "story": {
     "messages": [
       {
         "id": "wi:msg-start",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Twenty-three people say the Consortium left them to die. Nobody off-world will believe a salvage crew. We need their own ledger. Admin block, records vault, then send it home through the executive uplink.",
+        "text": "Twenty-three people say the Consortium left them to die. Nobody off-world will believe a salvage crew. We need their own ledger. Admin tower: records are low on the west side, the executive uplink is at the top.",
         "trigger": {
           "on": "start"
         }
@@ -1087,7 +1589,7 @@
       {
         "id": "wi:msg-ledger",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "That's it. Closure costings, line by line. 'Personnel: not recovered.' Get it to the uplink.",
+        "text": "That's it. Closure costings, line by line. 'Personnel: not recovered.' The file lift goes straight up to the stacks, next door to the suite. Get it to the uplink.",
         "trigger": {
           "on": "device",
           "deviceId": "ledger-download"
@@ -1105,7 +1607,7 @@
       {
         "id": "wi:msg-uplink",
         "speaker": "Vey · Kestrel dispatch",
-        "text": "Uplink's live. The ledger is on Kestrel's servers and three news feeds. Whatever happens now, they can't bury it. Come home.",
+        "text": "Uplink's live. The ledger is on Kestrel's servers and three news feeds. They can't bury it now, so they'll bury us. Guard posts are opening all down the atrium. Off the balcony and dive!",
         "trigger": {
           "on": "device",
           "deviceId": "uplink"
@@ -1127,6 +1629,24 @@
         "trigger": {
           "on": "enter",
           "roomId": "security-wing"
+        }
+      },
+      {
+        "id": "wi:msg-atrium",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Seventy metres of marble, for a mine. The dorms had buckets.",
+        "trigger": {
+          "on": "enter",
+          "roomId": "reception"
+        }
+      },
+      {
+        "id": "wi:msg-destroyer",
+        "speaker": "Vey · Kestrel dispatch",
+        "text": "Suite's clear. You're getting good at finding their backs.",
+        "trigger": {
+          "on": "defeat",
+          "enemyId": "suite-destroyer"
         }
       }
     ],

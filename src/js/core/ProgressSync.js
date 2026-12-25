@@ -65,10 +65,13 @@ const rank = /** @param {any} id */ id => (isDifficultyId(id) ? DIFFICULTIES[id]
 function mergeMission(a, b) {
   if (!a) return b; if (!b) return a;
   const medal = bestMedal(a.bestMedal ?? null, b.bestMedal ?? null);
+  // Times and scores count only on the newest edition of the map either side has flown.
+  const edition = Math.max(a.edition ?? 1, b.edition ?? 1), current = [a, b].filter(record => (record.edition ?? 1) === edition);
   return {
     completions: Math.max(num(a.completions), num(b.completions)),
-    bestScore: Math.max(num(a.bestScore), num(b.bestScore)),
-    bestTimeMs: Math.min(a.bestTimeMs ?? Infinity, b.bestTimeMs ?? Infinity),
+    bestScore: Math.max(...current.map(record => num(record.bestScore))),
+    bestTimeMs: Math.min(...current.map(record => record.bestTimeMs ?? Infinity)),
+    ...(edition > 1 ? { edition } : {}),
     lastCompletedAt: String(a.lastCompletedAt ?? '') > String(b.lastCompletedAt ?? '') ? a.lastCompletedAt : (b.lastCompletedAt ?? a.lastCompletedAt),
     hardestDifficulty: rank(a.hardestDifficulty) >= rank(b.hardestDifficulty) ? a.hardestDifficulty : b.hardestDifficulty,
     mostRescued: Math.max(num(a.mostRescued), num(b.mostRescued)),
