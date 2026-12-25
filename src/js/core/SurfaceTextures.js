@@ -187,6 +187,35 @@ export default function surfacePixels(finish) {
   return pixels;
 }
 
+/** Drawn patterns are painted at this size: 16 pixels to a cell. */
+export const PAINT_SIZE = 256;
+/** @type {Map<string, { color: Uint8Array, glow: Uint8Array | null }>} */ const paints = new Map();
+
+/** An author's pattern as worn paint: the wall's colour shows through cell 0, the paint is
+ * grimy and chipped like the mine's own hazard stripes, and glowing cells are lit from inside.
+ * @param {import('../levelDocument.js').PatternDocument} pattern @param {number} wall the wall's own colour
+ * @returns {{ color: Uint8Array, glow: Uint8Array | null }} */
+export function paintPixels(pattern, wall) {
+  const key = JSON.stringify([pattern.size, pattern.colors, pattern.glow, pattern.tile, wall]), known = paints.get(key); if (known) return known;
+  const S = PAINT_SIZE, cells = pattern.tile.length, cell = S / cells, step = N / S, color = new Uint8Array(S * S * 4), lit = new Set(pattern.glow ?? []), glow = lit.size ? new Uint8Array(S * S * 4) : null;
+  const wide = broad(), rough = fine(), palette = [wall, ...pattern.colors].map(hex => [hex >> 16 & 255, hex >> 8 & 255, hex & 255]);
+  // The first pixel row is the bottom of the wall; the first row of the tile is its top.
+  const at = (/** @type {number} */ x, /** @type {number} */ y) => Number(pattern.tile[cells - 1 - ((y % cells) + cells) % cells][((x % cells) + cells) % cells]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = (y * S + x) * 4, n = y * step * N + x * step, cx = Math.floor(x / cell), cy = Math.floor(y / cell), index = at(cx, cy), px = x % cell, py = y % cell;
+    // Paint stops a little raggedly where two colours meet.
+    const beside = px < 1 && at(cx - 1, cy) !== index || px >= cell - 1 && at(cx + 1, cy) !== index || py < 1 && at(cx, cy - 1) !== index || py >= cell - 1 && at(cx, cy + 1) !== index;
+    const grain = rough[n], glows = lit.has(index), chip = index && !glows ? smooth(0.655, 0.7, wide[n] * 0.55 + grain * 0.45) : 0;
+    const shade = (0.94 + (grain - 0.5) * 0.24) * (1 - 0.24 * smooth(0.45, 0.72, wide[n])) * (beside && !glows ? 0.72 : 1), paint = palette[index], bare = palette[0];
+    for (let c = 0; c < 3; c++) color[i + c] = Math.min(255, mix(paint[c], bare[c] * 0.62, chip) * (glows ? 1 : shade));
+    color[i + 3] = 255;
+    if (glow) { for (let c = 0; c < 3; c++) glow[i + c] = glows ? paint[c] * (beside ? 0.7 : 1) : 0; glow[i + 3] = 255; }
+  }
+  const pixels = { color, glow };
+  if (paints.size >= 24) paints.delete(/** @type {string} */ (paints.keys().next().value));
+  paints.set(key, pixels); return pixels;
+}
+
 /** Paint every finish ahead of time, one per turn so the page stays responsive;
  * otherwise the first mine to use one waits for it. */
 export function warmSurfaces() {

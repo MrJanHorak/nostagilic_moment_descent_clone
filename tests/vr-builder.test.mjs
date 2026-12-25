@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import VrMenu from '../src/js/xr/VrMenu.js';
 import EditorDocument from '../src/js/editor/EditorDocument.js';
 import VrBuilder, { PLACEABLE, aimedItem, carryTarget, itemName, roomAt } from '../src/js/editor/VrBuilder.js';
+import { PATTERN_STARTS } from '../src/js/editor/PatternShelf.js';
 import { portFrame, toWorld } from '../src/js/core/levels/document/RoomMath.js';
 
 /** Two joined rooms with a scout and a relay in the first. */
@@ -191,6 +192,18 @@ test('VR building: point at a wall, pull the trigger, and add a hallway with its
   builder.choose('build:doorway'); assert.equal(builder.page, 'door'); builder.choose('build:door:relay');
   assert.equal(model.document.doors.length, 1); assert.match(builder.status, /relay is in/i); assert.ok(model.validation.valid);
   builder.act('weaponNext'); assert.equal(model.document.doors.length, 0, 'B undoes it');
+});
+
+test('VR building: paint a wall with a ready finish or a pattern drawn on the page, and take it back', () => {
+  const { builder, model, viewport, aimAt } = fakeBuilder(); wear(builder);
+  const id = model.savePattern(PATTERN_STARTS.find(entry => entry.name === 'Tiles'));
+  viewport.walls.push(wallMesh(model, 'room-1', 'positiveX')); aimAt([8, 0, 0]); builder.point(); builder.act('fire');
+  assert.ok(builder.content('wall').items.some(item => item.action === 'build:paint'));
+  builder.choose('build:paint'); assert.equal(builder.page, 'paint');
+  assert.equal(builder.content('paint').items[0].label, 'Tiles', 'the mine\'s own patterns come first');
+  builder.choose(`build:paint:@${id}`); assert.equal(builder.page, ''); assert.equal(model.document.rooms[0].surfaces.positiveX.pattern, `@${id}`);
+  builder.act('weaponNext'); assert.equal(model.document.rooms[0].surfaces, undefined);
+  builder.open('paint'); builder.choose('build:paint:panels'); assert.equal(model.document.rooms[0].surfaces.positiveX.pattern, 'panels');
 });
 
 test('VR building: an item in front of a wall is carried, not built on; a doorway frame means the doorway', () => {

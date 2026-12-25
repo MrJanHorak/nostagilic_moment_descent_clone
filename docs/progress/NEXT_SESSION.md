@@ -2,9 +2,18 @@
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
 
+## December 24: wall patterns
+
+Not committed yet. Format 19; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-19-drawn-wall-patterns) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#paint-the-walls).
+- **Paint panel** on every wall, floor and room (`editor/PaintPanel.js`), replacing the old *Wall color and pattern* form, and a **drawing board** (`editor/PatternBoard.js`). Drawn patterns are also kept in the browser for other mines (`descended.patterns.v1`).
+- **VR:** *Paint it* in the wall menu. Drawing needs the page.
+- **Fixed on the way:** deleting a room in a format 15 or later level left its story entries behind, which made the level invalid.
+- **Deploy the server with the client:** an older server refuses format 19 levels when they are shared.
+- **Tests:** `wall-patterns.test.mjs` and browser `editor-patterns.spec.js`.
+
 ## December 24: every mission rebuilt
 
-Not committed yet.
+Committed as `7be0b4c`.
 - **All 11 missions and both team missions have new or extended layouts.** Missions 7 to 11 had shared one floor plan; each now has its own. Rebuild with `build-act1`, `build-the-seal`, `build-act2`, `build-act3`, `build-team-missions`, then `angle-missions`.
 - **Destroyers can be flanked.** They used to turn to face the pilot instantly. They now turn at 0.5 rad/s and fire only within 60° of where they face (`entities/HeavyRoles.js`), in authored mines.
 - **Bosses:** 450 health (was 200) and speed 1.6 (was 0.3).
@@ -15,7 +24,6 @@ Not committed yet.
 - **Map edition:** `MAP_EDITION` in `core/MissionRating.js` is now 2. Leaderboard entries, best times and ghosts from the old maps are dropped by themselves; unlocks, medals, miners and logs stay. Raise it after the next big map change.
 - **Campaign story line:** user campaigns have an opening and an ending as well as briefings, editable in the builder (**Story line…**) and in My Levels.
 - **Owner checks:** fly Breaker Yard and Deep Freight. The test pilot loses each about half the time when flying alone; tune ammunition and fabricators in the build scripts if real pilots find them unfair.
-- **Open question:** a wall pattern editor instead of image uploads.
 
 ## December 24: a level builder people can start with
 

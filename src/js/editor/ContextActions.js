@@ -3,7 +3,7 @@ import doorDialog from './DoorDialog.js';
 import openResizeDialog from './ResizeDialog.js';
 import EditorDocument from './EditorDocument.js';
 import { faceLabel, placementPosition } from './EditorPicking.js';
-import { FACES, MATERIALS, ROOM_LABEL_LIMIT, STORY_LIMITS, SURFACE_PATTERNS, openingRules } from '../core/levels/document/LevelContent.js';
+import { FACES, ROOM_LABEL_LIMIT, STORY_LIMITS, openingRules } from '../core/levels/document/LevelContent.js';
 import { connectableFace, portFrame, openingFrame, toWorld } from '../core/levels/document/RoomMath.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
@@ -11,9 +11,9 @@ import { GENERATOR_FIELDS } from './RelayRulesDialog.js';
 
 /** @param {import('./EditorPicking.js').ViewportTarget} target
  * @param {{model: EditorDocument, viewport: import('./EditorViewport.js').default, menu: import('./ViewportMenu.js').default,
- * commit: (action: () => void) => void, select: (target: import('./EditorPicking.js').ViewportTarget) => void, inspect: () => void, moveSelected: () => void,
+ * commit: (action: () => void) => void, select: (target: import('./EditorPicking.js').ViewportTarget) => void, inspect: () => void, moveSelected: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void,
  * group?: () => string[], deleteGroup?: () => void}} context */
-export default function openContextActions(target, { model, viewport, menu, commit, select, inspect, moveSelected, group = () => [], deleteGroup }) {
+export default function openContextActions(target, { model, viewport, menu, commit, select, inspect, moveSelected, paint, group = () => [], deleteGroup }) {
   const room = model.room(target.roomId), face = target.face;
   const worldPoint = toWorld(room, /** @type {[number, number, number]} */ (target.localPoint));
   const links = face ? model.document.connections.filter(link => [link.a, link.b].some(end => end.roomId === room.id && end.port === face)) : [];
@@ -39,15 +39,6 @@ export default function openContextActions(target, { model, viewport, menu, comm
     const id = model.placeAt(room.id, target.localPoint, kind, type, story);
     select({ ...target, face: undefined, contentId: id });
   });
-  const appearance = () => {
-    if (!face) return;
-    const frame = portFrame(room, face), preset = MATERIALS[room.materialPreset], style = room.surfaces?.[face];
-    const color = style?.color ?? (frame.axis === 1 ? frame.direction < 0 ? preset.floor : preset.ceiling : preset.wall);
-    menu.form('Wall appearance', `${room.id} · ${faceLabel(room, face)}`, [
-      { id: 'color', label: 'Wall color', type: 'color', value: `#${color.toString(16).padStart(6, '0')}` },
-      { id: 'pattern', label: 'Wall pattern', value: style?.pattern ?? 'plain', options: SURFACE_PATTERNS.map(pattern => ({ value: pattern, label: pattern })) },
-    ], values => commit(() => model.setSurface(room.id, face, Number.parseInt(values.color.slice(1), 16), /** @type {import('../levelDocument.js').SurfacePattern} */ (values.pattern))));
-  };
   const opening = () => {
     if (!connection) return;
     const devices = model.document.formatVersion === 1 ? [] : model.document.devices;
@@ -90,7 +81,7 @@ export default function openContextActions(target, { model, viewport, menu, comm
       action: () => commit(() => model.checked(candidate => candidate.deleteContent(content.id))) });
   }
   if (face) actions.push(
-    { label: 'Wall color and pattern…', action: appearance, section: 'Wall' },
+    { label: 'Paint this wall…', action: () => paint({ roomId: room.id, face: face ?? null }), section: 'Wall' },
     ...(canAttach ? [{ label: 'Connect to existing room…', action: () => connectionDialog(room.id, face, model, menu, commit, worldPoint) }] : []),
     ...(connection ? [{ label: 'Add or edit door…', action: () => doorDialog(connection.id, model, menu, commit) }, { label: 'Use full shared opening', action: () => commit(() => model.fitOpening(connection.id)) }] : []),
     { label: 'Opening and door…', action: opening, disabled: !connection, reason: !connection ? canAttach ? 'Attach a neighbor here, or use Connections to join existing touching rooms.' : sideReason : undefined },

@@ -5,6 +5,9 @@ import escapeDialog from './EscapeDialog.js';
 import { generatorsDialog, relayRulesDialog } from './RelayRulesDialog.js';
 import storyDialog from './StoryDialog.js';
 import campaignDialog from './CampaignDialog.js';
+import openPaintPanel, { FINISH_NAMES } from './PaintPanel.js';
+import PatternShelf from './PatternShelf.js';
+import { patternRef, patternsOf } from '../core/levels/document/CustomPattern.js';
 import UserCampaignLibrary from '../core/UserCampaignLibrary.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
 import { storyPlacements } from './StoryContent.js';
@@ -105,7 +108,7 @@ host.innerHTML = `
       </section>
       <section><h2>Face appearance</h2>
         <label>Wall face<select id="surface-face"></select></label><label>Face color<input id="surface-color" type="color" value="#405a6b" /></label>
-        <label>Surface pattern<select id="surface-pattern"></select></label><div class="tool-row"><button id="apply-surface" class="apply">Apply face style</button><button id="reset-surface">Reset face to preset</button></div>
+        <label>Surface pattern<select id="surface-pattern"></select></label><div class="tool-row"><button id="apply-surface" class="apply">Apply face style</button><button id="reset-surface">Reset face to preset</button></div><button id="paint-wall">Paint, or draw a pattern…</button>
         <details class="help"><summary>About surfaces</summary><p>Lava damages on contact. Water is a safe animated surface. Both remain solid; fly above them. Use Solid cutaway or Playtest to see surfaces.</p></details>
         <p id="wall-connection-help"></p><button id="join-wall">Connect this face to an existing room…</button>
       </section>
@@ -158,7 +161,7 @@ function options(node, values) {
 }
 for (const id of ['attach-port', 'source-port']) { options(select(id), FACES); select(id).value = 'negativeZ'; }
 options(select('material'), Object.keys(MATERIALS));
-options(select('surface-face'), ['all', ...FACES]); options(select('surface-pattern'), SURFACE_PATTERNS);
+options(select('surface-face'), ['all', ...FACES]);
 options(select('enemy-type'), enemyTypes.map(enemy => enemy.name));
 input('story-title').maxLength = STORY_LIMITS.title; textarea('story-text').maxLength = STORY_LIMITS.logText; input('story-name').maxLength = STORY_LIMITS.name;
 for (const key of ['position', 'size', 'place-position', 'content-position']) {
@@ -294,7 +297,7 @@ function selectTarget(target) {
 /** The full tool list for a target. @param {import('./EditorPicking.js').ViewportTarget} target */
 function openTools(target) {
   if (!inSelection(target)) selectTarget(target);
-  if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection });
+  if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), paint, moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection });
 }
 const viewport = new EditorViewport(element('viewport'), id => { group.clear(); selectedId = id; selectionKind = 'room'; selectedFace = null; refresh(false); }, (id, values) => perform(() => {
   const room = model.room(id), moved = values.position && values.position.some((value, axis) => value !== room.position[axis]);
@@ -316,14 +319,14 @@ const viewport = new EditorViewport(element('viewport'), id => { group.clear(); 
   resizePreview: (size, error) => { element('stretch-status').textContent = error ? `Cannot apply: ${error}` : `Width ${size[0]} · Height ${size[1]} · Length ${size[2]} — release to apply; attached branches follow. Undo reverses the whole edit.`; },
 });
 const tutorial = new TutorialPanel(/** @type {HTMLElement} */ (document.querySelector('main')));
-menu = new ViewportMenu(viewport.renderer.domElement, () => { viewport.controls.enabled = true; viewport.showPlacement(selectedId, null); });
+menu = new ViewportMenu(viewport.renderer.domElement, () => { viewport.controls.enabled = true; viewport.showPlacement(selectedId, null); if (viewport.painting) viewport.showPaint(false); });
 viewport.setView('cutaway');
 const buildBar = new BuildBar(element('build-bar'), {
   model: () => model, viewport,
   run: action => { try { commit(action); return true; } catch (error) { buildBar.say(plainProblem(error), true); return false; } },
   pick: target => selectTarget({ localPoint: target.face ? toLocal(model.room(target.roomId), portFrame(model.room(target.roomId), target.face).center) : [0, 0, 0], clientX: 0, clientY: 0, ...target }),
   move: () => setToolMode('translate'), details: () => setInspector('content'), remove: () => deleteSelection(),
-  resize: () => button('resize-room').click(), duplicate: () => button('duplicate-room').click(), playHere: () => button('playtest-here').click(),
+  resize: () => button('resize-room').click(), duplicate: () => button('duplicate-room').click(), playHere: () => button('playtest-here').click(), paint: target => paint(target),
   more: () => { const target = viewport.keyboardTarget(); if (target) openTools({ ...target, localPoint: selectionKind === 'wall' ? [...pickedPoint] : target.localPoint }); },
 });
 
@@ -345,7 +348,7 @@ function refresh(rebuild = true) {
   input('name').value = model.document.name;
   const saveState = saveStateLabel({ dirty: model.dirty, draftSaved: lastDraftSaved, draftAvailable: !!drafts.storage, lastExportAt: exportLog.get(model.document.id), now: Date.now() });
   element('save-state').textContent = saveState.text; element('save-state').dataset.tone = saveState.tone;
-  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 18 ? ' · Eight-sided rooms' : model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
+  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 19 ? ' · Your own wall patterns' : model.document.formatVersion >= 18 ? ' · Eight-sided rooms' : model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
   element('room-count').textContent = `${model.document.rooms.length} / ${EXPANDED_LIMITS.rooms}`;
   button('undo').disabled = !model.past.length; button('redo').disabled = !model.future.length;
   button('undo').title = model.undoLabel ? `Undo: ${model.undoLabel} (Ctrl+Z)` : 'Nothing to undo';
@@ -455,6 +458,7 @@ function refreshFaceLabels() {
 }
 
 function refreshPanels() {
+  select('surface-pattern').replaceChildren(...SURFACE_PATTERNS.map(pattern => new Option(FINISH_NAMES[pattern], pattern)), ...patternsOf(model.document).map(pattern => new Option(pattern.name, patternRef(pattern.id))));
   const room = model.room(selectedId), face = select('surface-face').value;
   const style = room.surfaces?.[/** @type {import('../levelDocument.js').Face} */ (face)];
   const frame = face === 'all' ? null : portFrame(room, /** @type {import('../levelDocument.js').Face} */ (face));
@@ -529,6 +533,13 @@ element('delete-room').onclick = () => perform(() => { model.deleteRoom(selected
 select('view').onchange = () => { viewport.setView(/** @type {'xray' | 'cutaway' | 'solid'} */ (select('view').value)); refresh(false); };
 select('surface-face').onchange = () => { selectedFace = select('surface-face').value === 'all' ? null : /** @type {import('../levelDocument.js').Face} */ (select('surface-face').value); selectionKind = selectedFace ? 'wall' : 'room'; refresh(false); };
 element('apply-surface').onclick = () => perform(() => model.setSurface(selectedId, /** @type {import('../levelDocument.js').Face | 'all'} */ (select('surface-face').value), Number.parseInt(input('surface-color').value.slice(1), 16), /** @type {import('../levelDocument.js').SurfacePattern} */ (select('surface-pattern').value)));
+const patternShelf = new PatternShelf();
+/** @param {import('./PaintPanel.js').PaintTarget} target */
+function paint(target) {
+  if (!menu) return; menu.close(false); viewport.showPaint(true, target.roomId, target.face); positionMenu(); // Turn first: moving the view closes menus.
+  openPaintPanel({ menu, model: () => model, shelf: patternShelf, run: commit }, target); viewport.controls.enabled = false;
+}
+element('paint-wall').onclick = () => paint({ roomId: selectedId, face: selectedFace });
 element('reset-surface').onclick = () => perform(() => model.resetSurface(selectedId, /** @type {import('../levelDocument.js').Face | 'all'} */ (select('surface-face').value)));
 element('add-content').onclick = () => perform(() => {
   const kind = select('place-kind').value, position = ['X', 'Y', 'Z'].map(axis => Number(input(`place-position-${axis}`).value));

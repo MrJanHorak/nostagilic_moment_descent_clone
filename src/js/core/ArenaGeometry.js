@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import disposeObject from '../utils/disposeObject.js';
 import { DEVICE_RADIUS } from './levels/document/LevelContent.js';
 import surfaceMaterials from './SurfaceMaterials.js';
+import { doorLayouts, layOut, wallLayouts } from './PaintedWalls.js';
+import { patternsOf } from './levels/document/CustomPattern.js';
 import { convexGeometry, convexHull } from '../utils/ConvexSolid.js';
 import { buildSlidingDoor } from './SlidingDoor.js';
 import { buildForceField } from './ForceField.js';
@@ -16,7 +18,7 @@ export default function buildArena(level) {
   /** @type {{id: string, box: THREE.Box3, convex?: import('../contracts.js').ConvexHull}[]} */
   const colliders = [];
   /** @type {import('./SurfaceEnvironment.js').EnvironmentSurface[]} */ const surfaces = [];
-  const materialFor = surfaceMaterials();
+  const materialFor = surfaceMaterials(patternsOf(level.sourceDocument)), layoutOf = wallLayouts(level.sourceDocument);
   try {
     for (const definition of [...level.solids, ...(level.doors ?? []).filter(door => !door.sliding && door.kind !== 'force-field').map(door => door.solid)]) {
       const center = new THREE.Vector3().fromArray(definition.center);
@@ -30,6 +32,7 @@ export default function buildArena(level) {
           uv.setXY(i, (points.getComponent(i, u) + definition.center[u]) / 4, (points.getComponent(i, v) + definition.center[v]) / 4);
         }
       }
+      const layout = layoutOf(definition.id); if (layout) layOut(geometry, definition.vertices ? [0, 0, 0] : definition.center, layout);
       const mesh = new THREE.Mesh(geometry, materialFor(definition));
       mesh.name = definition.id;
       if (!definition.vertices) mesh.position.copy(center);
@@ -40,7 +43,7 @@ export default function buildArena(level) {
       // Relay/shot doors stay physical doors, even when disguised as a fluid face.
       if (level.solids.includes(definition) && (definition.pattern === 'lava' || definition.pattern === 'water')) surfaces.push({ kind: definition.pattern, collider, material: mesh.material });
     }
-    for (const door of level.doors ?? []) if (door.sliding) buildSlidingDoor(group, colliders, door, materialFor);
+    for (const door of level.doors ?? []) if (door.sliding) buildSlidingDoor(group, colliders, door, materialFor, doorLayouts(level.sourceDocument, door));
     for (const door of level.doors ?? []) if (door.kind === 'force-field') buildForceField(group, colliders, door);
     interiorDetails(group, level, materialFor);
     group.add(new THREE.HemisphereLight(0xe4f4ff, 0x394455, 2));

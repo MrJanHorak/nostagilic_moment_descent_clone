@@ -10,7 +10,7 @@ import { connectableFace, portFrame } from '../core/levels/document/RoomMath.js'
 /** @typedef {{ kind: 'room' | 'wall' | 'content', roomId: string, face: Face | null, point: readonly number[], contentId: string, connectionId: string, count: number }} Picked */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, viewport: import('./EditorViewport.js').default, run: (action: () => void) => boolean,
  *   pick: (target: { roomId: string, face?: Face, contentId?: string, connectionId?: string }) => void,
- *   move: () => void, details: () => void, remove: () => void, resize: () => void, duplicate: () => void, playHere: () => void, more: () => void }} BarActions */
+ *   move: () => void, details: () => void, remove: () => void, resize: () => void, duplicate: () => void, playHere: () => void, more: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void }} BarActions */
 /** @typedef {{ label: string, detail?: string, problem?: string, current?: boolean, preview?: string, action: () => void }} BarButton */
 
 export default class BuildBar {
@@ -41,7 +41,7 @@ export default class BuildBar {
     else {
       title = roomName(room); hint = 'Click a wall to build from it, or the floor to place things. Or pick one here.';
       const walls = FACES.filter(face => connectableFace(room, face)).map(face => ({ label: faceLabel(room, face), detail: `Pick the ${faceLabel(room, face).toLowerCase()}, then choose what to add.`, action: () => this.actions.pick({ roomId: room.id, face }) }));
-      groups = [{ label: 'Walls', buttons: walls }, { label: 'This room', buttons: [{ label: 'Change size…', action: this.actions.resize }, { label: 'Copy', detail: 'Adds a copy of this room beside it.', action: this.actions.duplicate }, { label: 'Delete', action: this.actions.remove }, { label: 'Fly from here', detail: 'Playtest starting in this room.', action: this.actions.playHere }] }];
+      groups = [{ label: 'Walls', buttons: walls }, { label: 'This room', buttons: [{ label: 'Change size…', action: this.actions.resize }, { label: 'Paint…', detail: 'Colours and patterns for its walls, or draw your own.', action: () => this.actions.paint({ roomId: room.id, face: null }) }, { label: 'Copy', detail: 'Adds a copy of this room beside it.', action: this.actions.duplicate }, { label: 'Delete', action: this.actions.remove }, { label: 'Fly from here', detail: 'Playtest starting in this room.', action: this.actions.playHere }] }];
     }
     this.title.textContent = title; this.rest = hint; this.say(hint);
     // Keep the keyboard where it was: on the same button, else at the start of the bar.
@@ -92,7 +92,7 @@ export default class BuildBar {
       action: () => { let id = ''; if (run(() => { id = placeNear(get(), room.id, picked.point, entry.kind, entry.type); })) pick({ roomId: room.id, contentId: id }); } })) : [] };
     const hint = !connectableFace(room, face) ? 'Sloped sides stay solid. Build from either end of this tunnel.' : floor ? full ? 'Place something where you clicked. There is no space to dig here.' : 'Place something where you clicked, or dig down.'
       : doorway ? `Leads to ${roomName(model.room(doorway.other))}. ${full ? 'Choose a door. There is no space for more on this wall.' : 'Choose a door, or add more beside it.'}` : full ? all[0].problem : 'What goes behind this wall? The doorway is cut for you.';
-    const back = { label: '', buttons: [{ label: 'Whole room', detail: 'Pick the room itself: size, copy, delete.', action: () => pick({ roomId: room.id }) }, { label: 'All tools…', detail: 'Colours, exact openings and everything else. Right-clicking does the same.', action: this.actions.more }] };
+    const back = { label: '', buttons: [{ label: 'Paint…', detail: `Colours and patterns for this ${frame.axis !== 1 ? 'wall' : floor ? 'floor' : 'ceiling'}, or draw your own.`, action: () => this.actions.paint({ roomId: room.id, face }) }, { label: 'Whole room', detail: 'Pick the room itself: size, copy, delete.', action: () => pick({ roomId: room.id }) }, { label: 'All tools…', detail: 'Exact openings and everything else. Right-clicking does the same.', action: this.actions.more }] };
     return { title: wallTitle(model, target), hint, groups: [...(floor ? [place] : []), ...(doorway ? [door] : []), add, back] };
   }
 

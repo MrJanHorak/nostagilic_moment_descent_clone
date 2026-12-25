@@ -1,5 +1,6 @@
 import { AUTHORED_PICKUPS, FACES, GRID, LIMITS, EXPANDED_LIMITS, MATERIALS, ROOM_LABEL_LIMIT, STORY_LIMITS, SURFACE_PATTERNS, WALL_THICKNESS, openingRules } from '../core/levels/document/LevelContent.js';
 import { storyOf } from './StoryContent.js';
+import { PATTERN_LIMITS, findPattern, isCustomPattern, patternRef, patternsOf, readPattern } from '../core/levels/document/CustomPattern.js';
 import { describeChange } from './EditorHistory.js';
 import { faceOverlap, sharedOpening, connectedBranch } from './ConnectionTools.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
@@ -67,9 +68,9 @@ function occupied(document, roomId, port) {
  * content never leaves an invalid version-13 document behind.
  * @param {LevelDocument} draft @param {{rooms?: ReadonlySet<string>, devices?: ReadonlySet<string>, enemies?: ReadonlySet<string>}} removed */
 function pruneStory(draft, removed) {
-  if ((draft.formatVersion !== 13 && draft.formatVersion !== 14) || !draft.story) return;
+  if (!storyOf(draft)) return;
   const rooms = removed.rooms ?? new Set(), devices = removed.devices ?? new Set(), enemies = removed.enemies ?? new Set();
-  const story = /** @type {{ messages: import('../levelDocument.js').StoryMessage[], logs: import('../levelDocument.js').StoryLog[], survivors: import('../levelDocument.js').StorySurvivor[] }} */ (draft.story);
+  const story = /** @type {{ messages: import('../levelDocument.js').StoryMessage[], logs: import('../levelDocument.js').StoryLog[], survivors: import('../levelDocument.js').StorySurvivor[] }} */ (storyOf(draft));
   story.messages = story.messages.filter(({ trigger }) => !(trigger.on === 'enter' && rooms.has(trigger.roomId))
     && !(trigger.on === 'device' && devices.has(trigger.deviceId)) && !(trigger.on === 'defeat' && enemies.has(trigger.enemyId)));
   story.logs = story.logs.filter(log => !rooms.has(log.roomId));
@@ -83,7 +84,7 @@ function pruneStory(draft, removed) {
 function ensureStory(draft) {
   const modern = modernize(draft);
   Object.assign(modern, { formatVersion: Math.max(13, modern.formatVersion) });
-  const upgraded = /** @type {Extract<LevelDocument, {formatVersion: 13 | 14 | 15 | 16 | 17 | 18}>} */ (modern);
+  const upgraded = /** @type {Extract<LevelDocument, {formatVersion: 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */ (modern);
   upgraded.story ??= { messages: [], logs: [], survivors: [] };
   return /** @type {MutableStory} */ (upgraded.story);
 }
@@ -112,15 +113,19 @@ function storyMessage(message) {
 }
 
 /** Upgrade a copy only when an edit needs v3. Old files retain their version on import.
- * @param {LevelDocument} draft @returns {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18}>} */
+ * @param {LevelDocument} draft @returns {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */
 function modernize(draft) {
   if (draft.formatVersion === 1 || draft.formatVersion === 2) Object.assign(draft, {
     formatVersion: 3, devices: draft.formatVersion === 1 ? [] : draft.devices,
     doors: draft.formatVersion === 1 ? [] : draft.doors,
     mission: { ...draft.mission, type: 'relay-clear-and-exit', requiredDeviceIds: draft.formatVersion === 1 ? [] : draft.mission.requiredDeviceIds },
   });
-  return /** @type {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18}>} */ (draft);
+  return /** @type {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */ (draft);
 }
+
+/** The faces an edit means: one, the upright walls, or every side.
+ * @param {Room} room @param {Face | 'all' | 'walls'} face @returns {readonly Face[]} */
+const facesOf = (room, face) => face === 'all' ? FACES : face === 'walls' ? FACES.filter(entry => portFrame(room, entry).axis !== 1) : [face];
 
 /** Room ports use the runtime's exact world plane and clearance conventions.
  * @param {LevelDocument} document @param {Room} a @param {Face} portA @param {Room} b @param {Face} portB */
@@ -568,25 +573,50 @@ export default class EditorDocument {
     });
   }
 
-  /** @param {string} roomId @param {Face | 'all'} face @param {number} color @param {import('../levelDocument.js').SurfacePattern} pattern */
+  /** @param {string} roomId @param {Face | 'all' | 'walls'} face @param {number} color @param {import('../levelDocument.js').SurfacePattern} pattern */
   setSurface(roomId, face, color, pattern) {
-    if ((!FACES.includes(/** @type {Face} */ (face)) && face !== 'all') || !Number.isInteger(color) || color < 0 || color > 0xffffff || !SURFACE_PATTERNS.includes(pattern)) throw new Error('Choose a face, color and supported wall pattern.');
-    this.room(roomId);
+    if ((!FACES.includes(/** @type {Face} */ (face)) && face !== 'all' && face !== 'walls') || !Number.isInteger(color) || color < 0 || color > 0xffffff || !(isCustomPattern(pattern) ? findPattern(patternsOf(this.document), pattern) : SURFACE_PATTERNS.includes(/** @type {any} */ (pattern)))) throw new Error('Choose a face, color and supported wall pattern.');
+    const faces = facesOf(this.room(roomId), face);
     this.change(draft => {
       modernize(draft);
       if (pattern === 'lava' || pattern === 'water') Object.assign(draft, { formatVersion: Math.max(9, draft.formatVersion) });
       const room = draft.rooms.find(room => room.id === roomId); if (!room) return;
       room.surfaces ??= {};
-      for (const key of face === 'all' ? FACES : [face]) room.surfaces[key] = { color, pattern };
+      for (const key of faces) room.surfaces[key] = { color, pattern };
     });
   }
 
-  /** @param {string} roomId @param {Face | 'all'} face */
+  /** Add a drawn wall pattern to this level, or change the one with the same id everywhere it is used.
+   * @param {Omit<import('../levelDocument.js').PatternDocument, 'id'> & { id?: string }} pattern @returns {string} its id */
+  savePattern(pattern) {
+    const patterns = patternsOf(this.document), known = !!pattern.id && patterns.some(entry => entry.id === pattern.id);
+    if (!known && patterns.length >= PATTERN_LIMITS.patterns) throw new Error(`A mine holds ${PATTERN_LIMITS.patterns} patterns of your own. Delete one first.`);
+    let id = known ? /** @type {string} */ (pattern.id) : '';
+    for (let number = 1; !id; number++) if (!patterns.some(entry => entry.id === `pattern-${number}`)) id = `pattern-${number}`;
+    let problem = ''; const clean = readPattern({ ...pattern, id, name: pattern.name.trim() }, (_field, message) => { problem ||= message; });
+    if (!clean) throw new Error(problem);
+    this.change(draft => {
+      const modern = /** @type {any} */ (modernize(draft)); modern.formatVersion = 19;
+      modern.patterns = known ? modern.patterns.map((/** @type {any} */ entry) => entry.id === id ? clean : entry) : [...(modern.patterns ?? []), clean];
+    });
+    return id;
+  }
+
+  /** Remove a drawn pattern; walls that used it go back to bare rock in the same colour. @param {string} id */
+  deletePattern(id) {
+    this.change(draft => {
+      const level = /** @type {any} */ (draft); level.patterns = (level.patterns ?? []).filter((/** @type {any} */ entry) => entry.id !== id);
+      if (!level.patterns.length) delete level.patterns;
+      for (const room of draft.rooms) for (const style of Object.values(room.surfaces ?? {})) if (style?.pattern === patternRef(id)) style.pattern = 'plain';
+    });
+  }
+
+  /** @param {string} roomId @param {Face | 'all' | 'walls'} face */
   resetSurface(roomId, face) {
-    this.room(roomId);
+    const faces = facesOf(this.room(roomId), face);
     this.change(draft => {
       const room = draft.rooms.find(room => room.id === roomId); if (!room?.surfaces) return;
-      for (const key of face === 'all' ? FACES : [face]) delete room.surfaces[key];
+      for (const key of faces) delete room.surfaces[key];
       if (!Object.keys(room.surfaces).length) delete room.surfaces;
     });
   }

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import surfacePixels, { TEXTURE_SIZE, TILE_METRES } from './SurfaceTextures.js';
+import surfacePixels, { PAINT_SIZE, TEXTURE_SIZE, TILE_METRES, paintPixels } from './SurfaceTextures.js';
+import { UV_METRES } from './PaintedWalls.js';
+import { findPattern } from './levels/document/CustomPattern.js';
 
-/** Arena UVs count one per this many metres. */
-const UV_METRES = 4;
 /** @typedef {import('./SurfaceTextures.js').Finish} Finish */
 /** How each finish takes light: roughness, metalness, and depth of its bumps in metres.
  * Rock covers most of a mine and has its relief painted in, so it skips the costly bumps.
@@ -35,11 +35,33 @@ function flowing(material, kind) {
 /** Repeating textures made in code; no remote images or asynchronous asset loads.
  * Each world's texture is disposed by its first owning material. Faces without a
  * pattern are bare rock.
+ * @param {readonly import('../levelDocument.js').PatternDocument[]} [patterns] the level's own drawn patterns
  * @returns {(definition: import('../levelDocument.js').SolidDefinition) => THREE.MeshStandardMaterial} */
-export default function surfaceMaterials() {
+export default function surfaceMaterials(patterns = []) {
   /** @type {Map<string, { map: THREE.DataTexture, bump: THREE.DataTexture | null }>} */ const textures = new Map();
+  /** @type {Map<string, { map: THREE.DataTexture, glow: THREE.DataTexture | null }>} */ const painted = new Map();
+  /** A wall in one of the level's own patterns: worn paint on the wall's colour, and any glowing cells.
+   * @param {import('../levelDocument.js').PatternDocument} pattern @param {number} color */
+  const paint = (pattern, color) => {
+    const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.15 }), key = `${pattern.id}/${color}`;
+    let owned = painted.get(key);
+    if (!owned) {
+      const pixels = paintPixels(pattern, color);
+      const texture = (/** @type {Uint8Array} */ data) => {
+        const result = new THREE.DataTexture(data, PAINT_SIZE, PAINT_SIZE); result.wrapS = result.wrapT = THREE.RepeatWrapping; result.colorSpace = THREE.SRGBColorSpace; result.anisotropy = 4;
+        result.magFilter = THREE.LinearFilter; result.minFilter = THREE.LinearMipmapLinearFilter; result.generateMipmaps = true;
+        result.repeat.setScalar(UV_METRES / pattern.size); result.needsUpdate = true;
+        material.addEventListener('dispose', () => result.dispose()); return result;
+      };
+      owned = { map: texture(pixels.color), glow: pixels.glow ? texture(pixels.glow) : null }; painted.set(key, owned);
+    }
+    material.map = owned.map;
+    if (owned.glow) { material.emissive.setHex(0xffffff); material.emissiveMap = owned.glow; material.emissiveIntensity = 0.9; }
+    return material;
+  };
   return definition => {
-    const finish = /** @type {Finish} */ (!definition.pattern || definition.pattern === 'plain' ? 'rock' : definition.pattern), [roughness, metalness, depth] = LOOK[finish];
+    const drawn = findPattern(patterns, definition.pattern); if (drawn) return paint(drawn, definition.color);
+    const finish = /** @type {Finish} */ (!definition.pattern || definition.pattern === 'plain' || definition.pattern.startsWith('@') ? 'rock' : definition.pattern), [roughness, metalness, depth] = LOOK[finish];
     const material = new THREE.MeshStandardMaterial({ color: definition.color, roughness, metalness });
     let owned = textures.get(finish);
     if (!owned) {

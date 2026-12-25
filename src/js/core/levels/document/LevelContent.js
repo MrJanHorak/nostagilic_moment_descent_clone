@@ -8,7 +8,7 @@ export const BEVEL_MAX = 2.5;
 export const DEVICE_RADIUS = 0.75;
 export const EXIT_MARKER_MARGIN = 0.6;
 export const GRID = 0.5;
-/** @type {readonly import('../../../levelDocument.js').SurfacePattern[]} */
+/** @type {readonly import('../../../levelDocument.js').BuiltInPattern[]} */
 export const SURFACE_PATTERNS = Object.freeze(['plain', 'grid', 'panels', 'hazard', 'lava', 'water']);
 /** Version 13 story layer bounds and collectible clearances. */
 export const STORY_LIMITS = Object.freeze({ messages: 48, logs: 16, survivors: 16, speaker: 32, message: 280, title: 48, logText: 700, name: 40 });

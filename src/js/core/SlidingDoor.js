@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { layOut } from './PaintedWalls.js';
 
 export const DOOR_OPEN_SECONDS = 0.8;
 
@@ -7,8 +8,9 @@ export const DOOR_OPEN_SECONDS = 0.8;
  * @param {THREE.Group} root
  * @param {{id: string, box: THREE.Box3}[]} colliders
  * @param {NonNullable<import('../levelDocument.js').ArenaLevel['doors']>[number]} door
- * @param {(definition: import('../levelDocument.js').SolidDefinition) => THREE.Material} materialFor */
-export function buildSlidingDoor(root, colliders, door, materialFor) {
+ * @param {(definition: import('../levelDocument.js').SolidDefinition) => THREE.Material} materialFor
+ * @param {ReturnType<typeof import('./PaintedWalls.js').doorLayouts>} [layouts] walls with drawn patterns that this door hides in */
+export function buildSlidingDoor(root, colliders, door, materialFor, layouts = { front: null, back: null }) {
   const axis = door.slideAxis ?? 0, normal = door.normalAxis ?? 2, v = normal === 1 ? 2 : 1;
   const group = new THREE.Group(); group.name = door.id; group.position.fromArray(door.solid.center); root.add(group);
   const size = [...door.solid.size]; size[axis] /= 2;
@@ -22,6 +24,9 @@ export function buildSlidingDoor(root, colliders, door, materialFor) {
     for (let i = 0; i < uv.count; i++) uv.setXY(i,
       (points.getComponent(i, axis) + door.solid.center[axis] + side * size[axis] / 2) / 4,
       (points.getComponent(i, v) + door.solid.center[v]) / 4);
+    const offset = [...door.solid.center]; offset[axis] += side * size[axis] / 2;
+    if (layouts.front) layOut(geometry, offset, layouts.front, -(door.direction ?? 1));
+    if (layouts.back) layOut(geometry, offset, layouts.back, door.direction ?? 1);
     const panel = new THREE.Mesh(geometry, materials); panel.name = `${door.id}:${side}`;
     panel.userData.doorId = door.id; panel.position.setComponent(axis, side * size[axis] / 2); group.add(panel);
     const center = group.position.clone().add(panel.position);

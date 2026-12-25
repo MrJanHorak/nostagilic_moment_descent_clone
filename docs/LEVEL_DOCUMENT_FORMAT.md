@@ -10,7 +10,7 @@ All base fields below are required. Later version sections describe optional fie
 
 | Field | Contents |
 | --- | --- |
-| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, `12` for destructible reactors, up to `18` for eight-sided rooms (see the version sections below); unknown versions are rejected |
+| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, `12` for destructible reactors, `18` for eight-sided rooms, `19` for drawn wall patterns (see the version sections below); unknown versions are rejected |
 | `id`, `name` | Stable document identity and display name |
 | `rooms` | Room/prefab definitions |
 | `connections` | Named face ports and an opening size; v1/v2 use centered ports, v3 supports offsets |
@@ -340,3 +340,18 @@ A room can set `angledAlong` to `"x"`, `"y"` or `"z"`: the local axis its tunnel
 - **Maps:** both maps draw the eight-sided outline (`RoomMath.roomOutline`).
 
 Every mission uses it. `node scripts/angle-missions.mjs` writes the `.v18.json` files from the older square ones (Signal Breach was done by hand); rooms people built, such as control rooms, reactors and offices, stay square. Tunnels that were 8 m wide are now 9.5 m (10 m in Signal Breach), so the 6 m doorways stay clear. The practice mines also gain sliding doors with this format. `AngledCorners.js` makes the wedges, `RoomMath.bevel` holds the measurements and `tests/angled-rooms.test.mjs` covers both.
+
+## Version 19: drawn wall patterns
+
+`patterns` holds up to 12 wall patterns drawn by the author. They are text inside the level, not image files, so a shared level needs nothing else.
+
+```json
+"patterns": [{ "id": "pattern-1", "name": "Loading bay", "size": 4, "colors": [15247674, 2833220], "glow": [2], "tile": ["1111000011110000", "…16 rows of 16"] }]
+```
+
+- **`tile`:** 16 rows of 16 digits, top row first. `0` shows the wall's own colour; `1` to `5` is a colour's place in `colors`.
+- **`size`:** how many units one tile covers: 2, 4 or 8.
+- **`glow`:** optional places of the colours that light up in the dark.
+- **Use:** a face says `"pattern": "@pattern-1"`. A name that is not in `patterns` is refused.
+- **On the wall:** tiles are laid out from the wall, not the world, so both ends match and a drawing reads the right way round from inside the room (`core/PaintedWalls.js`). Hidden doors carry on the drawing of the wall on each side. Angled corners and sloped tunnels carry it too.
+- **Paint:** worn and grimy like the built-in finishes (`paintPixels` in `core/SurfaceTextures.js`). Walls that share a pattern and a colour share one 256-pixel texture.

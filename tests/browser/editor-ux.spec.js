@@ -42,11 +42,11 @@ test('designer UX: pick a wall, style it and place content from context menus wi
   await expect(page.locator('#inspector-selection')).toContainText('Forward wall');
   let menu = await contextAt(page, [0, 1, -7.5]);
   await page.screenshot({ path: testInfo.outputPath('wall-context-menu.png'), fullPage: true });
-  await menu.getByRole('menuitem', { name: 'Wall color and pattern…', exact: true }).click();
-  const appearance = page.getByRole('dialog', { name: 'Wall appearance', exact: true });
-  await appearance.getByLabel('Wall color', { exact: true }).fill('#a46239');
-  await appearance.getByRole('combobox', { name: 'Wall pattern', exact: true }).selectOption('panels');
-  await appearance.getByRole('button', { name: 'Apply', exact: true }).click();
+  await menu.getByRole('menuitem', { name: 'Paint this wall…', exact: true }).click();
+  const paint = page.getByRole('dialog', { name: 'Paint', exact: true });
+  await paint.getByLabel('Wall colour', { exact: true }).fill('#a46239'); await paint.getByRole('button', { name: 'Metal plates', exact: true }).click();
+  await expect(paint.getByRole('button', { name: 'Metal plates', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paint.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByLabel('Face color', { exact: true })).toHaveValue('#a46239');
   menu = await contextAt(page, [-3, -5.5, -1]);
   await menu.getByRole('menuitem', { name: 'Place health here', exact: true }).hover();

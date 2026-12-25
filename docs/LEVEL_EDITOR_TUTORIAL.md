@@ -37,6 +37,19 @@ Resize a room by dragging with **Stretch** (R) or with **Resize and keep connect
 
 Click the room, then click the **Room name** box on the right-hand side of the screen, directly under the selected room's title (it is there whichever tab is open; **Mine name** at the top left names the whole level), type a name and press Enter. Or right-click inside the room and choose **Name this room…**. Click into the box before typing: with the 3D view focused, letters such as Q, W, E and R are tool shortcuts. The name appears in the room list and story triggers, and in the pilot's guide during the mission ("Location: Pump hall"). Naming a room saves the level in format 14.
 
+## Paint the walls
+
+Click a wall and press **Paint…** in the bar under the view. The view turns to that wall, and pressing a picture changes it at once: bare rock, metal plates, hazard stripes, or a pattern of your own. Choose **This wall**, **All walls** or **Whole room** first.
+
+**Draw your own…** opens a drawing board:
+
+- Start from bricks, arrows, a danger sign and others, or from nothing.
+- Paint with the pen or fill an area. **Mirror** paints both halves at once. The arrow keys, Space and 0–5 work too.
+- Up to five colours. **Glows in the dark** lights one up, for signs and lamps.
+- *On the wall* shows how the tile repeats. Changing a pattern later changes every wall that uses it.
+
+A mine holds 12 patterns. Ones you drew before appear under **From your other mines**. In a headset, **Paint it** in the wall menu uses the same patterns; drawing is done on the page.
+
 ## 4. Place an enemy
 
 Click the floor of a room and press **Scout**, **Fighter**, **Bomber**, **Destroyer** or **Boss**. The exit stays shut until every robot marked **Must be destroyed** is gone; click a robot to change that. **Move it** shows arrows to drag.

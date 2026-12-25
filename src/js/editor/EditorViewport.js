@@ -74,7 +74,7 @@ export default class EditorViewport {
     /** The wall under the mouse. */ this.hover = new THREE.Group(); this.hoverKey = ''; this.scene.add(this.hover);
     this.selected = '';
     this.mode = 'select';
-    /** @type {'xray' | 'cutaway' | 'solid'} */ this.view = 'xray';
+    /** @type {'xray' | 'cutaway' | 'solid'} */ this.view = 'xray'; this.painting = false;
     /** @type {import('../levelDocument.js').LevelDocument | null} */ this.document = null;
     this.grid = new THREE.GridHelper(256, 128, 0x3a5b72, 0x203347); this.scene.add(this.grid);
     this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(host);
@@ -324,6 +324,25 @@ export default class EditorViewport {
     this.camera.far = Math.max(3000, size * 8); this.camera.updateProjectionMatrix(); this.controls.maxDistance = Math.max(1500, size * 4);
     this.controls.target.copy(center); this.camera.position.copy(center).addScaledVector(away, this.fitDistance(center, away)); this.controls.update(); this.cutAway(); this.render();
   }
+  /** While a wall is being painted: turn to face it if its inside cannot be seen well, and leave the
+   * highlight's tint off so its colours are true. No face: just the tint.
+   * @param {boolean} on @param {string} [id] @param {import('../levelDocument.js').Face | null} [face] */
+  showPaint(on, id = '', face = null) {
+    this.painting = on; this.drawSelection();
+    const room = this.document?.rooms.find(room => room.id === id);
+    if (on && room && face) {
+      const frame = portFrame(room, face), center = new THREE.Vector3(...frame.center), inward = new THREE.Vector3(...frame.normal).negate();
+      if (this.camera.position.clone().sub(center).normalize().dot(inward) < 0.45) {
+        const side = new THREE.Vector3(0, 1, 0).cross(inward); if (side.lengthSq() < 0.01) side.set(1, 0, 0); else side.normalize();
+        const away = inward.clone().multiplyScalar(1).addScaledVector(side, 0.45).addScaledVector(new THREE.Vector3(0, 1, 0), frame.axis === 1 ? 0 : 0.35).normalize(), far = Math.max(frame.width, frame.height) * 1.25 + 10;
+        if (frame.axis === 1) away.add(new THREE.Vector3(0, 0, 0.3)).normalize();
+        // The panel covers the left of the view, so the wall sits right of the middle.
+        const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), away).normalize(), target = center.clone().addScaledVector(right, -far * 0.28);
+        this.controls.target.copy(target); this.camera.position.copy(target).addScaledVector(away, far); this.controls.update(); this.cutAway();
+      }
+    }
+    this.render();
+  }
   /** @param {string} id */
   setSelection(id) {
     if (this.selected !== id) this.selectedFace = null;
@@ -368,11 +387,11 @@ export default class EditorViewport {
       const points = BOX_FACES[this.selectedFace].map(index => new THREE.Vector3(...toWorld(room, corners[index])).addScaledVector(new THREE.Vector3(...frame.normal), -0.51));
       geometry = new THREE.BufferGeometry().setFromPoints([points[0], points[1], points[2], points[0], points[2], points[3]]);
     }
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x72e8f0, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: 0x72e8f0, transparent: true, opacity: this.painting ? 0 : 0.16, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
     // Highlight the actual wall panels, leaving portals visibly empty. A full
     // selection plane across a large opening otherwise looks like a closed wall.
     const panels = this.walls.filter(wall => wall.name.startsWith('@solid/') && wall.userData.roomId === room.id && wall.userData.face === this.selectedFace);
-    if (panels.length) {
+    if (panels.length && !this.painting) {
       mesh.material.visible = false;
       for (const panel of panels) {
         const highlight = new THREE.Mesh(panel.geometry.clone(), new THREE.MeshBasicMaterial({ color: 0x72e8f0, transparent: true, opacity: 0.16, depthTest: false, depthWrite: false }));

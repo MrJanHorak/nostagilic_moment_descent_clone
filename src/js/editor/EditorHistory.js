@@ -1,6 +1,8 @@
 /** Short, human names for undo steps, worked out by comparing two documents.
  * Every edit gets a name without each command having to supply one. */
 
+import { patternsOf } from '../core/levels/document/CustomPattern.js';
+
 /** @typedef {import('./DraftTypes.js').EditorLevelDocument} LevelDocument */
 
 /** @template {{id: string}} T @param {readonly T[]} before @param {readonly T[]} after */
@@ -48,6 +50,10 @@ export function describeChange(before, after) {
   if (links.removed.length) return 'Disconnect rooms';
   if (JSON.stringify(doors(before)) !== JSON.stringify(doors(after))) return 'Edit door';
   if (links.changed.length) return 'Edit opening';
+  const patterns = delta(patternsOf(before), patternsOf(after));
+  if (patterns.added.length) return `Add pattern ${patterns.added[0].name}`;
+  if (patterns.removed.length) return `Delete pattern ${patterns.removed[0].name}`;
+  if (patterns.changed.length) return `Change pattern ${patterns.changed[0].name}`;
   if (rooms.changed.length) {
     const old = before.rooms.find(room => room.id === rooms.changed[0].id), next = rooms.changed[0];
     const count = rooms.changed.length > 1 ? ` (${rooms.changed.length} rooms)` : '';

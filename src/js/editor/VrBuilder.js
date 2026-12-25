@@ -15,6 +15,9 @@ import { faceLabel, placementPosition } from './EditorPicking.js';
 import { createDocument } from './EditorDocument.js';
 import { DOORS, PLACEABLE, SIZE_STEPS, build, closeDoorway, doorKind, doorwayAt, itemName, plainProblem, previewBuild, roomName, setDoorKind, stepSize, wallOptions, wallTitle } from './QuickBuild.js';
 import { STARTER_WORLDS, worldSummary } from './StarterWorlds.js';
+import { FINISH_NAMES, wallColor } from './PaintPanel.js';
+import { patternRef, patternsOf } from '../core/levels/document/CustomPattern.js';
+import { SURFACE_PATTERNS } from '../core/levels/document/LevelContent.js';
 
 export { PLACEABLE, itemName };
 
@@ -30,7 +33,7 @@ export { PLACEABLE, itemName };
 /** @typedef {import('./EditorDocument.js').LevelDocument} LevelDocument */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, run: (action: () => void) => string,
  *   history: (kind: 'undo' | 'redo') => string, save: () => string, fly: () => string, open: (document: unknown) => string }} BuilderEdit `run` and `open` return the problem, or '' */
-/** @typedef {'' | 'main' | 'add' | 'item' | 'wall' | 'door' | 'room' | 'worlds'} Page */
+/** @typedef {'' | 'main' | 'add' | 'item' | 'wall' | 'door' | 'paint' | 'room' | 'worlds'} Page */
 /** @typedef {{ id: string, distance: number, roomId: string, offset: THREE.Vector3, first: string, key: string, world: number[], error: string }} Carried
  * `offset` is from the ray to the item when it was picked up; `first` is the spot it started in. */
 
@@ -370,6 +373,7 @@ export default class VrBuilder {
   act(action) {
     if (this.page) {
       if (action === 'fire' || action === 'interact') this.choose(this.menu?.selected() ?? '');
+      else if (action === 'weaponNext' && this.page === 'paint') this.open('wall');
       else if (action === 'weaponNext' && this.page === 'door' && !this.subject.wall?.connectionId) this.open('wall');
       else if (action === 'weaponNext' && (this.page === 'room' || this.page === 'worlds')) this.open('main');
       else if (action === 'weaponNext' || action === 'pause') this.open('');
@@ -394,7 +398,7 @@ export default class VrBuilder {
     const { menu, rig, camera } = this; if (!menu || !rig || !camera) return;
     if (page && !this.page) {
       // In front of the face, level, and then it stays put.
-      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), aside = page === 'wall' || page === 'door' ? 0.42 : 0, yaw = Math.atan2(-facing.x, -facing.z) + aside; // To the left, so the wall stays in view.
+      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), aside = page === 'wall' || page === 'door' || page === 'paint' ? 0.42 : 0, yaw = Math.atan2(-facing.x, -facing.z) + aside; // To the left, so the wall stays in view.
       menu.mesh.position.set(0, -0.03, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(camera.position); menu.mesh.rotation.y = yaw;
     }
     this.page = page; this.confirming = page === 'worlds' ? this.confirming : '';
@@ -417,7 +421,15 @@ export default class VrBuilder {
       return { title: wallTitle(model, wall).toUpperCase(), color, lines: [!all.length ? 'Sloped sides stay solid. Build from either end.' : full ? all[0].problem : 'What goes behind it? The doorway is cut for you.'], items: [
         ...(doorway ? [{ label: `Doorway to ${roomName(model.room(doorway.other))}`, value: '›', action: /** @type {const} */ ('build:doorway'), detail: 'Add a door or a force field, hide it, or wall it up.' }] : []),
         ...options.map(option => ({ label: option.label, value: option.problem ? 'No space' : '', action: /** @type {const} */ (`build:piece:${option.key}`), detail: option.problem || option.detail })),
+        { label: 'Paint it', value: '›', action: 'build:paint', detail: 'A pattern for this wall. Draw your own on the page.' },
         { label: 'Place a robot or item here', value: '›', action: 'build:place', detail: 'The A button does this too.' }, { label: 'Back', action: 'back' }] };
+    }
+    if (page === 'paint' && wall) {
+      const now = model.room(wall.roomId).surfaces?.[wall.face]?.pattern ?? 'plain';
+      return { title: 'PAINT', color, lines: [wallTitle(model, wall)], items: [
+        ...[...patternsOf(model.document).map(pattern => ({ key: /** @type {string} */ (patternRef(pattern.id)), name: pattern.name })), ...SURFACE_PATTERNS.map(pattern => ({ key: /** @type {string} */ (pattern), name: FINISH_NAMES[pattern] }))]
+          .map(({ key, name }) => ({ label: name, value: key === now ? 'Now' : '', action: /** @type {const} */ (`build:paint:${key}`) })),
+        { label: 'Back', action: 'back' }] };
     }
     if (page === 'door' && wall) {
       const doorway = doorwayAt(model, wall, wall.connectionId), now = doorway ? doorKind(model, doorway.id) : '';
@@ -469,6 +481,12 @@ export default class VrBuilder {
     else if (action.startsWith('build:world:')) { this.startFrom(action.slice(12)); return; }
     else if (action === 'build:place') { this.open('add'); return; }
     else if (action === 'build:doorway') { this.open('door'); return; }
+    else if (action === 'build:paint') { this.open('paint'); return; }
+    else if (action.startsWith('build:paint:') && subject.wall) {
+      const { roomId, face } = subject.wall;
+      this.status = this.attempt(() => model.setSurface(roomId, face, wallColor(model.room(roomId), face), /** @type {import('../levelDocument.js').SurfacePattern} */ (action.slice(12)))) || 'Painted. B takes it back.';
+      this.open(''); return;
+    }
     else if (subject.wall && /^build:(piece|door|close)/.test(action)) { this.construct(action, subject.wall); return; }
     else if (action === 'build:fly') this.status = model.validation.valid ? edit.fly() : 'This mine cannot be flown yet';
     else if (action === 'build:save') this.status = edit.save();

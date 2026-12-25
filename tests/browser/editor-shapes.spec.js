@@ -53,10 +53,11 @@ test('designer shapes: attach from a wall menu, pick/style the sloped floor, und
   await expect(page.getByRole('menuitem', { name: 'Opening and door…', exact: true })).toBeDisabled();
   await expect(page.getByRole('menuitem', { name: 'Attach room at this point', exact: true })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('sloped-floor-menu.png'), fullPage: true });
-  await page.getByRole('menuitem', { name: 'Wall color and pattern…', exact: true }).click();
-  const appearance = page.getByRole('dialog', { name: 'Wall appearance', exact: true });
-  await appearance.getByLabel('Wall color', { exact: true }).fill('#ad8040'); await appearance.getByRole('combobox', { name: 'Wall pattern', exact: true }).selectOption('hazard');
-  await appearance.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Paint this wall…', exact: true }).click();
+  const paint = page.getByRole('dialog', { name: 'Paint', exact: true });
+  await paint.getByLabel('Wall colour', { exact: true }).fill('#ad8040'); await paint.getByRole('button', { name: 'Hazard stripes', exact: true }).click();
+  await expect(paint.getByRole('button', { name: 'Hazard stripes', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await paint.getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('tab', { name: 'Room', exact: true }).click();
   await page.getByLabel('Far end rise', { exact: true }).fill('10'); await page.getByRole('button', { name: 'Apply properties', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Export JSON', exact: true })).toBeDisabled();

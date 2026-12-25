@@ -6,7 +6,11 @@ export type Rotation = readonly [number, number, number, number];
 export type Face = 'negativeX' | 'positiveX' | 'negativeY' | 'positiveY' | 'negativeZ' | 'positiveZ';
 export type MaterialPreset = 'industrial-blue' | 'industrial-red' | 'industrial-green';
 export type PickupType = 'health' | 'pulseAmmo';
-export type SurfacePattern = 'plain' | 'grid' | 'panels' | 'hazard' | 'lava' | 'water';
+export type BuiltInPattern = 'plain' | 'grid' | 'panels' | 'hazard' | 'lava' | 'water';
+/** Built in, or `@id` for one of the level's own patterns (version 19). */
+export type SurfacePattern = BuiltInPattern | `@${string}`;
+/** Version 19: a drawn wall pattern. Tile cells are 0 for the wall's colour, else a colour's number counted from 1. */
+export interface PatternDocument { readonly id: string; readonly name: string; readonly size: 2 | 4 | 8; readonly colors: readonly number[]; readonly glow?: readonly number[]; readonly tile: readonly string[] }
 export interface SurfaceStyle { readonly color: number; readonly pattern: SurfacePattern }
 export interface RoomDocument {
   readonly id: string;
@@ -86,13 +90,13 @@ export type LevelDocument = LevelDocumentBase & (
       readonly mission: DocumentMission & { readonly type: 'relay-clear-and-exit'; readonly requiredDeviceIds: readonly string[] } }
   | { readonly formatVersion: 10 | 11 | 12; readonly devices: readonly DeviceDocument[]; readonly doors: readonly DoorDocument[];
       readonly mission: DocumentMission & { readonly type: 'relay-clear-and-exit'; readonly requiredDeviceIds: readonly string[]; readonly escape?: EscapeDefinition } }
-  | { readonly formatVersion: 13 | 14 | 15 | 16 | 17 | 18; readonly devices: readonly DeviceDocument[]; readonly doors: readonly DoorDocument[];
+  | { readonly formatVersion: 13 | 14 | 15 | 16 | 17 | 18 | 19; readonly devices: readonly DeviceDocument[]; readonly doors: readonly DoorDocument[];
       readonly mission: DocumentMission & { readonly type: 'relay-clear-and-exit'; readonly requiredDeviceIds: readonly string[]; readonly escape?: EscapeDefinition;
         /** Version 15: relays that count only when both are activated within a window. */
         readonly linkedRelays?: readonly LinkedRelays[];
         /** Version 17: relays of which only the first activated counts; the others lock. */
         readonly choice?: { readonly deviceIds: readonly string[] } };
-      readonly story?: StoryDocument; readonly generators?: readonly GeneratorDocument[] }
+      readonly story?: StoryDocument; readonly generators?: readonly GeneratorDocument[]; readonly patterns?: readonly PatternDocument[] }
 );
 export interface ValidationIssue { readonly path: string; readonly code: string; readonly message: string }
 export type ValidationResult = { readonly valid: true; readonly document: LevelDocument }

@@ -1,6 +1,7 @@
 import { enemyTypes } from '../../../entities/EnemyTypes.js';
 import { AUTHORED_PICKUPS, FACES, GRID, LIMITS, ROOM_LABEL_LIMIT, STORY_LIMITS, documentLimits, openingRules, MATERIALS, SURFACE_PATTERNS } from './LevelContent.js';
 import validateSemantics from './validateSemantics.js';
+import { PATTERN_LIMITS, isCustomPattern, patternRef, readPattern } from './CustomPattern.js';
 
 class Reader {
   constructor() {
@@ -144,7 +145,8 @@ function readRoom(value, path, reader, modern, oriented, shaped, expanded, versi
     if (styles) for (const face of FACES) if (face in styles) {
       const style = reader.object(styles[face], `${path}.surfaces.${face}`, ['color', 'pattern']);
       const color = reader.number(style?.color, `${path}.surfaces.${face}.color`, 0, 0xffffff, true);
-      const pattern = reader.choice(style?.pattern, SURFACE_PATTERNS, `${path}.surfaces.${face}.pattern`);
+      const drawn = version >= 19 && isCustomPattern(style?.pattern) ? /** @type {`@${string}`} */ (style?.pattern) : null; // Checked against the level's patterns once those are read.
+      const pattern = drawn ?? reader.choice(style?.pattern, SURFACE_PATTERNS, `${path}.surfaces.${face}.pattern`);
       if ((pattern === 'lava' || pattern === 'water') && version < 9) reader.issue(`${path}.surfaces.${face}.pattern`, 'version', 'Lava and water surfaces require formatVersion 9');
       if (color !== null && pattern) surfaces[face] = { color, pattern };
     }
@@ -301,9 +303,9 @@ export function validateLevelDraft(input) { return readLevelDocument(input, fals
 function readLevelDocument(input, semantics) {
   const reader = new Reader(); inspectJSON(input, reader);
   if (reader.errors.length) return { valid: false, errors: reader.errors };
-  const root = reader.object(input, '$', ['formatVersion', 'id', 'name', 'rooms', 'connections', 'playerSpawn', 'entities', 'mission', 'combat', 'devices', 'doors', 'story', 'generators']);
+  const root = reader.object(input, '$', ['formatVersion', 'id', 'name', 'rooms', 'connections', 'playerSpawn', 'entities', 'mission', 'combat', 'devices', 'doors', 'story', 'generators', 'patterns']);
   if (!root) return { valid: false, errors: reader.errors };
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–18 is supported');
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–19 is supported');
   const version = Number(root.formatVersion), expanded = version >= 6, limits = documentLimits(expanded ? 6 : 1);
   const shaped = root.formatVersion === 5 || expanded, oriented = root.formatVersion === 4 || shaped, modern = root.formatVersion === 3 || oriented, relay = root.formatVersion === 2 || modern;
   if (!relay) for (const key of ['devices', 'doors']) if (key in root) reader.issue(`$.${key}`, 'field', 'Devices and doors require formatVersion 2');
@@ -329,6 +331,18 @@ function readLevelDocument(input, semantics) {
       const maxAlive = 'maxAlive' in object ? reader.number(object.maxAlive, `${path}.maxAlive`, 1, 4, true) : 2;
       if (id && roomId && position && enemyType && count !== null && intervalSeconds !== null && maxAlive !== null) generators.push({ id, roomId, position, enemyType, count, intervalSeconds, maxAlive });
     }
+  }
+  // Version 19: wall patterns drawn by the author.
+  if ('patterns' in root && version < 19) reader.issue('$.patterns', 'version', 'Drawn wall patterns require formatVersion 19');
+  /** @type {import('../../../levelDocument.js').PatternDocument[]} */ const patterns = [];
+  if (version >= 19 && 'patterns' in root) for (const [i, value] of (reader.array(root.patterns, '$.patterns', PATTERN_LIMITS.patterns) ?? []).entries()) {
+    const pattern = readPattern(value, (field, message) => reader.issue(`$.patterns[${i}]${field}`, 'pattern', message));
+    if (pattern && patterns.some(other => other.id === pattern.id)) reader.issue(`$.patterns[${i}].id`, 'duplicate', `Two wall patterns share the ID ${pattern.id}`);
+    else if (pattern) patterns.push(pattern);
+  }
+  const drawn = new Set(patterns.map(pattern => patternRef(pattern.id)));
+  if (version >= 19) for (const [i, room] of rooms.entries()) for (const [face, style] of Object.entries(room.surfaces ?? {})) {
+    if (isCustomPattern(style.pattern) && !drawn.has(style.pattern)) reader.issue(`$.rooms[${i}].surfaces.${face}.pattern`, 'reference', `Unknown wall pattern ${style.pattern.slice(0, 40)}`);
   }
   const story = version >= 13 && 'story' in root ? readStory(root.story, '$.story', reader) : null;
   if (!rooms.length) reader.issue('$.rooms', 'rooms', 'At least one room is required');
@@ -376,8 +390,8 @@ function readLevelDocument(input, semantics) {
   /** @type {import('../../../levelDocument.js').LevelDocument} */
   const document = relay
     ? version >= 13
-      ? { ...base, formatVersion: version >= 18 ? 18 : version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
-        ...(escape ? { escape } : {}), ...(linkedRelays.length ? { linkedRelays } : {}), ...(choice ? { choice } : {}) }, ...(story ? { story } : {}), ...(generators.length ? { generators } : {}) }
+      ? { ...base, formatVersion: version >= 19 ? 19 : version >= 18 ? 18 : version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
+        ...(escape ? { escape } : {}), ...(linkedRelays.length ? { linkedRelays } : {}), ...(choice ? { choice } : {}) }, ...(story ? { story } : {}), ...(generators.length ? { generators } : {}), ...(patterns.length ? { patterns } : {}) }
       : { ...base, formatVersion: version === 12 ? 12 : version === 11 ? 11 : version === 10 ? 10 : version === 9 ? 9 : version === 8 ? 8 : version === 7 ? 7 : expanded ? 6 : shaped ? 5 : oriented ? 4 : modern ? 3 : 2, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId, ...(escape ? { escape } : {}) } }
     : { ...base, formatVersion: 1, mission: { type: 'clear-and-exit', requiredEnemyIds, exitId } };
   if (semantics) validateSemantics(document, (path, code, message) => reader.issue(path, code, message));
