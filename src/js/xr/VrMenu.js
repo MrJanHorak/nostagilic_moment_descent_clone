@@ -62,7 +62,7 @@ export function vrComfortContent({ vrComfort = 'gentle', vrRoll = 'slow', vrTurn
  * Online, the server runs the match: there is no restart, next mission, mission select
  * or hangar, and the match keeps going while this pilot is paused.
  * @param {{ phase: string, objective?: string, hasNext?: boolean, leaving?: boolean, online?: string | null,
- *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, credits?: { earned: number, total: number } | null, failure?: string | null }} state
+ *   rating?: { medal?: string | null, timeMs?: number } | null, debrief?: readonly string[] | null, credits?: { earned: number, total: number, haul?: string } | null, failure?: string | null }} state
  * @returns {VrMenuContent | null} */
 export function vrMenuContent({ phase, objective = '', hasNext = false, leaving = false, online = null, rating = null, debrief = null, credits = null, failure = null }) {
   /** @type {VrMenuItem} */ const comfort = { label: 'Comfort', action: 'page:comfort' };
@@ -82,7 +82,7 @@ export function vrMenuContent({ phase, objective = '', hasNext = false, leaving 
   if (phase === 'completed') {
     const medal = rating?.medal ? ` · ${rating.medal.toUpperCase()}` : '';
     const time = typeof rating?.timeMs === 'number' ? [`Time ${clock(rating.timeMs)}`] : [];
-    return { title: `MISSION COMPLETE${medal}`, color: '#45ff96', lines: [[...time, ...(credits ? [`+${credits.earned} credits (${credits.total} in all)`] : [])].join(' · '), ...(debrief ?? []).slice(0, 4)].filter(Boolean),
+    return { title: `MISSION COMPLETE${medal}`, color: '#45ff96', lines: [[...time, ...(credits ? [`+${credits.earned} credits (${credits.total} in all)`] : [])].join(' · '), ...(credits?.haul ? [credits.haul] : []), ...(debrief ?? []).slice(0, credits?.haul ? 3 : 4)].filter(Boolean),
       items: [...(hasNext ? [{ label: 'Next mission', action: /** @type {const} */ ('next') }] : []), { label: 'Fly it again', action: 'restart' }, ...base, leave] };
   }
   if (phase === 'dead') return { title: 'SHIP LOST', color: '#ff5d55', lines: failure ? [failure] : [],

@@ -50,10 +50,21 @@ Solo missions in rooms-and-corridors mines carry salvage that pays credits at th
 | Source | Pays |
 | --- | --- |
 | Wreck scrap: scout, fighter, bomber, destroyer, boss | 4, 6, 8, 12, 30 |
-| Ore vein (two shots on bare rock, then fly close) | 9 |
+| Ore vein (shoot it loose from bare rock, then fly close) | 5 to 45, see below |
 | Hidden passage opened by a shot | 30 |
 | First finish of the day's challenge | 60, plus 15 for each day in a row, up to 150 |
 
+| Ore | Shots | Pays | Where |
+| --- | --- | --- | --- |
+| Copper: round orange and green nuggets | 1 | 5 | every mine |
+| Gold: yellow crystals | 2 | 9 | every mine |
+| Cobalt: blue cubes | 3 | 15 | from Act 2, team missions, practice and player-made levels |
+| Iridium: pale needles | 5 | 30 | one a mine, in its most secluded room: behind a hidden passage if there is one |
+| Black Seam: dark plates over a violet glow | 4 | 45 | one a mine in Act 3 |
+
+- Black Seam broken with the ship within 6 m throws its pieces across the room. It never hurts the ship, because that would change recorded runs.
 - Up to eight veins a mine, always in the same places. The salvage magnet doubles the pull range.
-- Salvage pays at most 150 a mission. Replays pay half and player-made levels a quarter; the daily bonus is always whole. Robots from generators leave no scrap.
+- The debrief lists the ore pieces brought home; every vein breaks into three.
+- To add or tune ore, edit `ORES` and `MIXES` in `SalvageField.js`, and its look in `LUMPS`.
+- Salvage pays at most 200 a mission. Replays pay half and player-made levels a quarter; the daily bonus is always whole. Robots from generators leave no scrap.
 - `SalvageField.js` only watches the simulation: it blocks no shot and draws no session random number, so leaderboard replays are unaffected.
