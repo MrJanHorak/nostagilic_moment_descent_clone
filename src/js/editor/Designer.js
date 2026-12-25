@@ -23,7 +23,7 @@ import openResizeDialog from './ResizeDialog.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
 import deepworks from '../core/levels/documents/asterion-deepworks.v18.json';
 import sample from '../core/levels/documents/signal-breach.v18.json';
-import withBillboards from '../core/levels/CampaignBillboards.js';
+import withBillboards from '../core/levels/LevelBillboards.js';
 import ViewportMenu from './ViewportMenu.js';
 import openContextActions from './ContextActions.js';
 import EditorDraftStore from './EditorDraftStore.js';

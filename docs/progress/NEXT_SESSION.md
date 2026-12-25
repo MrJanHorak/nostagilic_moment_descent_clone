@@ -2,14 +2,21 @@
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
 
+## December 25: more billboards
+
+Not committed yet.
+- **Ten more posters**, twenty in all, with a "Your ad here". To add one, see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-20-billboards).
+- **Every built-in level made of rooms has some:** campaign, team missions, the Anarchy map and practice levels (`levels/LevelBillboards.js`). No level repeats a poster. The Flight Training Arena, Arena Escape and the designer's starter worlds have none.
+- **Ore veins keep clear of billboards.**
+- **Deploy the server with the client:** an older server refuses shared levels that use a new poster.
+- **Open question:** several kinds of ore with different values. Today there is one, worth 9 credits a vein.
+
 ## December 24: billboards
 
-On branch `billboards`. Format 20; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-20-billboards) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#put-up-a-billboard).
-- **Ten invented posters** drawn on a canvas (`core/BillboardPosters.js`), framed and hung by `core/Billboards.js`. No real companies, ad network or tracking.
+Merged as pull request 25. Format 20; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-20-billboards) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#put-up-a-billboard).
+- **Invented posters** drawn on a canvas (`core/BillboardPosters.js`), framed and hung by `core/Billboards.js`. No real companies, ad network or tracking.
 - **Designer:** *Billboard…* on every upright wall (`editor/BillboardPanel.js`); *Put up a billboard* in the headset's wall menu.
-- **Campaign:** three or four in each mission (`levels/CampaignBillboards.js`). The two team missions have none.
-- **Deploy the server with the client:** an older server refuses format 20 levels when they are shared.
-- **Owner checks:** read the posters in a headset, and look at frame rate there.
+- **Checked by the owner in a headset:** the signs look great and suit the game.
 - **Tests:** `billboards.test.mjs` and browser `editor-billboards.spec.js`.
 
 ## December 24: wall patterns

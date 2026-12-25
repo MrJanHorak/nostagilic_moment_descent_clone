@@ -119,6 +119,71 @@ const ART = {
     type(c, 'KESTREL', 48, 160, 112, AMBER, { width: 520 }); type(c, 'SALVAGE', 48, 254, 104, CREAM, { width: 470 });
     type(c, 'You lose it. We find it.', 52, 336, 48, CREAM, { body: true, width: 500 }); type(c, 'Small crew. Honest rates. Own coffee.', 52, 462, 34, '#94a3b8', { body: true, width: 520 });
   },
+  vacant(c) {
+    fill(c, '#cfc4a4'); c.fillStyle = '#bdb08c'; for (let y = 0; y < 512; y += 64) c.fillRect(0, y, 1024, 3);
+    for (const [x, y, w, h, color] of /** @type {const} */ ([[0, 0, 170, 96, TEAL], [860, 0, 164, 150, RED], [0, 400, 120, 112, NAVY], [930, 330, 94, 182, '#c47a0c']])) shape(c, color, [[x, y], [x + w, y], [x + w * 0.86, y + h * 0.55], [x + w, y + h], [x + w * 0.4, y + h * 0.88], [x, y + h]]);
+    c.save(); c.translate(512, 236); c.rotate(-0.035); slab(c, CHARCOAL, -378, -134, 756, 226, 10); type(c, 'YOUR AD', 0, -28, 112, AMBER, { align: 'center', width: 700 }); type(c, 'HERE', 0, 70, 96, CREAM, { align: 'center', width: 400 }); c.restore();
+    type(c, 'A captive audience. They cannot leave.', 512, 404, 48, CHARCOAL, { body: true, align: 'center', width: 760 });
+    type(c, 'Enquire at Asterion Revenue, level nought', 512, 456, 32, '#5a5138', { body: true, align: 'center', width: 760 });
+  },
+  insurance(c) {
+    fill(c, '#2b3a55'); disc(c, '#3b4f73', 790, 270, 214); shape(c, CREAM, [[790, 96], [930, 142], [920, 300], [790, 420], [660, 300], [650, 142]]); shape(c, '#2b3a55', [[790, 124], [904, 160], [896, 290], [790, 388], [684, 290], [676, 160]]);
+    c.strokeStyle = AMBER; c.lineWidth = 16; c.lineCap = 'round'; c.beginPath(); c.moveTo(696, 262); c.lineTo(752, 262); c.lineTo(774, 206); c.lineTo(806, 318); c.lineTo(826, 262); c.lineTo(884, 262); c.stroke();
+    type(c, 'LIFE COVER', 50, 158, 90, CREAM, { width: 560 }); type(c, 'FOR LIFE', 50, 244, 84, AMBER, { width: 420 });
+    type(c, 'Cover ends when you do.', 54, 326, 48, CREAM, { body: true, width: 540 }); type(c, 'Beneficiary: Asterion Consortium', 54, 458, 32, '#a9b9d6', { body: true, width: 540 });
+  },
+  foreman(c) {
+    fill(c, '#12302f'); for (let i = 0; i < 9; i++) slab(c, '#1b4443', 600, 34 + i * 52, 424, 22, 0);
+    slab(c, CHARCOAL, 660, 96, 270, 250, 24); slab(c, '#22d3ee', 684, 120, 222, 150, 10); disc(c, CHARCOAL, 748, 184, 16); disc(c, CHARCOAL, 842, 184, 16);
+    c.strokeStyle = CHARCOAL; c.lineWidth = 10; c.lineCap = 'round'; c.beginPath(); c.arc(795, 200, 40, 0.35, Math.PI - 0.35); c.stroke();
+    for (const x of [704, 744, 784]) disc(c, x === 704 ? '#ff5d55' : '#64748b', x, 310, 11); slab(c, '#64748b', 740, 346, 110, 56, 0); slab(c, '#64748b', 690, 398, 210, 22, 8);
+    type(c, 'FOREMAN', 48, 158, 104, CREAM, { width: 530 }); type(c, 'KNOWS BEST', 50, 244, 74, '#22d3ee', { width: 510 });
+    type(c, 'No sleep. No lunch. No opinions.', 54, 326, 44, CREAM, { body: true, width: 520 }); type(c, 'Automation is only here to help.', 54, 458, 32, '#8fc3bd', { body: true, width: 520 });
+  },
+  ration(c) {
+    fill(c, '#b8542a'); disc(c, '#cf6a35', 770, 270, 230); shape(c, '#8c8a78', [[600, 250], [850, 196], [950, 246], [700, 306]]); shape(c, '#74725f', [[600, 250], [700, 306], [700, 404], [600, 346]]); shape(c, '#5f5d4c', [[700, 306], [950, 246], [950, 342], [700, 404]]);
+    for (const [x, y] of /** @type {const} */ ([[720, 246], [780, 236], [846, 232], [760, 268], [826, 256]])) disc(c, '#5f5d4c', x, y, 6);
+    type(c, 'NUTRITION', 48, 152, 90, CREAM, { width: 540 }); type(c, 'BLOCK', 48, 252, 106, '#23150f', { width: 420 });
+    type(c, 'Now in a second shape.', 54, 332, 48, CREAM, { body: true, width: 520 }); type(c, 'Flavour is a matter for your supervisor.', 54, 458, 32, '#f3c7a4', { body: true, width: 530 });
+  },
+  employee(c) {
+    fill(c, '#5d1f2b'); slab(c, '#c79a3a', 640, 60, 310, 392, 8); slab(c, '#20262e', 664, 84, 262, 290, 0);
+    slab(c, '#8d97a3', 724, 170, 142, 124, 22); slab(c, '#ff5d55', 748, 212, 94, 24, 12); slab(c, '#64748b', 788, 126, 14, 46, 4); disc(c, AMBER, 795, 120, 13); slab(c, '#64748b', 690, 312, 210, 62, 18);
+    slab(c, CREAM, 680, 392, 230, 40, 4); type(c, 'UNIT 7', 795, 424, 32, '#5d1f2b', { align: 'center', width: 200 });
+    type(c, 'EMPLOYEE', 48, 150, 92, CREAM, { width: 550 }); type(c, 'OF THE MONTH', 50, 226, 62, '#e8bd5c', { width: 540 });
+    type(c, 'Its ninth in a row.', 54, 312, 48, CREAM, { body: true, width: 540 }); type(c, 'Human entries close when humans do.', 54, 458, 32, '#d9a2a8', { body: true, width: 550 });
+  },
+  credit(c) {
+    fill(c, '#1f4a33'); for (let i = 5; i >= 0; i--) { c.save(); c.translate(800, 390 - i * 46); c.scale(1, 0.32); disc(c, '#8a5d12', 0, 26, 128); disc(c, i % 2 ? AMBER : '#e0ac3c', 0, 0, 128); c.restore(); }
+    type(c, 'OWE MORE,', 48, 152, 92, CREAM, { width: 540 }); type(c, 'WORRY LESS', 48, 244, 84, '#e0ac3c', { width: 540 });
+    type(c, 'Asterion Credit. Approved already.', 54, 326, 46, CREAM, { body: true, width: 550 }); type(c, 'Debts pass to next of kin at no extra charge.', 54, 458, 32, '#a4cdb0', { body: true, width: 560 });
+  },
+  letters(c) {
+    fill(c, '#7c8fa3'); disc(c, '#93a6b9', 770, 262, 226); shape(c, CREAM, [[610, 170], [930, 150], [944, 366], [624, 388]]); shape(c, '#cdbf9a', [[610, 170], [930, 150], [786, 292]]);
+    disc(c, RED, 788, 288, 40); c.save(); c.translate(780, 338); c.rotate(-0.12); slab(c, CHARCOAL, -150, -24, 300, 50, 0); type(c, 'READ AND APPROVED', 0, 12, 28, CREAM, { align: 'center', width: 280 }); c.restore();
+    type(c, 'WRITE HOME', 48, 158, 90, CHARCOAL, { width: 540 }); type(c, 'We love', 52, 250, 60, NAVY, { body: true, width: 520 }); type(c, 'reading them.', 52, 308, 60, NAVY, { body: true, width: 520 });
+    type(c, 'Allow nine weeks for corrections.', 54, 458, 34, '#23303d', { body: true, width: 540 });
+  },
+  boots(c) {
+    fill(c, '#c98a1b'); shape(c, '#b1750f', [[0, 512], [1024, 300], [1024, 512]]);
+    shape(c, '#2a1d14', [[690, 96], [838, 96], [846, 286], [950, 326], [968, 396], [690, 396]]); slab(c, '#0f0b08', 676, 392, 304, 34, 6); for (let x = 684; x < 970; x += 38) c.fillRect(x, 424, 22, 16); slab(c, '#8d8f8c', 890, 344, 74, 40, 12);
+    c.strokeStyle = CREAM; c.lineWidth = 8; c.lineCap = 'round'; for (let y = 140; y < 300; y += 40) { c.beginPath(); c.moveTo(770, y); c.lineTo(838, y + 14); c.stroke(); }
+    type(c, 'DEEP BOOTS', 48, 160, 92, CHARCOAL, { width: 580 }); type(c, 'WALK IT OFF', 50, 244, 68, '#6d1f12', { width: 540 });
+    type(c, 'Outlasts nine owners in ten.', 54, 326, 48, CHARCOAL, { body: true, width: 560 }); type(c, 'Second-hand pairs at the Company Store', 54, 458, 32, '#4d3407', { body: true, width: 560 });
+  },
+  surface(c) {
+    fill(c, '#e08a3c'); disc(c, '#f6cf73', 770, 300, 130); for (let i = 0; i < 9; i++) { c.save(); c.translate(770, 300); c.rotate(Math.PI + i * Math.PI / 8); slab(c, '#f6cf73', 156, -9, 74, 18, 9); c.restore(); }
+    shape(c, '#2b7d7c', [[480, 512], [480, 400], [640, 340], [800, 392], [1024, 318], [1024, 512]]); shape(c, '#1c5a5e', [[360, 512], [620, 420], [1024, 462], [1024, 512]]);
+    type(c, 'SEE THE', 48, 140, 82, CREAM, { width: 440 }); type(c, 'SURFACE', 48, 240, 108, '#5d1f2b', { width: 540 });
+    type(c, 'Win a day out! Drawn every decade.', 54, 316, 42, '#23150f', { body: true, width: 480 }); type(c, 'Prize excludes return.', 54, 466, 34, CREAM, { body: true, width: 460 });
+  },
+  meetings(c) {
+    fill(c, '#d5d2c6'); slab(c, RED, 0, 0, 1024, 26, 0); slab(c, RED, 0, 486, 1024, 26, 0);
+    for (const [x, color] of /** @type {const} */ ([[680, CHARCOAL], [796, CHARCOAL], [912, RED]])) { disc(c, color, x, 180, 42); slab(c, color, x - 46, 232, 92, 170, 34); }
+    c.strokeStyle = '#d5d2c6'; c.lineWidth = 16; c.beginPath(); c.moveTo(872, 190); c.lineTo(952, 380); c.moveTo(952, 190); c.lineTo(872, 380); c.stroke();
+    type(c, 'TWO IS', 48, 156, 100, CHARCOAL, { width: 520 }); type(c, 'COMPANY', 48, 252, 100, RED, { width: 520 });
+    type(c, 'Three is a permit offence.', 54, 330, 48, CHARCOAL, { body: true, width: 520 }); type(c, 'Together, separately. Asterion Staff Relations', 54, 450, 32, '#5c5a50', { body: true, width: 540 });
+  },
 };
 
 /** Years underground: faded ink, scratches, rust running from the bolts and a dirty edge.

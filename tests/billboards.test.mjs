@@ -4,7 +4,16 @@ import * as THREE from 'three';
 import buildArena from '../src/js/core/ArenaGeometry.js';
 import { billboardPlace } from '../src/js/core/Billboards.js';
 import disposeObject from '../src/js/utils/disposeObject.js';
-import { campaignDocuments } from '../src/js/core/levels/Campaign.js';
+import createCampaign, { campaignDocuments } from '../src/js/core/levels/Campaign.js';
+import { teamDocuments } from '../src/js/core/levels/TeamMissions.js';
+import createAnarchyMaps from '../src/js/core/levels/Anarchy.js';
+import createBomberDrill from '../src/js/core/levels/BomberDrill.js';
+import createFighterDrill from '../src/js/core/levels/FighterDrill.js';
+import createCrossfireRelay from '../src/js/core/levels/CrossfireRelay.js';
+import createDeepRelay from '../src/js/core/levels/DeepRelay.js';
+import createMineLink from '../src/js/core/levels/MineLink.js';
+import createRelayGate from '../src/js/core/levels/RelayGate.js';
+import { veinsFor } from '../src/js/core/SalvageField.js';
 import compileLevelDocument from '../src/js/core/levels/document/compileLevelDocument.js';
 import { validateLevelDocument } from '../src/js/core/levels/document/validateLevelDocument.js';
 import { BILLBOARD_LIMIT, POSTERS, POSTER_IDS, billboardCenter, billboardProblem, billboardSpot, billboardsOf } from '../src/js/core/levels/document/Billboard.js';
@@ -93,8 +102,23 @@ test('billboards: each hangs in its room\'s own group, faces inward and stays cl
   disposeObject(arena.group); disposeObject(before.group);
 });
 
-test('billboards: every campaign mission has some, every poster is used, and Act 1 has none of Kestrel\'s', () => {
-  for (const document of campaignDocuments) { const count = billboardsOf(document).length; assert.ok(count >= 3 && count <= 4, `${document.id}: ${count}`); assert.deepEqual(errorsOf(document), [], document.id); }
+test('billboards: every built-in level of rooms has some, never the same poster twice, and all posters are used', () => {
+  const documents = [...campaignDocuments, ...teamDocuments, ...[createAnarchyMaps(), createBomberDrill(), createFighterDrill(), createCrossfireRelay(), createDeepRelay(), createMineLink(), createRelayGate()].flat().map(level => level.sourceDocument)];
+  assert.equal(documents.length, 20);
+  for (const document of documents) {
+    const posters = billboardsOf(document).map(sign => sign.poster); assert.ok(posters.length >= (document.story ? 4 : 2), `${document.id}: ${posters.length}`);
+    assert.equal(new Set(posters).size, posters.length, `${document.id} repeats a poster`); assert.deepEqual(errorsOf(document), [], document.id);
+  }
   assert.deepEqual([...new Set(campaignDocuments.flatMap(document => billboardsOf(document).map(sign => sign.poster)))].sort(), [...POSTER_IDS].sort());
-  assert.ok(campaignDocuments.slice(0, 4).every(document => billboardsOf(document).every(sign => sign.poster !== 'kestrel'))); assert.equal(Object.keys(POSTERS).length, 10);
+  assert.ok(campaignDocuments.slice(0, 4).every(document => billboardsOf(document).every(sign => sign.poster !== 'kestrel'))); assert.equal(Object.keys(POSTERS).length, 20);
+});
+
+test('billboards: ore never sits behind one', () => {
+  for (const level of createCampaign()) {
+    const vein = veinsFor(level)[0], room = level.sourceDocument.rooms.find(room => room.id === vein.room);
+    const face = ['negativeX', 'positiveX', 'negativeZ', 'positiveZ'].find(face => portFrame(room, face).normal.every((value, axis) => Math.abs(value + vein.normal.getComponent(axis)) < 0.01)), { u, v, center } = portFrame(room, face);
+    const at = [vein.position.getComponent(u) - center[u], vein.position.getComponent(v) - center[v]].map(value => Math.round(value * 4) / 4);
+    const covered = veinsFor({ ...level, sourceDocument: { ...level.sourceDocument, billboards: [{ id: 'sign', roomId: room.id, face, offset: at, width: 4, poster: 'air' }] } });
+    assert.ok(!covered.some(other => other.position.distanceTo(vein.position) < 0.01), level.id);
+  }
 });

@@ -9,7 +9,7 @@ import movingDay from './documents/moving-day.v18.json' with { type: 'json' };
 import deadSignal from './documents/dead-signal.v18.json' with { type: 'json' };
 import breakerYard from './documents/breaker-yard.v18.json' with { type: 'json' };
 import coreOfTheMatter from './documents/core-of-the-matter.v18.json' with { type: 'json' };
-import withBillboards from './CampaignBillboards.js';
+import withBillboards from './LevelBillboards.js';
 import compileLevelDocument from './document/compileLevelDocument.js';
 
 // Act 1: missions 1–4. Act 2: The Seal (5) and missions 6–8, built by scripts/build-act2.mjs.

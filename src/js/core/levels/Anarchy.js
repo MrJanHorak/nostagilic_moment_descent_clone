@@ -1,4 +1,5 @@
 import ring from './documents/foundry-ring.v18.json' with { type: 'json' };
+import withBillboards from './LevelBillboards.js';
 import compileLevelDocument from './document/compileLevelDocument.js';
 import { toWorld } from './document/RoomMath.js';
 import * as THREE from 'three';
@@ -24,7 +25,7 @@ export function anarchySpawnPoints(document) {
 /** Anarchy (free-for-all) arenas, compiled like missions but flagged `mode: 'anarchy'`. */
 export default function createAnarchyMaps() {
   const documents = /** @type {import('../../levelDocument.js').LevelDocument[]} */ (/** @type {unknown} */ ([ring]));
-  return documents.map(document => {
+  return documents.map(source => /** @type {import('../../levelDocument.js').LevelDocument} */ (withBillboards(source))).map(document => {
     const level = compileLevelDocument(document);
     const rooms = new Map(document.rooms.map(room => [room.id, room]));
     const weapons = (WEAPON_SPOTS[document.id] ?? []).map(([powerupType, roomId, local], index) => {

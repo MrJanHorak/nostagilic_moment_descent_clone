@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { hasLineOfSight } from '../utils/combatTrace.js';
 import { hash32 } from './DailyChallenge.js';
+import { billboardCenter, billboardsOf } from './levels/document/Billboard.js';
+import { portFrame } from './levels/document/RoomMath.js';
 
 /** Credits' worth of scrap in each wreck. @type {Readonly<Record<import('../contracts.js').EnemyType, number>>} */
 export const SCRAP_VALUE = Object.freeze({ scout: 4, fighter: 6, bomber: 8, destroyer: 12, boss: 30 });
@@ -19,13 +21,17 @@ const PIECES = 3, TAKE_RANGE = 1.1, PULL_RANGE = 3.6, PULL_SPEED = 9, SPREAD_SEC
 /** @typedef {{ position: THREE.Vector3, normal: THREE.Vector3, room: string }} Vein */
 
 /** Where a mine's ore shows: at most one vein a room, on a wall of bare rock, clear of
- * relays and pickups. The same mine always has the same veins.
+ * relays, pickups and billboards. The same mine always has the same veins.
  * @param {import('../levelDocument.js').ArenaLevel} level @returns {Vein[]} */
 export function veinsFor(level) {
   const rooms = level.sourceDocument?.rooms ?? [], busy = [...(level.devices ?? []).map(device => device.position), level.spawn, ...(level.sourceDocument?.entities ?? []).map(entity => /** @type {any} */ (entity).position)]
     .filter(Array.isArray).map(position => new THREE.Vector3().fromArray(position));
   const solids = [...level.solids, ...(level.doors ?? []).map(door => door.solid)];
   const boxes = solids.map(solid => ({ solid, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3().fromArray(solid.center), new THREE.Vector3().fromArray(solid.size)) }));
+  const signs = billboardsOf(level.sourceDocument).flatMap(board => {
+    const room = rooms.find(room => room.id === board.roomId); if (!room) return [];
+    const { u, v } = portFrame(room, board.face); return [{ wall: `@solid/${room.id}/${board.face}/`, u, v, at: billboardCenter(room, board), width: board.width / 2 + 0.9, height: board.width / 4 + 0.9 }];
+  });
   /** @type {(Vein & { order: number })[]} */ const found = [];
   for (const room of rooms) {
     const middle = new THREE.Vector3().fromArray(room.position);
@@ -42,6 +48,7 @@ export function veinsFor(level) {
       position.setComponent(thin, solid.center[thin] + inward * solid.size[thin] / 2);
       position.setComponent(along, solid.center[along] + ((seed & 255) / 255 - 0.5) * (solid.size[along] - 2.4));
       position.y += ((seed >>> 8 & 255) / 255 - 0.5) * (solid.size[1] - 2.4);
+      if (signs.some(sign => solid.id.startsWith(sign.wall) && Math.abs(position.getComponent(sign.u) - sign.at[sign.u]) < sign.width && Math.abs(position.getComponent(sign.v) - sign.at[sign.v]) < sign.height)) continue;
       const front = position.clone().addScaledVector(normal, 0.7);
       if (busy.some(point => point.distanceTo(front) < 2) || boxes.some(({ solid: other, box }) => other !== solid && box.distanceToPoint(front) < 0.55)) continue;
       spots.push({ position, normal, room: room.id, order: seed });

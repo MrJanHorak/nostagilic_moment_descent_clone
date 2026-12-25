@@ -158,7 +158,7 @@
     "src/js/core/InteriorDetails.js",
     "src/js/editor/BillboardPanel.js",
     "src/js/core/Billboards.js",
-    "src/js/core/levels/CampaignBillboards.js",
+    "src/js/core/levels/LevelBillboards.js",
     "src/js/core/BillboardPosters.js",
     "src/js/core/levels/document/Billboard.js",
     "src/js/core/MissionRating.js",

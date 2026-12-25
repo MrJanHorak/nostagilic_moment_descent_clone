@@ -13,6 +13,8 @@ import { bevel, portFrame, toLocal } from './RoomMath.js';
 export const POSTERS = Object.freeze({
   consortium: 'We dig deeper', safety: 'Safety first', air: 'Air Plus', overtime: 'Try overtime', store: 'Company Store',
   housing: 'Bunk living', coffee: 'Black Seam coffee', security: 'Asset Protection', silence: 'Quiet please', kestrel: 'Kestrel Salvage',
+  vacant: 'Your ad here', insurance: 'Life cover', foreman: 'FOREMAN knows best', ration: 'Nutrition Block', employee: 'Employee of the month',
+  credit: 'Asterion Credit', letters: 'Write home', boots: 'Deep Boots', surface: 'See the surface', meetings: 'Two is company',
 });
 /** @typedef {keyof typeof POSTERS} PosterId */
 export const POSTER_IDS = /** @type {readonly PosterId[]} */ (Object.freeze(Object.keys(POSTERS)));
