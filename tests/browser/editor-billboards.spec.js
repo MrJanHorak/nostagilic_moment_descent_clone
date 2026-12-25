@@ -8,7 +8,7 @@ test('billboards: put one up from the bar, change it, pick it in the view, move 
   const errors = [], listed = page.locator('#entities button', { hasText: 'billboard-1' }); page.on('pageerror', error => errors.push(error.message)); await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(EDITOR);
   const bar = page.locator('#build-bar'); await button(bar, 'Forward wall').click(); await button(bar, 'Billboard…').click();
-  const panel = page.getByRole('dialog', { name: 'Billboard', exact: true }); await expect(panel.getByRole('group', { name: 'Posters' }).getByRole('button')).toHaveCount(10);
+  const panel = page.getByRole('dialog', { name: 'Billboard', exact: true }); await expect(panel.getByRole('group', { name: 'Posters' }).getByRole('button')).toHaveCount(20);
   await button(panel, 'Air Plus').click(); await expect(button(panel, 'Air Plus')).toHaveAttribute('aria-pressed', 'true');
   await button(panel, 'Try overtime').click(); await button(panel, 'Small').click(); await expect(button(panel, 'Small')).toHaveAttribute('aria-pressed', 'true');
   await expect(button(panel, 'Done')).toBeInViewport(); await page.screenshot({ path: info.outputPath('billboard-panel.png') });

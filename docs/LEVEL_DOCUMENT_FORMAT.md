@@ -369,4 +369,5 @@ Every mission uses it. `node scripts/angle-missions.mjs` writes the `.v18.json` 
 - **`poster`:** a name from `POSTERS` in `levels/document/Billboard.js`. To add one, add its name there and its drawing in `core/BillboardPosters.js`.
 - **Where:** 0.25 clear of the wall's edges, angled corners, doorways and other billboards. Not on floors, ceilings or sloped sides.
 - **In flight:** the frame stands off the wall by less than a ship's radius, so it has no collider and changes neither flights nor replays (`core/Billboards.js`).
-- **Campaign:** the missions' billboards are listed in `levels/CampaignBillboards.js` and added as the missions load, so the build scripts cannot lose them.
+- **Built-in levels:** their billboards are listed in `levels/LevelBillboards.js` and added as the levels load, so the build scripts cannot lose them.
+- **Ore:** veins never grow behind a billboard (`veinsFor` in `core/SalvageField.js`).
