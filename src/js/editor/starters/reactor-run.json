@@ -1,0 +1,706 @@
+{
+ "id": "custom-mine",
+ "name": "Reactor Run",
+ "rooms": [
+  {
+   "id": "launch-pad",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    22,
+    12,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Launch pad",
+   "angledAlong": "z"
+  },
+  {
+   "id": "foundry",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -48
+   ],
+   "size": [
+    30,
+    18,
+    30
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "surfaces": {
+    "negativeY": {
+     "color": 11877394,
+     "pattern": "lava"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Foundry",
+   "angledAlong": "z"
+  },
+  {
+   "id": "control-room",
+   "prefab": "box-room",
+   "position": [
+    -46,
+    0,
+    -48
+   ],
+   "size": [
+    16,
+    10,
+    16
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Control room"
+  },
+  {
+   "id": "reactor-vault",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -100
+   ],
+   "size": [
+    28,
+    18,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 10451766,
+     "pattern": "hazard"
+    }
+   },
+   "label": "Reactor vault"
+  },
+  {
+   "id": "far-turn",
+   "prefab": "box-room",
+   "position": [
+    46,
+    0,
+    -100
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Far turn",
+   "angledAlong": "z"
+  },
+  {
+   "id": "near-turn",
+   "prefab": "box-room",
+   "position": [
+    46,
+    0,
+    0
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "Near turn",
+   "angledAlong": "z"
+  },
+  {
+   "id": "foundry-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    -22
+   ],
+   "size": [
+    9.5,
+    9.5,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "Foundry tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "control-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    -26.5,
+    0,
+    -48
+   ],
+   "size": [
+    9.5,
+    9.5,
+    23
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-red",
+   "label": "Control tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "vault-tunnel",
+   "prefab": "straight-corridor",
+   "position": [
+    0,
+    0,
+    -74.5
+   ],
+   "size": [
+    9.5,
+    9.5,
+    23
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "label": "Vault tunnel",
+   "angledAlong": "z"
+  },
+  {
+   "id": "escape-1",
+   "prefab": "straight-corridor",
+   "position": [
+    26.5,
+    0,
+    -100
+   ],
+   "size": [
+    9.5,
+    9.5,
+    25
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-red",
+   "label": "Escape tunnel 1",
+   "angledAlong": "z"
+  },
+  {
+   "id": "escape-2",
+   "prefab": "straight-corridor",
+   "position": [
+    46,
+    0,
+    -50
+   ],
+   "size": [
+    9.5,
+    9.5,
+    86
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "label": "Escape tunnel 2",
+   "angledAlong": "z"
+  },
+  {
+   "id": "escape-3",
+   "prefab": "straight-corridor",
+   "position": [
+    25,
+    0,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-green",
+   "label": "Escape tunnel 3",
+   "angledAlong": "z"
+  }
+ ],
+ "connections": [
+  {
+   "id": "foundry-tunnel-in",
+   "a": {
+    "roomId": "launch-pad",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "foundry-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "foundry-tunnel-out",
+   "a": {
+    "roomId": "foundry-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "foundry",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "control-tunnel-in",
+   "a": {
+    "roomId": "foundry",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "control-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "control-tunnel-out",
+   "a": {
+    "roomId": "control-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "control-room",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "vault-tunnel-in",
+   "a": {
+    "roomId": "foundry",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "vault-tunnel",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "vault-tunnel-out",
+   "a": {
+    "roomId": "vault-tunnel",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "reactor-vault",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-1-in",
+   "a": {
+    "roomId": "reactor-vault",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "escape-1",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-1-out",
+   "a": {
+    "roomId": "escape-1",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "far-turn",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-2-in",
+   "a": {
+    "roomId": "far-turn",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "escape-2",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-2-out",
+   "a": {
+    "roomId": "escape-2",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "near-turn",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-3-in",
+   "a": {
+    "roomId": "near-turn",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "escape-3",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "escape-3-out",
+   "a": {
+    "roomId": "escape-3",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "launch-pad",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  }
+ ],
+ "playerSpawn": {
+  "roomId": "launch-pad",
+  "position": [
+   0,
+   0,
+   6
+  ],
+  "rotation": [
+   0,
+   0,
+   0,
+   1
+  ]
+ },
+ "entities": [
+  {
+   "id": "foundry-scout",
+   "roomId": "foundry",
+   "position": [
+    9,
+    2,
+    -9
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "control-scout",
+   "roomId": "control-room",
+   "position": [
+    2,
+    0,
+    -4
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "vault-fighter",
+   "roomId": "reactor-vault",
+   "position": [
+    -8,
+    2,
+    4
+   ],
+   "kind": "enemy",
+   "type": "fighter"
+  },
+  {
+   "id": "pad-ammo",
+   "roomId": "launch-pad",
+   "position": [
+    6,
+    -3,
+    -4
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "control-health",
+   "roomId": "control-room",
+   "position": [
+    2,
+    0,
+    4
+   ],
+   "kind": "pickup",
+   "type": "health"
+  },
+  {
+   "id": "vault-ammo",
+   "roomId": "reactor-vault",
+   "position": [
+    8,
+    0,
+    8
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "exit",
+   "roomId": "launch-pad",
+   "position": [
+    -6,
+    0,
+    0
+   ],
+   "kind": "exit",
+   "radius": 1.5
+  }
+ ],
+ "combat": {
+  "pulseDamage": 10,
+  "initialPulseAmmo": 100,
+  "maxPulseAmmo": 250
+ },
+ "formatVersion": 18,
+ "devices": [
+  {
+   "id": "vault-relay",
+   "label": "Vault door switch",
+   "roomId": "control-room",
+   "position": [
+    -3,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "reactor",
+   "label": "Destroy the reactor",
+   "roomId": "reactor-vault",
+   "position": [
+    0,
+    0,
+    -5
+   ],
+   "kind": "reactor",
+   "health": 100
+  }
+ ],
+ "doors": [
+  {
+   "id": "vault-door",
+   "connectionId": "vault-tunnel-in",
+   "deviceId": "vault-relay"
+  },
+  {
+   "id": "escape-door",
+   "connectionId": "escape-1-in",
+   "deviceId": "reactor"
+  }
+ ],
+ "mission": {
+  "type": "relay-clear-and-exit",
+  "requiredEnemyIds": [],
+  "requiredDeviceIds": [
+   "vault-relay",
+   "reactor"
+  ],
+  "exitId": "exit",
+  "escape": {
+   "triggerDeviceId": "reactor",
+   "durationSeconds": 75
+  }
+ }
+}

@@ -15,7 +15,7 @@ const test = base.extend({
 test('production: editor reactor countdown authoring, timeout, reboot and native timed escape', async ({ page }, testInfo) => {
   test.setTimeout(timeLimit(180000)); await page.setViewportSize({ width: 1280, height: 800 });
   const time = Date.UTC(2026, 0, 1); await page.clock.install({ time });
-  await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   await page.getByRole('button', { name: 'Playtest level', exact: true }).waitFor({ state: 'visible' }); await page.clock.pauseAt(time + 3600000);
   const model = new EditorDocument(), relay = model.addContent('room-1', 'relay', '', [-1, 0, 3]);
   await page.locator('#file').setInputFiles({ name: 'reactor-training.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });

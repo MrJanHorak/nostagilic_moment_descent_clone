@@ -11,11 +11,11 @@ export const TUTORIAL_STEPS = /** @type {readonly TutorialStep[]} */ (Object.fre
   { title: 'Look around', body: [
     'Drag in the view to orbit, right-drag to pan and scroll to zoom.',
     'Press 2 for a top view and 1 to return to 3D. F focuses whatever is selected.',
-    'Click a wall, the floor or an item to select it; the panel on the right shows its properties.',
+    'Click a wall, the floor or an item to pick it. The bar under the view then shows what you can do there.',
   ] },
   { title: 'Add a second room', body: [
-    'Right-click one of the starter room\'s walls and choose "Attach room at this point".',
-    'The new room is joined by a cyan-framed passage. "Attach corridor" and "Attach ramp or diagonal corridor…" work the same way.',
+    'Click one of the room\'s walls, then press Room or Hallway in the bar under the view. Pointing at a button shows its outline first.',
+    'The doorway is cut for you, and the far wall is picked next, so you can keep adding: hallway, room, hallway…',
   ], done: document => document.rooms.length >= 2 },
   { title: 'Name a room', body: [
     'Click the room you want to name. On the right-hand side of the screen, directly under the selected room\'s title, click the Room name box, type a name such as "Pump hall" and press Enter. Or right-click inside the room and choose "Name this room…".',
@@ -24,15 +24,15 @@ export const TUTORIAL_STEPS = /** @type {readonly TutorialStep[]} */ (Object.fre
     'Names appear in the room list, in story triggers and in the pilot\'s on-screen guide.',
   ], done: document => document.rooms.some(room => !!room.label) },
   { title: 'Place an enemy', body: [
-    'Right-click the floor of the new room and choose "Place enemy…", pick a type and press Place enemy.',
-    'The white or red marker shows where it will go before you commit. Enemies are required kills unless you untick "Required for completion".',
+    'Click the floor of the new room, then press Scout in the bar.',
+    'The exit stays shut until every robot marked "Must be destroyed" is gone. Click a robot to change that.',
   ], done: document => document.entities.some(entity => entity.kind === 'enemy') },
   { title: 'Lock the way with a door', body: [
-    'Right-click the cyan passage frame between the rooms and choose "Add or edit door…".',
-    'A shot door opens when the pilot shoots it; a relay gate needs a relay (R in game) somewhere reachable. The dialog can place that relay for you.',
+    'Click the cyan frame of the doorway between the rooms, or the wall around it. Then choose a door in the bar.',
+    '"Shoot to open" opens to a shot. "Opens with a relay" adds a relay near the start, which the pilot switches on with R; move it where you like.',
   ], done: document => document.formatVersion !== 1 && document.doors.length > 0 },
   { title: 'Move the exit', body: [
-    'Right-click the floor of the far room and choose "Move exit here".',
+    'Click the floor of the far room, then press Exit in the bar.',
     'The pilot must clear the required enemies and relays, then fly into the green exit ring.',
   ], done: document => document.entities.some(entity => entity.kind === 'exit' && entity.roomId !== document.playerSpawn.roomId) },
   { title: 'Tell the story', body: [
@@ -40,7 +40,7 @@ export const TUTORIAL_STEPS = /** @type {readonly TutorialStep[]} */ (Object.fre
     'Add more that play when the pilot enters a room, activates a relay or destroys a robot.',
   ], done: document => (storyOf(document)?.messages.length ?? 0) > 0 },
   { title: 'Hide a log or a miner', body: [
-    'Right-click a floor and choose "Place data log here…" or "Place trapped miner here…".',
+    'Click a floor, then press Data log or Trapped miner. The button beside it lets you write the text or the name.',
     'Logs are read later in the mission log; miners count as rescued when the pilot flies close and then extracts.',
   ], done: document => { const story = storyOf(document); return !!story && story.logs.length + story.survivors.length > 0; } },
   { title: 'Playtest it', body: [

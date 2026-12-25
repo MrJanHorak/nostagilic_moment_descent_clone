@@ -16,7 +16,7 @@ test('production: author a force field, shoot and collide, pause, restart, disab
   const model = new EditorDocument(), room = model.attachRoom('room-1', 'negativeZ', 'box-room');
   model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', room, [0, 0, 0], false);
   const relay = model.addContent('room-1', 'relay', '', [2, 0, -6]);
-  await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.locator('#file').setInputFiles({ name: 'field-training.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });
   await expect(page.locator('#format-version')).toContainText('Format 3'); await page.clock.pauseAt(start + 3600000);
   await page.getByRole('tab', { name: 'Wall', exact: true }).click();

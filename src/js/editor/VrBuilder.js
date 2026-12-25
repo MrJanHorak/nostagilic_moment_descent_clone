@@ -11,12 +11,17 @@ import { XR_BUTTONS, XrButtonTracker, XrMenuStick, handPads, pressed, readXrFlig
 import { VR_WORLD_SCALES } from '../xr/worldScale.js';
 import { wrapText } from '../xr/wrapText.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
-import { placementPosition } from './EditorPicking.js';
+import { faceLabel, placementPosition } from './EditorPicking.js';
+import { createDocument } from './EditorDocument.js';
+import { DOORS, PLACEABLE, SIZE_STEPS, build, closeDoorway, doorKind, doorwayAt, itemName, plainProblem, previewBuild, roomName, setDoorKind, stepSize, wallOptions, wallTitle } from './QuickBuild.js';
+import { STARTER_WORLDS, worldSummary } from './StarterWorlds.js';
 
-/** Level building in a headset: float through the open mine at full size, and carry,
- * add and delete what is in it. Every change goes through the designer's own model, so
- * the rules, undo steps and draft saving are the same as on the page. Rooms and walls
- * are still built on the page.
+export { PLACEABLE, itemName };
+
+/** Level building in a headset: float through the open mine at full size. The trigger acts on
+ * what you point at: a wall opens a menu of hallways, rooms and doors, an item is carried.
+ * A places robots and items. Every change goes through the designer's own model, so the
+ * rules, undo steps and draft saving are the same as on the page.
  *
  * You always stay upright and turn in steps, and nothing moves unless you do. */
 
@@ -24,7 +29,8 @@ import { placementPosition } from './EditorPicking.js';
 /** @typedef {import('../contracts.js').EnemyType} EnemyType */
 /** @typedef {import('./EditorDocument.js').LevelDocument} LevelDocument */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, run: (action: () => void) => string,
- *   history: (kind: 'undo' | 'redo') => string, save: () => string, fly: () => string }} BuilderEdit `run` returns the problem, or '' */
+ *   history: (kind: 'undo' | 'redo') => string, save: () => string, fly: () => string, open: (document: unknown) => string }} BuilderEdit `run` and `open` return the problem, or '' */
+/** @typedef {'' | 'main' | 'add' | 'item' | 'wall' | 'door' | 'room' | 'worlds'} Page */
 /** @typedef {{ id: string, distance: number, roomId: string, offset: THREE.Vector3, first: string, key: string, world: number[], error: string }} Carried
  * `offset` is from the ray to the item when it was picked up; `first` is the spot it started in. */
 
@@ -36,15 +42,7 @@ const REACH = 16;
 const MIN_CARRY = 1.5, MAX_CARRY = 60;
 const NEAR = 0.05, FAR = 3000;
 
-const KIND_LABEL = /** @type {Record<string, string>} */ ({ spawn: 'Player start', exit: 'Exit', relay: 'Relay', reactor: 'Reactor', log: 'Data log', survivor: 'Trapped miner', health: 'Health', pulseAmmo: 'Pulse ammo' });
 const capital = (/** @type {string} */ text) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** @param {any} content */
-export function itemName(content) {
-  if (content.kind === 'enemy') return capital(content.type);
-  if (content.kind === 'pickup') return KIND_LABEL[content.type] ?? capital(content.type);
-  return KIND_LABEL[content.kind] ?? content.kind;
-}
 
 /** The room that holds a world point, the current one first where two touch.
  * @param {LevelDocument} document @param {number[]} world @param {string} [current] */
@@ -78,13 +76,6 @@ export function carryTarget(model, id, world, roomId) {
   return { roomId: room.id, world: toWorld(/** @type {any} */ (room), local) };
 }
 
-/** What can be added, in menu order. @type {readonly { kind: PlacementKind, type?: EnemyType, label: string }[]} */
-export const PLACEABLE = Object.freeze([
-  ...enemyTypes.map(enemy => ({ kind: /** @type {const} */ ('enemy'), type: /** @type {EnemyType} */ (enemy.name), label: capital(enemy.name) })),
-  ...(/** @type {const} */ (['health', 'pulseAmmo', 'relay', 'reactor', 'log', 'survivor'])).map(kind => ({ kind, label: KIND_LABEL[kind] })),
-  { kind: 'spawn', label: 'Move the player start here' }, { kind: 'exit', label: 'Move the exit here' },
-]);
-
 /** A small canvas sign. */
 class Sign {
   /** @param {number} width metres @param {number} pixels wide @param {number} rows pixels high */
@@ -117,7 +108,8 @@ class Sign {
   dispose() { this.texture.dispose(); disposeObject(this.mesh); }
 }
 
-const HELP = ['Right trigger (hold): carry', 'Right stick ↑ ↓: push away, pull closer', 'A: add here, or change this item', 'B: undo · X: redo · Y: menu', 'Left stick: fly · hold in: faster'];
+const HELP = ['Trigger on a wall: hallway, room, door', 'Trigger on an item (hold): carry it', 'A: place a robot or item here', 'B: undo · X: redo · Y: menu', 'Left stick: fly · hold in: faster'];
+const CARRY_HELP = ['Let go: place it here', 'Right stick ↑ ↓: push away, pull closer', 'B: put it back'];
 
 export default class VrBuilder {
   /** @param {import('./EditorViewport.js').default} viewport @param {BuilderEdit} edit */
@@ -131,8 +123,10 @@ export default class VrBuilder {
     /** @type {Carried | null} */ this.carried = null;
     /** What the right hand points at. @type {{ id: string, distance: number } | null} */ this.aim = null;
     /** Where the ray ends. */ this.tip = new THREE.Vector3();
-    /** @type {'' | 'main' | 'add' | 'item'} */ this.page = '';
-    /** What an open menu acts on. @type {{ id: string, point: number[] }} */ this.subject = { id: '', point: [0, 0, 0] };
+    /** The wall the right hand points at, when no item is nearer. @type {{ roomId: string, face: import('../levelDocument.js').Face, point: number[], connectionId: string } | null} */ this.wall = null;
+    /** @type {Page} */ this.page = '';
+    /** What an open menu acts on. @type {{ id: string, point: number[], wall?: { roomId: string, face: import('../levelDocument.js').Face, point: number[], connectionId: string } | null }} */ this.subject = { id: '', point: [0, 0, 0] };
+    /** The starter world waiting for a second press. */ this.confirming = '';
     this.status = ''; this.turned = false; this.lastAt = 0;
     /** The drawn level that has been dressed for VR. @type {THREE.Group | null} */ this.dressed = null;
     /** Robot models by item. @type {Map<string, THREE.Object3D>} */ this.robots = new Map();
@@ -170,10 +164,10 @@ export default class VrBuilder {
     this.settings = new UserSettings();
     this.camera = new THREE.PerspectiveCamera(80, viewport.camera.aspect, NEAR, FAR);
     // Everything held or worn is in metres; the rig's scale sets how big the mine feels.
-    this.rig = new THREE.Group(); this.rig.scale.setScalar(this.scale); this.rig.add(this.camera, new THREE.AmbientLight(0xffffff, 1.4)); // A lit workshop, brighter than the mine in play.
+    this.rig = new THREE.Group(); this.rig.scale.setScalar(this.scale); this.rig.add(this.camera);
     this.menu = new VrMenu(); this.rig.add(this.menu.mesh);
-    this.help = new Sign(0.24, 640, 400); this.help.mesh.position.set(0, 0.1, -0.06); this.help.mesh.rotation.x = -0.5;
-    this.tag = new Sign(1, 400, 88); this.tag.mesh.visible = false; viewport.scene.add(this.tag.mesh);
+    this.help = new Sign(0.24, 640, 430); this.help.mesh.position.set(0, 0.1, -0.06); this.help.mesh.rotation.x = -0.5;
+    this.tag = new Sign(1.3, 520, 150); this.tag.mesh.visible = false; viewport.scene.add(this.tag.mesh);
     this.beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -1)]), new THREE.LineBasicMaterial({ color: 0x72e8f0, transparent: true, opacity: 0.7 }));
     this.dot = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0x72e8f0, depthTest: false, transparent: true })); this.dot.renderOrder = 20;
     this.beam.frustumCulled = false; viewport.scene.add(this.rig, this.beam, this.dot);
@@ -185,11 +179,16 @@ export default class VrBuilder {
       this.rig?.add(hand);
       return { hand, release: () => { hand.removeEventListener('connected', connected); hand.removeEventListener('disconnected', gone); hand.removeFromParent(); } };
     });
-    const { playerSpawn } = this.edit.model().document, room = this.edit.model().room(playerSpawn.roomId);
-    this.rig.position.fromArray(toWorld(/** @type {any} */ (room), playerSpawn.position));
+    this.goToStart();
+    this.buttons.reset(); this.menuStick.reset(); this.page = ''; this.carried = null; this.aim = null; this.wall = null; this.turned = false;
+    this.status = 'Point at a wall and pull the trigger to build'; this.lastAt = 0;
+  }
+
+  /** Float at the player start, facing the way the flight begins. */
+  goToStart() {
+    const model = this.edit.model(), { playerSpawn } = model.document; if (!this.rig) return;
+    this.rig.position.fromArray(toWorld(/** @type {any} */ (model.room(playerSpawn.roomId)), playerSpawn.position));
     this.rig.quaternion.fromArray(playerSpawn.rotation);
-    this.buttons.reset(); this.menuStick.reset(); this.page = ''; this.carried = null; this.aim = null; this.turned = false;
-    this.status = 'Hold the right trigger on something to carry it'; this.lastAt = 0;
   }
 
   /** @param {string | undefined} side @param {THREE.Object3D} hand */
@@ -206,6 +205,7 @@ export default class VrBuilder {
     for (const { release } of this.hands ?? []) release();
     this.help?.dispose(); this.tag?.dispose(); this.menu?.texture?.dispose();
     disposeObject(this.beam); disposeObject(this.dot); disposeObject(this.rig);
+    viewport.showGhost([]); viewport.showHover('', null);
     this.clearRobots(); for (const model of this.models.values()) disposeObject(model); this.models.clear();
     this.pointer = this.wrist = this.dressed = null;
     // The page takes over: a full rebuild also drops everything done for the headset.
@@ -264,7 +264,7 @@ export default class VrBuilder {
     this.point();
     if (this.carried) this.carry(hands, delta);
     for (const action of this.buttons.presses(hands)) { this.act(action); if (!this.session) return; }
-    if (this.page) this.menu?.move(step);
+    if (this.page && step) { this.menu?.move(step); this.outline(); }
     this.dress(); this.label();
     this.viewport.renderer.render(this.viewport.scene, this.camera);
   }
@@ -301,11 +301,18 @@ export default class VrBuilder {
   point() {
     const { viewport, beam, dot } = this, ray = this.ray(); if (!beam || !dot) return;
     beam.visible = dot.visible = !!ray && !this.page;
-    this.aim = null;
-    if (!ray || this.page) return;
-    const caster = new THREE.Raycaster(ray.origin, ray.direction, 0, 500);
-    const wall = caster.intersectObjects(viewport.walls, false)[0]?.distance ?? Infinity;
+    this.aim = null; this.wall = null;
+    if (!ray || this.page) { if (!this.page) viewport.showHover('', null); return; }
+    const caster = new THREE.Raycaster(ray.origin, ray.direction, 0, 500); caster.params.Line.threshold = 0.4;
+    const hit = caster.intersectObjects(viewport.walls, false)[0], wall = hit?.distance ?? Infinity;
     if (!this.carried) this.aim = aimedItem(ray, viewport.markers.map(marker => ({ id: String(marker.userData.contentId), position: marker.position })), wall);
+    if (hit && !this.carried && !this.aim) {
+      // The frame of a doorway means the doorway, not the wall beyond it.
+      const frame = caster.intersectObjects([...viewport.passages.values()], false).find(line => line.distance < wall + 0.6), { object, point } = frame ?? hit;
+      const { roomId, face, connectionId = '' } = object.userData, room = this.edit.model().document.rooms.find(room => room.id === roomId);
+      if (room && face) this.wall = { roomId, face, point: toLocal(/** @type {any} */ (room), point.toArray()), connectionId };
+    }
+    viewport.showHover(this.wall ? `${this.wall.roomId}/${this.wall.face}` : '', this.wall);
     ray.at(this.carried?.distance ?? this.aim?.distance ?? Math.min(wall, REACH), this.tip);
     beam.position.copy(ray.origin); beam.lookAt(ray.origin.clone().multiplyScalar(2).sub(this.tip)); beam.scale.setScalar(ray.origin.distanceTo(this.tip));
     dot.position.copy(this.tip); dot.scale.setScalar(Math.max(0.03, ray.origin.distanceTo(this.tip) * 0.008)); dot.visible = !this.carried;
@@ -363,6 +370,8 @@ export default class VrBuilder {
   act(action) {
     if (this.page) {
       if (action === 'fire' || action === 'interact') this.choose(this.menu?.selected() ?? '');
+      else if (action === 'weaponNext' && this.page === 'door' && !this.subject.wall?.connectionId) this.open('wall');
+      else if (action === 'weaponNext' && (this.page === 'room' || this.page === 'worlds')) this.open('main');
       else if (action === 'weaponNext' || action === 'pause') this.open('');
       return;
     }
@@ -371,6 +380,8 @@ export default class VrBuilder {
       const { id, distance } = this.aim, content = this.edit.model().content(id), ray = this.ray();
       const marker = this.viewport.markers.find(marker => marker.userData.contentId === id); if (!ray || !marker) return;
       this.carried = { id, distance, roomId: content.roomId, offset: marker.position.clone().sub(ray.at(distance, this.tip)), first: '', key: '', world: marker.position.toArray(), error: '' }; this.status = '';
+    } else if (action === 'fire' && this.wall) {
+      this.subject = { id: '', point: toWorld(/** @type {any} */ (this.edit.model().room(this.wall.roomId)), /** @type {[number, number, number]} */ (this.wall.point)), wall: this.wall }; this.open(this.wall.connectionId ? 'door' : 'wall');
     } else if (action === 'interact' && this.pointer) {
       this.subject = { id: this.aim?.id ?? '', point: this.tip.toArray() }; this.open(this.aim ? 'item' : 'add');
     } else if (action === 'weaponNext') this.status = this.edit.history('undo');
@@ -378,21 +389,51 @@ export default class VrBuilder {
     else if (action === 'pause') this.open('main');
   }
 
-  /** @param {'' | 'main' | 'add' | 'item'} page */
+  /** @param {Page} page */
   open(page) {
     const { menu, rig, camera } = this; if (!menu || !rig || !camera) return;
     if (page && !this.page) {
       // In front of the face, level, and then it stays put.
-      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), yaw = Math.atan2(-facing.x, -facing.z);
+      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), aside = page === 'wall' || page === 'door' ? 0.42 : 0, yaw = Math.atan2(-facing.x, -facing.z) + aside; // To the left, so the wall stays in view.
       menu.mesh.position.set(0, -0.03, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(camera.position); menu.mesh.rotation.y = yaw;
     }
-    this.page = page; menu.show(page ? this.content(page) : null);
+    this.page = page; this.confirming = page === 'worlds' ? this.confirming : '';
+    menu.show(page ? this.content(page) : null); this.outline();
   }
 
-  /** @param {'main' | 'add' | 'item'} page @returns {import('../xr/VrMenu.js').VrMenuContent} */
+  /** Show where the chosen piece would go, before it is built. */
+  outline() {
+    const action = String(this.menu?.selected() ?? ''), { wall } = this.subject;
+    this.viewport.showGhost(this.page === 'wall' && wall && action.startsWith('build:piece:') ? previewBuild(this.edit.model(), wall, action.slice(12)).rooms : []);
+  }
+
+  /** @param {Exclude<Page, ''>} page @returns {import('../xr/VrMenu.js').VrMenuContent} */
   content(page) {
     const model = this.edit.model(), color = '#22d3ee';
     if (page === 'add') return { title: 'ADD HERE', color, lines: [], items: PLACEABLE.map((entry, index) => ({ label: entry.label, action: /** @type {const} */ (`build:add:${index}`) })) };
+    const { wall } = this.subject;
+    if (page === 'wall' && wall) {
+      const doorway = doorwayAt(model, wall, wall.connectionId), all = wallOptions(model, wall), full = all.length > 0 && all.every(option => option.problem), options = full && doorway ? [] : all;
+      return { title: wallTitle(model, wall).toUpperCase(), color, lines: [!all.length ? 'Sloped sides stay solid. Build from either end.' : full ? all[0].problem : 'What goes behind it? The doorway is cut for you.'], items: [
+        ...(doorway ? [{ label: `Doorway to ${roomName(model.room(doorway.other))}`, value: '›', action: /** @type {const} */ ('build:doorway'), detail: 'Add a door or a force field, hide it, or wall it up.' }] : []),
+        ...options.map(option => ({ label: option.label, value: option.problem ? 'No space' : '', action: /** @type {const} */ (`build:piece:${option.key}`), detail: option.problem || option.detail })),
+        { label: 'Place a robot or item here', value: '›', action: 'build:place', detail: 'The A button does this too.' }, { label: 'Back', action: 'back' }] };
+    }
+    if (page === 'door' && wall) {
+      const doorway = doorwayAt(model, wall, wall.connectionId), now = doorway ? doorKind(model, doorway.id) : '';
+      return { title: 'DOORWAY', color, lines: doorway ? [`${roomName(model.room(wall.roomId))} to ${roomName(model.room(doorway.other))}`] : [], items: [
+        ...DOORS.map(kind => ({ label: kind.label, value: kind.key === now ? 'Now' : '', detail: kind.detail, action: /** @type {const} */ (`build:door:${kind.key}`) })),
+        { label: 'Wall it up', detail: 'Closes this doorway for good.', action: 'build:close' }, { label: 'Back', action: 'back' }] };
+    }
+    if (page === 'worlds') return { title: 'START FROM', color, lines: ['This replaces the mine you are in. Save it first if you want to keep it.'], items: [
+      ...[...STARTER_WORLDS, { key: 'empty', name: 'Empty room', about: 'One room, a start and an exit.', document: createDocument() }].map(world => ({ label: this.confirming === world.key ? `Press again: ${world.name}` : world.name, value: worldSummary(/** @type {any} */ (world.document)), detail: world.about, action: /** @type {const} */ (`build:world:${world.key}`) })),
+      { label: 'Back', action: 'build:main' }] };
+    if (page === 'room') {
+      const room = this.roomHere(); if (room) return { title: roomName(room).toUpperCase(), color, lines: [`${room.size.join(' × ')} units`, ...(this.status ? [this.status] : [])], items: [
+        ...SIZE_STEPS.map(step => ({ label: step.label, action: /** @type {const} */ (`build:size:${step.key}`), detail: 'Rooms joined to this one move along with it.' })),
+        { label: 'Shape', value: roomShapes(room).find(shape => shape.value === shapeOf(room))?.label ?? '', action: 'build:shape', detail: 'Square like a built room, or eight-sided like a dug one.' },
+        { label: 'Delete this room', action: 'build:clear', detail: 'With everything in it. Undo brings it back.' }, { label: 'Back', action: 'build:main' }] };
+    }
     if (page === 'item') {
       const item = /** @type {any} */ (model.content(this.subject.id)), fixed = item.kind === 'spawn' || item.kind === 'exit';
       return { title: itemName(item).toUpperCase(), color, lines: [`${item.id === '@spawn' ? '' : `${item.id} · `}${item.roomId}`], items: [
@@ -404,11 +445,11 @@ export default class VrBuilder {
     const problems = model.validation.valid ? 0 : model.validation.errors.length, here = this.roomHere();
     return { title: model.document.name || 'LEVEL', color, lines: [problems ? `${problems} problem${problems === 1 ? '' : 's'} to fix on the page` : 'Ready to play', ...(this.status ? [this.status] : [])], items: [
       { label: 'Keep building', action: 'back' },
-      ...(here ? [{ label: 'Shape of this room', value: roomShapes(here).find(shape => shape.value === shapeOf(here))?.label ?? '', action: /** @type {const} */ ('build:shape') }] : []),
+      ...(here ? [{ label: `Change ${roomName(here)}`, value: '›', action: /** @type {const} */ ('build:room'), detail: 'The room around you: size, shape, delete.' }] : []),
       { label: 'Undo', value: model.undoLabel || 'Nothing', action: 'build:undo' }, { label: 'Redo', value: model.redoLabel || 'Nothing', action: 'build:redo' },
       { label: 'Save to My Levels', action: 'build:save' },
       { label: 'Save and fly it', value: problems ? 'Fix problems first' : '', action: 'build:fly' },
-      { label: 'World size', value: capital(this.settings.values.vrWorldSize ?? 'large'), action: 'world' }, { label: 'Leave VR', action: 'leave' }] };
+      { label: 'World size', value: capital(this.settings.values.vrWorldSize ?? 'large'), action: 'world' }, { label: 'Start from another world', value: '›', action: 'build:worlds', detail: 'Five starter worlds, or an empty room.' }, { label: 'Leave VR', action: 'leave' }] };
   }
 
   /** @param {string} action */
@@ -422,6 +463,13 @@ export default class VrBuilder {
     } else if (action === 'build:undo') this.status = edit.history('undo');
     else if (action === 'build:redo') this.status = edit.history('redo');
     else if (action === 'build:shape') this.reshape();
+    else if (action === 'build:room' || action === 'build:worlds' || action === 'build:main') { this.status = ''; this.open(/** @type {Page} */ (action.slice(6))); return; }
+    else if (action.startsWith('build:size:')) { const room = this.roomHere(); if (room) this.status = this.attempt(() => stepSize(model, room.id, action.slice(11))); }
+    else if (action === 'build:clear') { const room = this.roomHere(); if (room) this.status = this.attempt(() => model.deleteRoom(room.id)) || `Deleted: ${roomName(room)}. B brings it back.`; this.open(''); return; }
+    else if (action.startsWith('build:world:')) { this.startFrom(action.slice(12)); return; }
+    else if (action === 'build:place') { this.open('add'); return; }
+    else if (action === 'build:doorway') { this.open('door'); return; }
+    else if (subject.wall && /^build:(piece|door|close)/.test(action)) { this.construct(action, subject.wall); return; }
     else if (action === 'build:fly') this.status = model.validation.valid ? edit.fly() : 'This mine cannot be flown yet';
     else if (action === 'build:save') this.status = edit.save();
     else if (action.startsWith('build:add:')) { this.add(PLACEABLE[Number(action.slice(10))]); this.open(''); return; }
@@ -436,6 +484,33 @@ export default class VrBuilder {
       }
     }
     if (this.page) this.open(this.page);
+  }
+
+  /** An edit, with its problem in plain words. @param {() => void} action */
+  attempt(action) { const problem = this.edit.run(action); return problem ? plainProblem(problem) : ''; }
+
+  /** @param {string} action @param {NonNullable<VrBuilder['subject']['wall']>} wall */
+  construct(action, wall) {
+    const model = this.edit.model(), doorway = doorwayAt(model, wall, wall.connectionId);
+    if (action.startsWith('build:piece:')) {
+      const key = action.slice(12), label = wallOptions(model, wall).find(option => option.key === key)?.label ?? 'Room';
+      const problem = this.attempt(() => { build(model, wall, key); });
+      this.status = problem || `Added: ${label}. Fly in and pull the trigger on its far wall to go on.`;
+      if (problem) { this.open('wall'); this.menu?.focusOn(action); this.outline(); return; }
+    } else if (doorway && action === 'build:close') this.status = this.attempt(() => closeDoorway(model, doorway.id)) || 'Walled up. B opens it again.';
+    else if (doorway) {
+      let relay = ''; const kind = action.slice(11);
+      this.status = this.attempt(() => { relay = setDoorKind(model, doorway.id, kind); }) || `${DOORS.find(door => door.key === kind)?.label ?? 'Door'}${relay ? '. Its relay is in ' + roomName(model.room(model.content(relay).roomId)) : ''}`;
+    }
+    this.open('');
+  }
+
+  /** Swap in a starter world on the second press. @param {string} key */
+  startFrom(key) {
+    if (this.confirming !== key) { this.confirming = key; this.open('worlds'); this.menu?.focusOn(`build:world:${key}`); return; }
+    const world = STARTER_WORLDS.find(world => world.key === key);
+    this.status = this.edit.open(world?.document ?? createDocument()) || `${world?.name ?? 'Empty room'}: ready to fly, ready to change`;
+    this.goToStart(); this.open('');
   }
 
   /** The room the builder is floating in. */
@@ -467,19 +542,20 @@ export default class VrBuilder {
     const model = this.edit.model(), room = roomAt(model.document, this.subject.point);
     if (!room) { this.status = 'Point inside a room to add something'; return; }
     this.status = this.edit.run(() => { model.placeAt(room.id, toLocal(/** @type {any} */ (room), this.subject.point), entry.kind, entry.type); })
-      || (entry.kind === 'spawn' || entry.kind === 'exit' ? `Moved: ${KIND_LABEL[entry.kind]}` : `Added: ${entry.label}`);
+      || (entry.kind === 'spawn' || entry.kind === 'exit' ? `Moved: ${itemName(entry)}` : `Added: ${entry.label}`);
   }
 
   /** The name over the item in question, and the sign on the left hand. */
   label() {
     const { tag, help, camera, carried } = this; if (!tag || !help || !camera) return;
-    help.write(this.status || (carried?.error ? carried.error : 'Building'), carried?.error ? '#ff7a70' : '#22d3ee', HELP);
+    help.write(this.status || (carried?.error ? carried.error : 'Building'), carried?.error ? '#ff7a70' : '#22d3ee', carried ? CARRY_HELP : HELP);
     const id = carried?.id ?? this.aim?.id, marker = id ? this.viewport.markers.find(marker => marker.userData.contentId === id) : null;
-    tag.mesh.visible = !!marker && !this.page;
-    if (!marker || !id) return;
-    tag.write(carried?.error ? 'Does not fit here' : itemName(this.edit.model().content(id)), carried?.error ? '#ff7a70' : '#f59e0b');
-    const eye = camera.getWorldPosition(new THREE.Vector3()), size = Math.max(0.3, eye.distanceTo(marker.position) * 0.26);
-    tag.mesh.position.copy(marker.position); tag.mesh.position.y += 1.1 + size * 0.1;
+    tag.mesh.visible = (!!marker || !!this.wall) && !this.page;
+    if (!tag.mesh.visible) return;
+    const eye = camera.getWorldPosition(new THREE.Vector3()), wall = this.wall, at = marker?.position ?? this.tip, size = Math.max(0.3, eye.distanceTo(at) * 0.26);
+    if (marker && id) tag.write(carried?.error ? 'Does not fit here' : itemName(this.edit.model().content(id)), carried?.error ? '#ff7a70' : '#f59e0b', carried ? [] : ['Hold trigger: carry · A: change']);
+    else if (wall) tag.write(wall.connectionId ? 'Doorway' : faceLabel(this.edit.model().room(wall.roomId), wall.face), '#22d3ee', [wall.connectionId ? 'Trigger: choose a door' : 'Trigger: build here']);
+    tag.mesh.position.copy(at); tag.mesh.position.y += marker ? 1.1 + size * 0.15 : size * 0.3;
     tag.mesh.scale.setScalar(size); camera.getWorldQuaternion(tag.mesh.quaternion);
   }
 }

@@ -8,3 +8,9 @@ export async function openAuthoringPanels(page) {
   // Exact placement coordinates live in a fold; long-form tests type them directly.
   await page.locator('#place-exact').evaluate(node => { node.open = true; });
 }
+
+/** Open a starter world, an empty room or a mission from the start screen. */
+export async function openFromStart(page, name) {
+  await page.getByRole('button', { name: 'New or open…', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Build a mine', exact: true }).getByRole('button', { name, exact: true }).click();
+}

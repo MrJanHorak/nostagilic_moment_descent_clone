@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { openFromStart } from '../helpers/editor-layout.mjs';
 
 // Project a starter-room point into the canvas, as the other designer tests do.
 async function starterPoint(page, point) {
@@ -12,12 +13,12 @@ async function starterPoint(page, point) {
 }
 
 test('designer layout: one-row toolbar, camera presets and a quiet grouped context menu', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   const header = await page.locator('header').boundingBox();
   expect(header.height).toBeLessThan(60);
   const canvas = page.locator('#viewport canvas');
   expect((await canvas.boundingBox()).height).toBeGreaterThan(420);
-  await page.getByRole('button', { name: 'Open example', exact: true }).click();
+  await openFromStart(page, 'Signal Breach');
   const iso = await canvas.screenshot();
   await page.getByRole('button', { name: 'Top', exact: true }).click();
   const top = await canvas.screenshot(); expect(top.equals(iso)).toBe(false);
@@ -31,15 +32,15 @@ test('designer layout: one-row toolbar, camera presets and a quiet grouped conte
 });
 
 test('designer polish: shortcuts, named undo, multi-select, room names, first-run hint and playtest from a room', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   const hint = page.getByRole('note');
-  await expect(hint).toContainText('Right-click a wall'); await page.getByRole('button', { name: 'Got it', exact: true }).click();
+  await expect(hint).toContainText('Click a wall'); await page.getByRole('button', { name: 'Got it', exact: true }).click();
   await expect(hint).toBeHidden(); await page.reload(); await expect(page.getByRole('note')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Open example', exact: true }).click();
+  await openFromStart(page, 'Signal Breach');
   await page.locator('#room-label').fill('Repair alcove'); await page.locator('#room-label').press('Enter');
   await expect(page.locator('#inspector-selection')).toHaveText('Repair alcove (repair-alcove) · Room');
-  await expect(page.locator('#format-version')).toContainText('Format 14');
+  await expect(page.locator('#format-version')).toContainText('Format 18');
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveAttribute('title', 'Undo: Rename repair-alcove (Ctrl+Z)');
 
   await page.getByRole('button', { name: 'Scene browser', exact: true }).click();
@@ -72,7 +73,7 @@ test('designer polish: shortcuts, named undo, multi-select, room names, first-ru
 });
 
 test('designer: the browser menu never covers ours, and the tutorial ticks off a real step', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.setViewportSize({ width: 1366, height: 768 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   // Windows fires contextmenu after the right button is released, over our menu.
   await page.getByRole('button', { name: 'Actions', exact: true }).click();
   const menu = page.locator('#viewport-context-menu'); await expect(menu).toBeVisible();

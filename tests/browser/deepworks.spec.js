@@ -1,7 +1,7 @@
 import { test as base, expect } from '@playwright/test';
 import { readFile, writeFile } from 'node:fs/promises';
 import EditorDocument from '../../src/js/editor/EditorDocument.js';
-import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
+import { openAuthoringPanels, openFromStart } from '../helpers/editor-layout.mjs';
 import { openClockedGame, advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
 import { FlightController } from '../helpers/browser-flight.mjs';
 
@@ -27,7 +27,7 @@ test('production: Deepworks vault cockpit repaints after viewport changes', asyn
   doc.playerSpawn = { roomId: 'reactor-vault', position: [0, 0, 6], rotation: [0, 0, 0, 1] };
   doc.doors = []; doc.entities = doc.entities.filter(e => e.kind !== 'enemy'); doc.mission.requiredEnemyIds = [];
   const model = new EditorDocument(doc);
-  await page.goto('http://127.0.0.1:5184/editor.html');
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank');
   await page.locator('#file').setInputFiles({ name: 'vault-visual.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });
   await expect(page.locator('#format-version')).toContainText('Format 12'); await page.clock.pauseAt(start + 3600000);
   await button(page, 'Playtest level').click(); const frame = page.frameLocator('iframe[title="Mission playtest"]');
@@ -42,7 +42,7 @@ test('production: editor reactor integrity, destruction-triggered countdown, pau
   test.setTimeout(timeLimit(180000)); await page.setViewportSize({ width: 1280, height: 800 });
   const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
   const model = new EditorDocument(); model.updateContent('@spawn', 'room-1', [0, 0, 3], false); model.updateContent('exit-1', 'room-1', [4, 0, 0], false);
-  await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.locator('#file').setInputFiles({ name: 'reactor-room.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });
   await expect(page.locator('#validation-title')).toContainText('Valid level'); await page.clock.pauseAt(start + 3600000);
   await page.locator('#place-kind').selectOption('reactor');
@@ -75,7 +75,7 @@ test('production: editor reactor integrity, destruction-triggered countdown, pau
 });
 
 test('production: Attach corridor creates two usable same-wall doorways and Deepworks opens in the editor', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html'); await openAuthoringPanels(page);
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   const model = new EditorDocument(); model.resizeRoom('room-1', [48, 16, 32]);
   await page.locator('#file').setInputFiles({ name: 'large-room.json', mimeType: 'application/json', buffer: Buffer.from(model.export()) });
   await expect(page.locator('#format-version')).toContainText('Format 6'); await page.locator('#attach-port').selectOption('negativeZ'); await button(page, 'Attach corridor').click();
@@ -84,7 +84,7 @@ test('production: Attach corridor creates two usable same-wall doorways and Deep
   await expect(page.locator('#validation-title')).toContainText('Valid level');
   const pending = page.waitForEvent('download'); await button(page, 'Export JSON').click(); const path = info.outputPath('two-lanes.json'); await (await pending).saveAs(path);
   const doc = JSON.parse(await readFile(path, 'utf8')); expect(doc.connections).toHaveLength(2); expect(doc.connections[0].a.port).toBe(doc.connections[1].a.port); expect(doc.connections[0].a.offset ?? [0, 0]).not.toEqual(doc.connections[1].a.offset);
-  page.on('dialog', d => d.accept()); await button(page, 'Open Deepworks').click(); await expect(page.locator('#format-version')).toContainText('Format 18'); // Eight-sided tunnels.
+  page.on('dialog', d => d.accept()); await openFromStart(page, 'Asterion Deepworks'); await expect(page.locator('#format-version')).toContainText('Format 18'); // Eight-sided tunnels.
   await expect(page.getByLabel('Mine name', { exact: true })).toHaveValue('Asterion Deepworks');
   await page.screenshot({ path: info.outputPath('deepworks-editor.png'), fullPage: true });
 });

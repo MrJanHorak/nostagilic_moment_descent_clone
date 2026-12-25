@@ -1,0 +1,875 @@
+{
+ "id": "custom-mine",
+ "name": "Ring Run",
+ "rooms": [
+  {
+   "id": "south-hall",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    26,
+    14,
+    26
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "South hall",
+   "angledAlong": "z"
+  },
+  {
+   "id": "west-hall",
+   "prefab": "box-room",
+   "position": [
+    -46,
+    0,
+    -46
+   ],
+   "size": [
+    22,
+    14,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "West hall",
+   "angledAlong": "z"
+  },
+  {
+   "id": "east-hall",
+   "prefab": "box-room",
+   "position": [
+    46,
+    0,
+    -46
+   ],
+   "size": [
+    22,
+    14,
+    22
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "East hall",
+   "angledAlong": "z"
+  },
+  {
+   "id": "north-hall",
+   "prefab": "box-room",
+   "position": [
+    0,
+    0,
+    -92
+   ],
+   "size": [
+    26,
+    14,
+    26
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "North hall",
+   "angledAlong": "z"
+  },
+  {
+   "id": "south-west-bend",
+   "prefab": "box-room",
+   "position": [
+    -46,
+    0,
+    0
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "South-west bend",
+   "angledAlong": "z"
+  },
+  {
+   "id": "south-east-bend",
+   "prefab": "box-room",
+   "position": [
+    46,
+    0,
+    0
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "South-east bend",
+   "angledAlong": "z"
+  },
+  {
+   "id": "north-west-bend",
+   "prefab": "box-room",
+   "position": [
+    -46,
+    0,
+    -92
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "North-west bend",
+   "angledAlong": "z"
+  },
+  {
+   "id": "north-east-bend",
+   "prefab": "box-room",
+   "position": [
+    46,
+    0,
+    -92
+   ],
+   "size": [
+    14,
+    12,
+    14
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "surfaces": {
+    "negativeY": {
+     "color": 4609117,
+     "pattern": "grid"
+    },
+    "negativeZ": {
+     "color": 6648443,
+     "pattern": "panels"
+    }
+   },
+   "label": "North-east bend",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-1",
+   "prefab": "straight-corridor",
+   "position": [
+    -26,
+    0,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    26
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 1",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-2",
+   "prefab": "straight-corridor",
+   "position": [
+    -46,
+    0,
+    -21
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 2",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-3",
+   "prefab": "straight-corridor",
+   "position": [
+    -46,
+    0,
+    -71
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-green",
+   "label": "Ring tunnel 3",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-4",
+   "prefab": "straight-corridor",
+   "position": [
+    -26,
+    0,
+    -92
+   ],
+   "size": [
+    9.5,
+    9.5,
+    26
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 4",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-5",
+   "prefab": "straight-corridor",
+   "position": [
+    26,
+    0,
+    -92
+   ],
+   "size": [
+    9.5,
+    9.5,
+    26
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 5",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-6",
+   "prefab": "straight-corridor",
+   "position": [
+    46,
+    0,
+    -71
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 6",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-7",
+   "prefab": "straight-corridor",
+   "position": [
+    46,
+    0,
+    -21
+   ],
+   "size": [
+    9.5,
+    9.5,
+    28
+   ],
+   "yaw": 0,
+   "materialPreset": "industrial-red",
+   "label": "Ring tunnel 7",
+   "angledAlong": "z"
+  },
+  {
+   "id": "ring-8",
+   "prefab": "straight-corridor",
+   "position": [
+    26,
+    0,
+    0
+   ],
+   "size": [
+    9.5,
+    9.5,
+    26
+   ],
+   "yaw": 90,
+   "materialPreset": "industrial-blue",
+   "label": "Ring tunnel 8",
+   "angledAlong": "z"
+  }
+ ],
+ "connections": [
+  {
+   "id": "ring-1-in",
+   "a": {
+    "roomId": "south-hall",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-1",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-1-out",
+   "a": {
+    "roomId": "ring-1",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "south-west-bend",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-2-in",
+   "a": {
+    "roomId": "south-west-bend",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-2",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-2-out",
+   "a": {
+    "roomId": "ring-2",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "west-hall",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-3-in",
+   "a": {
+    "roomId": "west-hall",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-3",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-3-out",
+   "a": {
+    "roomId": "ring-3",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "north-west-bend",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-4-in",
+   "a": {
+    "roomId": "north-west-bend",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-4",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-4-out",
+   "a": {
+    "roomId": "ring-4",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "north-hall",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-5-in",
+   "a": {
+    "roomId": "north-hall",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-5",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-5-out",
+   "a": {
+    "roomId": "ring-5",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "north-east-bend",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-6-in",
+   "a": {
+    "roomId": "north-east-bend",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-6",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-6-out",
+   "a": {
+    "roomId": "ring-6",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "east-hall",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-7-in",
+   "a": {
+    "roomId": "east-hall",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-7",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-7-out",
+   "a": {
+    "roomId": "ring-7",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "south-east-bend",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-8-in",
+   "a": {
+    "roomId": "south-east-bend",
+    "port": "negativeX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "ring-8",
+    "port": "positiveZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  },
+  {
+   "id": "ring-8-out",
+   "a": {
+    "roomId": "ring-8",
+    "port": "negativeZ",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "b": {
+    "roomId": "south-hall",
+    "port": "positiveX",
+    "offset": [
+     0,
+     0
+    ]
+   },
+   "openingSize": [
+    6,
+    6
+   ]
+  }
+ ],
+ "playerSpawn": {
+  "roomId": "south-hall",
+  "position": [
+   0,
+   0,
+   6
+  ],
+  "rotation": [
+   0,
+   0,
+   0,
+   1
+  ]
+ },
+ "entities": [
+  {
+   "id": "west-scout",
+   "roomId": "west-hall",
+   "position": [
+    -6,
+    1,
+    -5
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "east-fighter",
+   "roomId": "east-hall",
+   "position": [
+    6,
+    1,
+    -5
+   ],
+   "kind": "enemy",
+   "type": "fighter"
+  },
+  {
+   "id": "north-scout",
+   "roomId": "north-hall",
+   "position": [
+    0,
+    1,
+    0
+   ],
+   "kind": "enemy",
+   "type": "scout"
+  },
+  {
+   "id": "south-ammo",
+   "roomId": "south-hall",
+   "position": [
+    8,
+    -3,
+    -6
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "north-health",
+   "roomId": "north-hall",
+   "position": [
+    -8,
+    -3,
+    6
+   ],
+   "kind": "pickup",
+   "type": "health"
+  },
+  {
+   "id": "north-ammo",
+   "roomId": "north-hall",
+   "position": [
+    8,
+    -3,
+    6
+   ],
+   "kind": "pickup",
+   "type": "pulseAmmo"
+  },
+  {
+   "id": "exit",
+   "roomId": "south-hall",
+   "position": [
+    0,
+    0,
+    -8
+   ],
+   "kind": "exit",
+   "radius": 1.5
+  }
+ ],
+ "combat": {
+  "pulseDamage": 10,
+  "initialPulseAmmo": 100,
+  "maxPulseAmmo": 250
+ },
+ "formatVersion": 18,
+ "devices": [
+  {
+   "id": "west-relay",
+   "label": "West ring power",
+   "roomId": "west-hall",
+   "position": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "id": "east-relay",
+   "label": "East ring power",
+   "roomId": "east-hall",
+   "position": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "doors": [],
+ "mission": {
+  "type": "relay-clear-and-exit",
+  "requiredEnemyIds": [],
+  "requiredDeviceIds": [
+   "west-relay",
+   "east-relay"
+  ],
+  "exitId": "exit"
+ }
+}

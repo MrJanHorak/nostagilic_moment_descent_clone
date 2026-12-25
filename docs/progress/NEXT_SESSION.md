@@ -1,6 +1,15 @@
-# Current handoff — December 10, 2026
+# Current handoff — December 24, 2026
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
+
+## December 24: a level builder people can start with
+
+Not committed yet. Details in the [editor UX review](../EDITOR_UX_REVIEW.md#third-pass-december-24-easier-to-start-easier-to-build) and [VR.md](../VR.md#level-building-in-vr).
+- **Start screen** with five starter worlds; **build bar** under the 3D view; **rooms, hallways and doors in VR** with the trigger.
+- **Stale browser tests fixed:** the editor polish test expected format 14, and the VR *save and fly* test was one menu step short; both had failed since the eight-sided rooms.
+- **Tests:** 882 unit tests pass, and the editor, My Levels and VR browser specs.
+- **Owner check:** build a hallway, a room and a door in a real headset.
+- **Open question:** enlarging missions 1–3. At the ship's top speed of 6 units a second, their required routes are 61, 93 and 149 units; missions 4–11 are 325 to 571.
 
 ## December 20 Phase 0: CI and browser-suite gaps
 
