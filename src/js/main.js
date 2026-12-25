@@ -27,8 +27,8 @@ import { SOLO_LINK_SCALE } from './core/RelayController.js';
 import RobotGenerators from './entities/RobotGenerators.js';
 import { parTimeMs, rateMission } from './core/MissionRating.js';
 import { DailyRecords, dailyChallenge } from './core/DailyChallenge.js';
-import Hangar, { creditItems, creditsForRun, dailyBonus, upgradeEffects } from './core/Hangar.js';
-import SalvageField from './core/SalvageField.js';
+import Hangar, { MAX_SALVAGE, creditItems, creditsForRun, dailyBonus, upgradeEffects } from './core/Hangar.js';
+import SalvageField, { ORES, haulLine } from './core/SalvageField.js';
 import { STOCK_HULL, shipStats, stockFit } from './core/ShipCatalog.js';
 import RunRecorder from './core/RunRecorder.js';
 import { RunStats, debrief } from './core/MissionDebrief.js';
@@ -420,12 +420,21 @@ export default class Game {
       this.salvage = !endless && !this.online && !this.anarchy && !this.coop && !this.dedicated && level.sourceDocument ? new SalvageField({
         scene: this.scene, level, colliders: () => this.levelManager.solidColliders,
         onTake: (kind, value, aboard) => {
-          this.uiManager.showMessage(`${kind === 'ore' ? 'ORE' : 'SCRAP'} +${value} · ${aboard} aboard, paid at the exit`, 1500, '#ffd27a');
+          this.uiManager.showMessage(`${kind === 'scrap' ? 'SCRAP' : ORES[kind].label.toUpperCase()} +${value} · ${aboard < MAX_SALVAGE ? `${aboard} aboard, paid at the exit` : `hold full, ${MAX_SALVAGE} is the most a mission pays`}`, 1500, '#ffd27a');
           if (this.audioManager.initialized) this.audioManager.playSound('powerup', { volume: 0.25 });
         },
-        // Once per visit to the page.
-        onSpot: this.oreHintShown ? null : () => { this.oreHintShown = true; this.uiManager.showMessage('ORE IN THE ROCK · Shoot it loose, then fly close to take it aboard', 3200, '#ffd27a'); },
-        onBreak: position => this.enemyManager.effectsManager?.createExplosion?.(position, 0xffc23d, false, 0.4),
+        // Each kind once per visit to the page.
+        onSpot: ore => {
+          const { label, hits, value } = ORES[ore], known = (this.oresSeen ??= new Set()), first = !known.size;
+          if (known.has(ore)) return;
+          known.add(ore);
+          this.uiManager.showMessage(ore === 'blackSeam' ? 'BLACK SEAM · Unstable. Break it from a distance, or it throws its ore about'
+            : first ? 'ORE IN THE ROCK · Shoot it loose, then fly close to take it aboard' : `${label.toUpperCase()} · ${hits} shot${hits === 1 ? '' : 's'} to break, worth ${value}`, 3200, '#ffd27a');
+        },
+        onBreak: (position, ore, burst) => {
+          this.enemyManager.effectsManager?.createExplosion?.(position, ORES[ore].color, false, burst ? 1.4 : 0.4);
+          if (burst) this.uiManager.showMessage('THE SEAM BURST · Its ore is across the room', 1800, '#c79bff');
+        },
       }) : null;
       // Debrief stats for every mission attempt; a personal-best ghost for solo authored runs.
       this.runStats = !endless && !this.anarchy ? new RunStats({ secretsTotal: level.doors?.filter(door => door.concealed && door.activation === 'shot').length ?? 0 }) : null;
@@ -608,7 +617,7 @@ export default class Game {
       const run = { kills, rescued: this.lastStorySummary?.rescued ?? 0, logs: this.lastStorySummary?.logsFound ?? 0, secrets: this.runStats?.secretsFound ?? 0,
         salvage: this.salvage?.aboard ?? 0, medal: this.lastRating?.medal ?? null, kind };
       const daily = this.lastDaily?.record.runs === 1 ? dailyBonus(this.lastDaily.streak) : 0;
-      this.lastCredits = { earned: hangar.earn(creditsForRun(run) + daily), total: hangar.credits, items: creditItems(run), kind, daily };
+      this.lastCredits = { earned: hangar.earn(creditsForRun(run) + daily), total: hangar.credits, items: creditItems(run), kind, daily, haul: haulLine(this.salvage?.haul ?? {}) };
     }
     // Signed-in pilots: send the new records to the account.
     void this.account?.syncNow();

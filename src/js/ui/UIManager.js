@@ -1241,7 +1241,7 @@ class UIManager {
     // Debrief: ghost comparison, combat, what hurt you, secrets, and one next goal.
     if (this.game?.lastDebrief?.length) lines.push(...this.game.lastDebrief.slice(0, -1));
     const credits = this.game?.lastCredits;
-    if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`, creditBreakdown(credits));
+    if (credits) lines.push(`+${credits.earned} credits · ${credits.total} in the hangar`, creditBreakdown(credits), ...(credits.haul ? [credits.haul] : []));
     const rating = this.game?.lastRating;
     if (rating) {
       lines.unshift(`Par ${formatMissionTime(rating.parMs)}`);
