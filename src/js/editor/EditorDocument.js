@@ -1,6 +1,7 @@
 import { AUTHORED_PICKUPS, FACES, GRID, LIMITS, EXPANDED_LIMITS, MATERIALS, ROOM_LABEL_LIMIT, STORY_LIMITS, SURFACE_PATTERNS, WALL_THICKNESS, openingRules } from '../core/levels/document/LevelContent.js';
 import { storyOf } from './StoryContent.js';
 import { PATTERN_LIMITS, findPattern, isCustomPattern, patternRef, patternsOf, readPattern } from '../core/levels/document/CustomPattern.js';
+import { BILLBOARD_LIMIT, billboardCenter, billboardOffset, billboardProblem, billboardSpot, billboardWall, billboardsOf } from '../core/levels/document/Billboard.js';
 import { describeChange } from './EditorHistory.js';
 import { faceOverlap, sharedOpening, connectedBranch } from './ConnectionTools.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
@@ -53,7 +54,7 @@ function pruneRelayRules(draft, devices, rooms) {
 function nextId(document, prefix) {
   const ids = new Set([document.id, ...document.rooms.map(value => value.id), ...document.connections.map(value => value.id),
     ...document.entities.map(value => value.id), ...(document.formatVersion !== 1 ? [...document.devices, ...document.doors].map(value => value.id) : []),
-    ...[...(storyOf(document)?.messages ?? []), ...(storyOf(document)?.logs ?? []), ...(storyOf(document)?.survivors ?? [])].map(value => value.id)]);
+    ...[...(storyOf(document)?.messages ?? []), ...(storyOf(document)?.logs ?? []), ...(storyOf(document)?.survivors ?? []), ...billboardsOf(document)].map(value => value.id)]);
   let index = 1;
   while (ids.has(`${prefix}-${index}`)) index++;
   return `${prefix}-${index}`;
@@ -84,9 +85,27 @@ function pruneStory(draft, removed) {
 function ensureStory(draft) {
   const modern = modernize(draft);
   Object.assign(modern, { formatVersion: Math.max(13, modern.formatVersion) });
-  const upgraded = /** @type {Extract<LevelDocument, {formatVersion: 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */ (modern);
+  const upgraded = /** @type {Extract<LevelDocument, {formatVersion: 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20}>} */ (modern);
   upgraded.story ??= { messages: [], logs: [], survivors: [] };
   return /** @type {MutableStory} */ (upgraded.story);
+}
+
+/** @typedef {import('./DraftTypes.js').Mutable<import('../levelDocument.js').BillboardDocument>} MutableBillboard */
+/** Replace a draft's billboards; a mine without any does not mention them.
+ * @param {LevelDocument} draft @param {readonly import('../levelDocument.js').BillboardDocument[]} boards */
+function setBillboards(draft, boards) {
+  const level = /** @type {any} */ (draft); if (boards.length) level.billboards = boards; else delete level.billboards;
+}
+
+/** Hang a billboard as near as it can be to a point: on whichever wall of the room is closest.
+ * @param {LevelDocument} draft @param {string} id @param {readonly number[]} world @param {string} roomId */
+function moveBillboard(draft, id, world, roomId) {
+  const board = /** @type {MutableBillboard | undefined} */ (billboardsOf(draft).find(board => board.id === id)), room = draft.rooms.find(room => room.id === roomId);
+  if (!board || !room) return null;
+  const away = (/** @type {Face} */ face) => { const frame = portFrame(room, face); return Math.abs(world[frame.axis] - frame.center[frame.axis]) - (board.roomId === roomId && board.face === face ? 0.01 : 0); };
+  const face = FACES.filter(face => billboardWall(room, face)).sort((a, b) => away(a) - away(b))[0]; if (!face) throw new Error('This room has no upright wall for a billboard.');
+  board.roomId = roomId; board.face = face; board.offset = billboardOffset(room, face, world);
+  return { room, board };
 }
 
 /** Any placed item that has a room and a local position, story collectibles included.
@@ -113,14 +132,14 @@ function storyMessage(message) {
 }
 
 /** Upgrade a copy only when an edit needs v3. Old files retain their version on import.
- * @param {LevelDocument} draft @returns {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */
+ * @param {LevelDocument} draft @returns {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20}>} */
 function modernize(draft) {
   if (draft.formatVersion === 1 || draft.formatVersion === 2) Object.assign(draft, {
     formatVersion: 3, devices: draft.formatVersion === 1 ? [] : draft.devices,
     doors: draft.formatVersion === 1 ? [] : draft.doors,
     mission: { ...draft.mission, type: 'relay-clear-and-exit', requiredDeviceIds: draft.formatVersion === 1 ? [] : draft.mission.requiredDeviceIds },
   });
-  return /** @type {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19}>} */ (draft);
+  return /** @type {Extract<LevelDocument, {formatVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20}>} */ (draft);
 }
 
 /** The faces an edit means: one, the upright walls, or every side.
@@ -233,6 +252,8 @@ export default class EditorDocument {
     if (delta.length !== 3 || !delta.every(Number.isFinite)) throw new Error('Choose a finite offset.');
     this.checked(candidate => candidate.change(draft => {
       for (const id of ids) {
+        const board = billboardsOf(draft).find(board => board.id === id), home = draft.rooms.find(room => room.id === board?.roomId);
+        if (board && home) { moveBillboard(draft, id, billboardCenter(home, board).map((value, axis) => value + delta[axis]), home.id); continue; }
         const item = placed(draft, id); if (!item) throw new Error('Select mission content.');
         const room = draft.rooms.find(room => room.id === item.roomId); if (!room) throw new Error('Select a room first.');
         const world = toWorld(room, item.position).map((value, axis) => value + delta[axis]);
@@ -320,6 +341,11 @@ export default class EditorDocument {
         const deviceId = nextId(draft, 'relay');
         const next = { ...copy(device), id: deviceId, label: `${device.label.slice(0, 22)} · ${deviceId}`, roomId: id }; draft.devices.push(next); draft.mission.requiredDeviceIds.push(next.id);
       }
+      // A billboard that would now hang across the new doorway stays behind.
+      for (const board of billboardsOf(draft).filter(board => board.roomId === roomId)) {
+        const next = { ...board, id: nextId(draft, 'billboard'), roomId: id };
+        if (billboardsOf(draft).length < BILLBOARD_LIMIT && !billboardProblem(draft, next)) setBillboards(draft, [...billboardsOf(draft), next]);
+      }
     }));
     return id;
   }
@@ -332,6 +358,7 @@ export default class EditorDocument {
       const removed = new Set(draft.entities.filter(entity => entity.roomId === roomId).map(entity => entity.id));
       const connections = new Set(draft.connections.filter(connection => connection.a.roomId === roomId || connection.b.roomId === roomId).map(connection => connection.id));
       draft.rooms = draft.rooms.filter(room => room.id !== roomId); draft.connections = draft.connections.filter(connection => !connections.has(connection.id));
+      setBillboards(draft, billboardsOf(draft).filter(board => board.roomId !== roomId));
       draft.entities = draft.entities.filter(entity => !removed.has(entity.id)); draft.mission.requiredEnemyIds = draft.mission.requiredEnemyIds.filter(id => !removed.has(id));
       if (draft.formatVersion !== 1) {
         const modern = modernize(draft), devices = new Set(modern.devices.filter(device => device.roomId === roomId).map(device => device.id));
@@ -405,6 +432,11 @@ export default class EditorDocument {
       if (updates.pitch !== undefined || updates.roll !== undefined) { modernize(draft); if (draft.formatVersion < 5) Object.assign(draft, { formatVersion: 4 }); }
       if (updates.endOffset !== undefined) { modernize(draft); if (draft.formatVersion < 5) Object.assign(draft, { formatVersion: 5 }); }
       Object.assign(draft.rooms.find(room => room.id === roomId) ?? {}, updates);
+      // Offsets follow the world's axes, so billboards are measured again after a turn.
+      const turned = draft.rooms.find(room => room.id === roomId);
+      if (turned && [turned.yaw - original.yaw, (turned.pitch ?? 0) - (original.pitch ?? 0), (turned.roll ?? 0) - (original.roll ?? 0)].some(Boolean)) {
+        for (const board of /** @type {readonly MutableBillboard[]} */ (billboardsOf(draft))) if (board.roomId === roomId) board.offset = billboardOffset(turned, board.face, toWorld(turned, toLocal(original, billboardCenter(original, board))));
+      }
     });
   }
   /** Precise, atomic stretching keeps openings aligned and rejects unsafe
@@ -596,7 +628,7 @@ export default class EditorDocument {
     let problem = ''; const clean = readPattern({ ...pattern, id, name: pattern.name.trim() }, (_field, message) => { problem ||= message; });
     if (!clean) throw new Error(problem);
     this.change(draft => {
-      const modern = /** @type {any} */ (modernize(draft)); modern.formatVersion = 19;
+      const modern = /** @type {any} */ (modernize(draft)); modern.formatVersion = Math.max(19, modern.formatVersion);
       modern.patterns = known ? modern.patterns.map((/** @type {any} */ entry) => entry.id === id ? clean : entry) : [...(modern.patterns ?? []), clean];
     });
     return id;
@@ -758,6 +790,8 @@ export default class EditorDocument {
     const story = storyOf(this.document);
     const log = story?.logs.find(log => log.id === id); if (log) return { ...log, kind: /** @type {const} */ ('log') };
     const survivor = story?.survivors.find(survivor => survivor.id === id); if (survivor) return { ...survivor, kind: /** @type {const} */ ('survivor') };
+    const board = billboardsOf(this.document).find(board => board.id === id), room = this.document.rooms.find(room => room.id === board?.roomId);
+    if (board) return { ...board, kind: /** @type {const} */ ('billboard'), position: /** @type {[number, number, number]} */ (room ? toLocal(room, billboardCenter(room, board)) : [0, 0, 0]) };
     throw new Error('Select mission content.');
   }
 
@@ -793,6 +827,7 @@ export default class EditorDocument {
     this.room(roomId); this.content(id);
     if (position.length !== 3 || !position.every(value => Number.isFinite(value) && Math.abs(value) <= 4096) || ![0, 90, 180, 270].includes(yaw)) throw new Error('Enter finite room-local coordinates and a quarter-turn spawn heading.');
     this.change(draft => {
+      if (moveBillboard(draft, id, toWorld(this.room(roomId), /** @type {[number, number, number]} */ ([...position])), roomId)) return;
       const value = placed(draft, id);
       if (!value) return;
       value.roomId = roomId; value.position = /** @type {[number, number, number]} */ ([...position]);
@@ -809,11 +844,13 @@ export default class EditorDocument {
     const room = this.room(roomId);
     const position = /** @type {[number, number, number]} */ (toLocal(room, world).map(value => Math.round(value / GRID) * GRID));
     const document = copy(this.document);
+    const errorOf = () => { const validation = validateLevelDocument(document); return validation.valid ? '' : validation.errors.slice(0, 3).map(issue => issue.message).join('\n'); };
+    const hung = moveBillboard(document, id, world, roomId);
+    if (hung) return { document, world: /** @type {number[]} */ (billboardCenter(hung.room, hung.board)), error: errorOf(), face: hung.board.face };
     const item = placed(document, id);
     if (!item) throw new Error('Select mission content.');
     item.roomId = roomId; item.position = position;
-    const validation = validateLevelDocument(document);
-    return { document, world: toWorld(room, position), error: validation.valid ? '' : validation.errors.slice(0, 3).map(issue => issue.message).join('\n') };
+    return { document, world: /** @type {number[]} */ (toWorld(room, position)), error: errorOf() };
   }
 
   /** A complete drag is one validated undo command. Preview and release share
@@ -830,6 +867,7 @@ export default class EditorDocument {
     const value = this.content(id);
     if (value.kind === 'spawn' || value.kind === 'exit') throw new Error('Move the required spawn or exit instead of deleting it.');
     this.change(draft => {
+      setBillboards(draft, billboardsOf(draft).filter(board => board.id !== id));
       draft.entities = draft.entities.filter(value => value.id !== id); draft.mission.requiredEnemyIds = draft.mission.requiredEnemyIds.filter(value => value !== id);
       if (draft.formatVersion !== 1) {
         // V3 allows removing the last relay/door without an invalid v2 shell.
@@ -842,6 +880,39 @@ export default class EditorDocument {
       const story = /** @type {MutableStory | undefined} */ (storyOf(draft));
       if (story) { story.logs = story.logs.filter(log => log.id !== id); story.survivors = story.survivors.filter(survivor => survivor.id !== id); }
     });
+  }
+
+  /** Where a point in a room falls on one of its walls. @param {string} roomId @param {Face} face @param {readonly number[]} [point] in the room's own coordinates @returns {[number, number]} */
+  wallOffset(roomId, face, point) {
+    const room = this.room(roomId);
+    return point ? billboardOffset(room, face, toWorld(room, /** @type {[number, number, number]} */ ([...point]))) : [0, 0];
+  }
+
+  /** Hang a billboard in the free spot nearest a point. The first one upgrades a draft to format 20.
+   * @param {string} roomId @param {Face} face @param {readonly number[] | undefined} point in the room's own coordinates
+   * @param {MutableBillboard['poster']} poster @param {MutableBillboard['width']} width @returns {string} its id */
+  addBillboard(roomId, face, point, poster, width) {
+    if (billboardsOf(this.document).length >= BILLBOARD_LIMIT) throw new Error(`A mine holds ${BILLBOARD_LIMIT} billboards. Take one down first.`);
+    if (!billboardWall(this.room(roomId), face)) throw new Error('Billboards hang on upright walls.');
+    const offset = billboardSpot(this.document, { roomId, face, width }, this.wallOffset(roomId, face, point)), id = nextId(this.document, 'billboard');
+    if (!offset) throw new Error('There is no free space on this wall for a billboard that size.');
+    this.change(draft => {
+      Object.assign(modernize(draft), { formatVersion: 20 });
+      setBillboards(draft, [...billboardsOf(draft), { id, roomId, face, offset, width, poster }]);
+    });
+    return id;
+  }
+
+  /** Change a billboard's poster or size. A bigger one moves over if it must.
+   * @param {string} id @param {{ poster?: MutableBillboard['poster'], width?: MutableBillboard['width'] }} fields */
+  updateBillboard(id, fields) {
+    const board = billboardsOf(this.document).find(board => board.id === id); if (!board) throw new Error('Select a billboard.');
+    const next = { ...board, ...fields };
+    if (next.width !== board.width) {
+      const offset = billboardSpot(this.document, next, board.offset); if (!offset) throw new Error('There is no free space on this wall for a billboard that size.');
+      next.offset = offset;
+    }
+    this.change(draft => setBillboards(draft, billboardsOf(draft).map(entry => entry.id === id ? next : entry)));
   }
 
   /** Place a data log or trapped miner. The first story edit upgrades to format 13.

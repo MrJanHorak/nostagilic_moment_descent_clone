@@ -1,5 +1,6 @@
 import { DOORS, PLACEABLE, build, closeDoorway, doorKind, doorwayAt, itemName, placeNear, previewBuild, roomName, setDoorKind, wallOptions, wallTitle } from './QuickBuild.js';
 import { faceLabel } from './EditorPicking.js';
+import { billboardWall } from '../core/levels/document/Billboard.js';
 import { FACES } from '../core/levels/document/LevelContent.js';
 import { connectableFace, portFrame } from '../core/levels/document/RoomMath.js';
 
@@ -10,7 +11,8 @@ import { connectableFace, portFrame } from '../core/levels/document/RoomMath.js'
 /** @typedef {{ kind: 'room' | 'wall' | 'content', roomId: string, face: Face | null, point: readonly number[], contentId: string, connectionId: string, count: number }} Picked */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, viewport: import('./EditorViewport.js').default, run: (action: () => void) => boolean,
  *   pick: (target: { roomId: string, face?: Face, contentId?: string, connectionId?: string }) => void,
- *   move: () => void, details: () => void, remove: () => void, resize: () => void, duplicate: () => void, playHere: () => void, more: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void }} BarActions */
+ *   move: () => void, details: () => void, remove: () => void, resize: () => void, duplicate: () => void, playHere: () => void, more: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void,
+ *   billboard: (target: import('./BillboardPanel.js').BillboardTarget) => void }} BarActions */
 /** @typedef {{ label: string, detail?: string, problem?: string, current?: boolean, preview?: string, action: () => void }} BarButton */
 
 export default class BuildBar {
@@ -92,7 +94,8 @@ export default class BuildBar {
       action: () => { let id = ''; if (run(() => { id = placeNear(get(), room.id, picked.point, entry.kind, entry.type); })) pick({ roomId: room.id, contentId: id }); } })) : [] };
     const hint = !connectableFace(room, face) ? 'Sloped sides stay solid. Build from either end of this tunnel.' : floor ? full ? 'Place something where you clicked. There is no space to dig here.' : 'Place something where you clicked, or dig down.'
       : doorway ? `Leads to ${roomName(model.room(doorway.other))}. ${full ? 'Choose a door. There is no space for more on this wall.' : 'Choose a door, or add more beside it.'}` : full ? all[0].problem : 'What goes behind this wall? The doorway is cut for you.';
-    const back = { label: '', buttons: [{ label: 'Paint…', detail: `Colours and patterns for this ${frame.axis !== 1 ? 'wall' : floor ? 'floor' : 'ceiling'}, or draw your own.`, action: () => this.actions.paint({ roomId: room.id, face }) }, { label: 'Whole room', detail: 'Pick the room itself: size, copy, delete.', action: () => pick({ roomId: room.id }) }, { label: 'All tools…', detail: 'Exact openings and everything else. Right-clicking does the same.', action: this.actions.more }] };
+    const back = { label: '', buttons: [{ label: 'Paint…', detail: `Colours and patterns for this ${frame.axis !== 1 ? 'wall' : floor ? 'floor' : 'ceiling'}, or draw your own.`, action: () => this.actions.paint({ roomId: room.id, face }) },
+      ...(billboardWall(room, face) ? [{ label: 'Billboard…', detail: 'Hang a poster on this wall. Only for show: nothing collides with it.', action: () => this.actions.billboard({ roomId: room.id, face, point: picked.point }) }] : []), { label: 'Whole room', detail: 'Pick the room itself: size, copy, delete.', action: () => pick({ roomId: room.id }) }, { label: 'All tools…', detail: 'Exact openings and everything else. Right-clicking does the same.', action: this.actions.more }] };
     return { title: wallTitle(model, target), hint, groups: [...(floor ? [place] : []), ...(doorway ? [door] : []), add, back] };
   }
 
@@ -100,8 +103,9 @@ export default class BuildBar {
   item(picked) {
     const { model: get, run } = this.actions, model = get(), content = /** @type {any} */ (model.content(picked.contentId)), fixed = content.kind === 'spawn' || content.kind === 'exit';
     const required = content.kind === 'enemy' && model.document.mission.requiredEnemyIds.includes(content.id);
-    return { title: `${itemName(content)} · ${roomName(model.room(content.roomId))}`, hint: fixed ? 'Move it to where the flight should begin or end.' : content.kind === 'relay' || content.kind === 'reactor' ? 'The pilot must deal with it before the exit opens.' : 'Click the floor to place something else.', groups: [{ label: '', buttons: [
-      { label: 'Move it', detail: 'Drag the coloured arrows in the view.', action: this.actions.move },
+    return { title: `${itemName(content)} · ${roomName(model.room(content.roomId))}`, hint: content.kind === 'billboard' ? 'Only for show: nothing collides with it.' : fixed ? 'Move it to where the flight should begin or end.' : content.kind === 'relay' || content.kind === 'reactor' ? 'The pilot must deal with it before the exit opens.' : 'Click the floor to place something else.', groups: [{ label: '', buttons: [
+      { label: 'Move it', detail: content.kind === 'billboard' ? 'Drag the arrows: along the wall, or across to another one.' : 'Drag the coloured arrows in the view.', action: this.actions.move },
+      ...(content.kind === 'billboard' ? [{ label: 'Poster and size…', action: () => this.actions.billboard({ roomId: content.roomId, face: content.face, id: content.id }) }] : []),
       ...(content.kind === 'enemy' ? [{ label: 'Must be destroyed', detail: required ? 'The exit stays shut until it is destroyed. Press to make it optional.' : 'It can be left alone. Press to keep the exit shut until it is destroyed.', current: required,
         action: () => { run(() => get().updateContent(content.id, content.roomId, content.position, !required)); } }] : []),
       ...(content.kind === 'log' || content.kind === 'survivor' || content.kind === 'reactor' ? [{ label: content.kind === 'log' ? 'Write the text…' : content.kind === 'survivor' ? 'Name them…' : 'Strength…', action: this.actions.details }] : []),

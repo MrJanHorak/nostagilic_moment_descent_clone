@@ -50,6 +50,12 @@ Click a wall and press **Paint…** in the bar under the view. The view turns to
 
 A mine holds 12 patterns. Ones you drew before appear under **From your other mines**. In a headset, **Paint it** in the wall menu uses the same patterns; drawing is done on the page.
 
+## Put up a billboard
+
+Click a wall and press **Billboard…** in the bar under the view, then press a poster. It hangs where you clicked, or in the nearest free spot. Press another poster or a size to change it. Click a billboard later to move it, change it or delete it; dragged across the room, it hangs on the nearest wall.
+
+Billboards are only for show: ships fly past them and nothing collides with them. A doorway cannot be cut through one, so move it first. A mine holds 24. In a headset, choose **Put up a billboard** in the wall menu.
+
 ## 4. Place an enemy
 
 Click the floor of a room and press **Scout**, **Fighter**, **Bomber**, **Destroyer** or **Boss**. The exit stays shut until every robot marked **Must be destroyed** is gone; click a robot to change that. **Move it** shows arrows to drag.

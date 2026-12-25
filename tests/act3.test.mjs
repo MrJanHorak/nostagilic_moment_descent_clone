@@ -23,7 +23,7 @@ test('Act 3 missions 09–11 close the campaign with two bosses and a final choi
   const bosses = id => campaignDocuments.find(value => value.id === id).entities.filter(entity => entity.type === 'boss').map(entity => entity.id);
   assert.deepEqual(bosses('breaker-yard'), ['warden']); assert.deepEqual(bosses('core-of-the-matter'), ['executor']);
   const final = campaign.at(-1);
-  assert.equal(final.sourceDocument.formatVersion, 18);
+  assert.equal(final.sourceDocument.formatVersion, 20);
   assert.deepEqual(final.mission.choice.deviceIds, [FINAL_CHOICE.free, FINAL_CHOICE.destroy]);
 });
 

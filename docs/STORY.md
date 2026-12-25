@@ -33,6 +33,7 @@ Radio lines are short (at most 280 characters) and never name keys, since contro
 2. **Radio** during the flight: what Vey sees, what FOREMAN will admit.
 3. **Logs and miners** off the main route: what really happened.
 4. **The map itself.** Since December 24 each mission has its own shape, and the shape carries the beat: the Ridge is far bigger than anyone told Vey; the ladle keeps the lower heaters warm for people FOREMAN has not mentioned yet; the fabricator's escape runs under its own production line, past finished units.
+5. **Billboards.** Invented adverts on the walls (`core/BillboardPosters.js`). They are the Consortium's public voice: cheerful, and never quite denying anything. Act 1 shows the company as it likes to be seen; Asset Protection's posters appear from Asterion Deepworks on; Kestrel's own docks carry Kestrel's sign. Nothing on a billboard is needed to finish a mission.
 
 What the player should know, and when:
 

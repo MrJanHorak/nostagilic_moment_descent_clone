@@ -9,11 +9,12 @@ import movingDay from './documents/moving-day.v18.json' with { type: 'json' };
 import deadSignal from './documents/dead-signal.v18.json' with { type: 'json' };
 import breakerYard from './documents/breaker-yard.v18.json' with { type: 'json' };
 import coreOfTheMatter from './documents/core-of-the-matter.v18.json' with { type: 'json' };
+import withBillboards from './CampaignBillboards.js';
 import compileLevelDocument from './document/compileLevelDocument.js';
 
 // Act 1: missions 1–4. Act 2: The Seal (5) and missions 6–8, built by scripts/build-act2.mjs.
 // Act 3: missions 9–11, built by scripts/build-act3.mjs; the last one ends the campaign.
-export const campaignDocuments = Object.freeze([signal, vector, reactor, deepworks, seal, witness, fabricator, movingDay, deadSignal, breakerYard, coreOfTheMatter]);
+export const campaignDocuments = Object.freeze([signal, vector, reactor, deepworks, seal, witness, fabricator, movingDay, deadSignal, breakerYard, coreOfTheMatter].map(withBillboards));
 const briefings = [
   'Kestrel Salvage has a simple contract: the Ridge relay went dark nine days ago and the Consortium wants it back. Shoot the striped door to get in, restore the Signal uplink, and see what is behind the gate it opens. Then switch on the Ridge mast, high on the west side of the Drowned hall, and leave by the Ridge lift, low on the east side. Something wakes when the mast does. Fights are optional; doorways are cover. Look for odd wall seams, collect data logs, and fly close to stranded miners: they count only if you reach the exit.',
   'Take the lift field down, climb the shaft and unlock the Extraction controls. The way out runs through the Casting hall: its whole floor is molten, so stay high. Release the ladle to drop the field on the Slag chute, then fight across the hall and down the slope to the Freight lift. A fabricator in the Slag gallery prints scouts until it runs dry. When a bomber marks a circle, leave it. Dispatch, data logs and stranded miners are worth the detour.',
