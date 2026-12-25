@@ -6,14 +6,15 @@ import { faceLabel, placementPosition } from './EditorPicking.js';
 import { FACES, ROOM_LABEL_LIMIT, STORY_LIMITS, openingRules } from '../core/levels/document/LevelContent.js';
 import { connectableFace, portFrame, openingFrame, toWorld } from '../core/levels/document/RoomMath.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
+import { billboardWall } from '../core/levels/document/Billboard.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
 import { GENERATOR_FIELDS } from './RelayRulesDialog.js';
 
 /** @param {import('./EditorPicking.js').ViewportTarget} target
  * @param {{model: EditorDocument, viewport: import('./EditorViewport.js').default, menu: import('./ViewportMenu.js').default,
- * commit: (action: () => void) => void, select: (target: import('./EditorPicking.js').ViewportTarget) => void, inspect: () => void, moveSelected: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void,
+ * commit: (action: () => void) => void, select: (target: import('./EditorPicking.js').ViewportTarget) => void, inspect: () => void, moveSelected: () => void, paint: (target: import('./PaintPanel.js').PaintTarget) => void, billboard: (target: import('./BillboardPanel.js').BillboardTarget) => void,
  * group?: () => string[], deleteGroup?: () => void}} context */
-export default function openContextActions(target, { model, viewport, menu, commit, select, inspect, moveSelected, paint, group = () => [], deleteGroup }) {
+export default function openContextActions(target, { model, viewport, menu, commit, select, inspect, moveSelected, paint, billboard, group = () => [], deleteGroup }) {
   const room = model.room(target.roomId), face = target.face;
   const worldPoint = toWorld(room, /** @type {[number, number, number]} */ (target.localPoint));
   const links = face ? model.document.connections.filter(link => [link.a, link.b].some(end => end.roomId === room.id && end.port === face)) : [];
@@ -76,12 +77,14 @@ export default function openContextActions(target, { model, viewport, menu, comm
       ], values => commit(() => model.updateStoryItem(content.id, values)), 'Save log') }] : []),
       ...(content.kind === 'survivor' ? [{ label: 'Rename miner…', action: () => menu.form(`Rename ${content.id}`, 'Shown when the pilot rescues them.', [
         { id: 'name', label: 'Miner name', value: content.name, maxLength: STORY_LIMITS.name },
-      ], values => commit(() => model.updateStoryItem(content.id, values)), 'Save name') }] : []), { label: 'Delete selected item', disabled: protectedContent,
+      ], values => commit(() => model.updateStoryItem(content.id, values)), 'Save name') }] : []),
+      ...(content.kind === 'billboard' ? [{ label: 'Poster and size…', action: () => billboard({ roomId: content.roomId, face: content.face, id: content.id }) }] : []), { label: 'Delete selected item', disabled: protectedContent,
       reason: protectedContent ? 'Move the unique spawn or exit instead of deleting it.' : undefined,
       action: () => commit(() => model.checked(candidate => candidate.deleteContent(content.id))) });
   }
   if (face) actions.push(
     { label: 'Paint this wall…', action: () => paint({ roomId: room.id, face: face ?? null }), section: 'Wall' },
+    ...(billboardWall(room, face) ? [{ label: 'Put up a billboard…', action: () => billboard({ roomId: room.id, face, point: target.localPoint }) }] : []),
     ...(canAttach ? [{ label: 'Connect to existing room…', action: () => connectionDialog(room.id, face, model, menu, commit, worldPoint) }] : []),
     ...(connection ? [{ label: 'Add or edit door…', action: () => doorDialog(connection.id, model, menu, commit) }, { label: 'Use full shared opening', action: () => commit(() => model.fitOpening(connection.id)) }] : []),
     { label: 'Opening and door…', action: opening, disabled: !connection, reason: !connection ? canAttach ? 'Attach a neighbor here, or use Connections to join existing touching rooms.' : sideReason : undefined },

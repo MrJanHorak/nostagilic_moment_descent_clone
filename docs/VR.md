@@ -85,7 +85,7 @@ Choose **Build levels in VR** on the main menu (next to **Enter VR**), or open t
 
 | Control | Action |
 | --- | --- |
-| Right trigger on a wall, floor or ceiling | Menu: hallway, room, cavern, ramps and bends (shafts on a floor or ceiling), a hallway straight to the room it faces, its doorway, and **Paint it** for its pattern |
+| Right trigger on a wall, floor or ceiling | Menu: hallway, room, cavern, ramps and bends (shafts on a floor or ceiling), a hallway straight to the room it faces, its doorway, **Paint it** for its pattern, and **Put up a billboard** |
 | Right trigger on a doorway's frame or a door | Menu: open, shoot to open, opens with a relay, force field, hidden door, wall it up |
 | Right trigger on an item (hold) | Carry it; let go to place it |
 | Right stick ↑ ↓ while carrying | Push away, pull closer |

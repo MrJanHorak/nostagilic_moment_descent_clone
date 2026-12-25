@@ -40,7 +40,7 @@ test('designer polish: shortcuts, named undo, multi-select, room names, first-ru
   await openFromStart(page, 'Signal Breach');
   await page.locator('#room-label').fill('Repair alcove'); await page.locator('#room-label').press('Enter');
   await expect(page.locator('#inspector-selection')).toHaveText('Repair alcove (repair-alcove) · Room');
-  await expect(page.locator('#format-version')).toContainText('Format 18');
+  await expect(page.locator('#format-version')).toContainText('Format 20');
   await expect(page.getByRole('button', { name: 'Undo', exact: true })).toHaveAttribute('title', 'Undo: Rename repair-alcove (Ctrl+Z)');
 
   await page.getByRole('button', { name: 'Scene browser', exact: true }).click();

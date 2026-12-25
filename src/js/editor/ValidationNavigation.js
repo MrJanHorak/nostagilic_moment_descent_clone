@@ -1,4 +1,5 @@
 import { FACES } from '../core/levels/document/LevelContent.js';
+import { billboardsOf } from '../core/levels/document/Billboard.js';
 import { storyOf } from './StoryContent.js';
 
 /** @typedef {{roomId: string, face?: import('../levelDocument.js').Face, contentId?: string, connectionId?: string}} ValidationTarget */
@@ -14,7 +15,7 @@ export function validationTarget(document, path) {
   /** @param {string | undefined} id */
   const content = id => {
     const story = storyOf(document);
-    const item = id === '@spawn' ? document.playerSpawn : [...document.entities, ...devices, ...(story ? [...story.logs, ...story.survivors] : [])].find(item => item.id === id);
+    const item = id === '@spawn' ? document.playerSpawn : [...document.entities, ...devices, ...(story ? [...story.logs, ...story.survivors] : []), ...billboardsOf(document)].find(item => item.id === id);
     return item && document.rooms.some(room => room.id === item.roomId) ? { roomId: item.roomId, contentId: id } : null;
   };
   /** @param {import('../levelDocument.js').ConnectionDocument | undefined} link @param {string} [side] */
@@ -24,7 +25,7 @@ export function validationTarget(document, path) {
     const end = [preferred, other].find(end => document.rooms.some(room => room.id === end.roomId));
     return end ? { roomId: end.roomId, face: end.port, connectionId: link.id } : null;
   };
-  const indexed = path.match(/^\$\.(rooms|connections|entities|devices|doors)\[(\d+)\](?=\.|\[|$)/);
+  const indexed = path.match(/^\$\.(rooms|connections|entities|devices|doors|billboards)\[(\d+)\](?=\.|\[|$)/);
   if (indexed) {
     const index = Number(indexed[2]);
     switch (indexed[1]) {
@@ -35,6 +36,7 @@ export function validationTarget(document, path) {
       }
       case 'entities': return content(document.entities[index]?.id);
       case 'devices': return content(devices[index]?.id);
+      case 'billboards': return content(billboardsOf(document)[index]?.id);
       case 'connections': return connection(document.connections[index], path.match(/\]\.([ab])(?:\.|$)/)?.[1]);
       case 'doors': {
         const door = doors[index];

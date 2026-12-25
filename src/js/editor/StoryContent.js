@@ -7,7 +7,7 @@
 
 /** @param {LevelDocument} document @returns {import('../levelDocument.js').StoryDocument | undefined} */
 export function storyOf(document) {
-  return document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18 || document.formatVersion === 19 ? document.story : undefined;
+  return document.formatVersion === 13 || document.formatVersion === 14 || document.formatVersion === 15 || document.formatVersion === 16 || document.formatVersion === 17 || document.formatVersion === 18 || document.formatVersion === 19 || document.formatVersion === 20 ? document.story : undefined;
 }
 
 /** Data logs and trapped miners as kind-tagged placements, in document order.

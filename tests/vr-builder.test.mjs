@@ -206,6 +206,18 @@ test('VR building: paint a wall with a ready finish or a pattern drawn on the pa
   builder.open('paint'); builder.choose('build:paint:panels'); assert.equal(model.document.rooms[0].surfaces.positiveX.pattern, 'panels');
 });
 
+test('VR building: put up a billboard, change its poster, and take it back', () => {
+  const { builder, model, viewport, aimAt } = fakeBuilder(); wear(builder);
+  viewport.walls.push(wallMesh(model, 'room-1', 'positiveX')); aimAt([8, 0, 0]); builder.point(); builder.act('fire');
+  assert.ok(builder.content('wall').items.some(item => item.action === 'build:poster'));
+  builder.choose('build:poster'); assert.equal(builder.page, 'poster'); builder.choose('build:poster:coffee'); assert.equal(builder.page, '');
+  const [board] = model.document.billboards; assert.equal(board.poster, 'coffee'); assert.equal(board.face, 'positiveX'); assert.ok(model.validation.valid);
+  builder.subject = { id: board.id, point: [0, 0, 0] }; assert.ok(builder.content('item').items.some(item => item.action === 'build:poster'));
+  builder.choose('build:poster:air'); assert.equal(model.document.billboards[0].poster, 'air'); assert.equal(model.document.billboards.length, 1);
+  assert.deepEqual(carryTarget(model, board.id, [7, 1, 0], 'room-1'), { roomId: 'room-1', world: [7, 1, 0] }, 'it is carried by hand and finds the wall itself');
+  builder.act('weaponNext'); builder.act('weaponNext'); assert.equal(model.document.billboards, undefined);
+});
+
 test('VR building: an item in front of a wall is carried, not built on; a doorway frame means the doorway', () => {
   const { builder, model, scout, viewport, aimAt, marker } = fakeBuilder(); wear(builder);
   viewport.walls.push(wallMesh(model, 'room-1', 'positiveX'), wallMesh(model, 'room-1', 'negativeZ'));

@@ -253,6 +253,7 @@ main #tutorial { position: absolute; top: 56px; right: 12px; z-index: 30; width:
 .paint-swatch[aria-pressed="true"] { border-color: #ffc16e; box-shadow: 0 0 0 1px #ffc16e; }
 .paint-new { justify-content: center; border-style: dashed; border-color: #e7b164; color: #ffd9a0; min-height: 78px; }
 .paint-panel .popover-buttons { margin-top: 10px; flex-wrap: wrap; }
+.viewport-popover .poster-grid { grid-template-columns: repeat(3, 1fr); max-height: min(52vh, 430px); overflow-y: auto; margin-top: 10px; }
 .pattern-board { width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 16px 20px; border: 1px solid #41576b; border-radius: 10px; background: #14202c; color: #dbe5ed; box-shadow: 0 24px 80px #000c; overflow: auto; }
 .pattern-board::backdrop { background: #070c12cc; }
 .pattern-board h2 { margin: 0; font-size: 21px; color: #fff; letter-spacing: 0; } .pattern-board h3 { margin: 12px 0 5px; font-size: 12px; color: #8fd0d6; font-weight: 600; } .board-right h3:first-child { margin-top: 0; }

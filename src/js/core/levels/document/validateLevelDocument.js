@@ -1,6 +1,7 @@
 import { enemyTypes } from '../../../entities/EnemyTypes.js';
 import { AUTHORED_PICKUPS, FACES, GRID, LIMITS, ROOM_LABEL_LIMIT, STORY_LIMITS, documentLimits, openingRules, MATERIALS, SURFACE_PATTERNS } from './LevelContent.js';
 import validateSemantics from './validateSemantics.js';
+import { BILLBOARD_GRID, BILLBOARD_LIMIT, BILLBOARD_WIDTHS, POSTER_IDS } from './Billboard.js';
 import { PATTERN_LIMITS, isCustomPattern, patternRef, readPattern } from './CustomPattern.js';
 
 class Reader {
@@ -303,9 +304,9 @@ export function validateLevelDraft(input) { return readLevelDocument(input, fals
 function readLevelDocument(input, semantics) {
   const reader = new Reader(); inspectJSON(input, reader);
   if (reader.errors.length) return { valid: false, errors: reader.errors };
-  const root = reader.object(input, '$', ['formatVersion', 'id', 'name', 'rooms', 'connections', 'playerSpawn', 'entities', 'mission', 'combat', 'devices', 'doors', 'story', 'generators', 'patterns']);
+  const root = reader.object(input, '$', ['formatVersion', 'id', 'name', 'rooms', 'connections', 'playerSpawn', 'entities', 'mission', 'combat', 'devices', 'doors', 'story', 'generators', 'patterns', 'billboards']);
   if (!root) return { valid: false, errors: reader.errors };
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–19 is supported');
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].includes(/** @type {number} */ (root.formatVersion))) reader.issue('$.formatVersion', 'version', 'Only level formatVersion 1–20 is supported');
   const version = Number(root.formatVersion), expanded = version >= 6, limits = documentLimits(expanded ? 6 : 1);
   const shaped = root.formatVersion === 5 || expanded, oriented = root.formatVersion === 4 || shaped, modern = root.formatVersion === 3 || oriented, relay = root.formatVersion === 2 || modern;
   if (!relay) for (const key of ['devices', 'doors']) if (key in root) reader.issue(`$.${key}`, 'field', 'Devices and doors require formatVersion 2');
@@ -343,6 +344,17 @@ function readLevelDocument(input, semantics) {
   const drawn = new Set(patterns.map(pattern => patternRef(pattern.id)));
   if (version >= 19) for (const [i, room] of rooms.entries()) for (const [face, style] of Object.entries(room.surfaces ?? {})) {
     if (isCustomPattern(style.pattern) && !drawn.has(style.pattern)) reader.issue(`$.rooms[${i}].surfaces.${face}.pattern`, 'reference', `Unknown wall pattern ${style.pattern.slice(0, 40)}`);
+  }
+  // Version 20: billboards. A level names one of the game's posters; it cannot bring a picture.
+  if ('billboards' in root && version < 20) reader.issue('$.billboards', 'version', 'Billboards require formatVersion 20');
+  /** @type {import('../../../levelDocument.js').BillboardDocument[]} */ const billboards = [];
+  if (version >= 20 && 'billboards' in root) for (const [i, value] of (reader.array(root.billboards, '$.billboards', BILLBOARD_LIMIT) ?? []).entries()) {
+    const path = `$.billboards[${i}]`, object = reader.object(value, path, ['id', 'roomId', 'face', 'offset', 'width', 'poster']); if (!object) continue;
+    const id = reader.text(object.id, `${path}.id`, 64, true), roomId = reader.text(object.roomId, `${path}.roomId`, 64, true);
+    const face = reader.choice(object.face, FACES, `${path}.face`), width = reader.choice(object.width, BILLBOARD_WIDTHS, `${path}.width`), poster = reader.choice(object.poster, POSTER_IDS, `${path}.poster`);
+    const at = reader.array(object.offset, `${path}.offset`, 2) ?? [], u = reader.number(at[0], `${path}.offset[0]`, -128, 128), v = reader.number(at[1], `${path}.offset[1]`, -128, 128);
+    if (u !== null && v !== null && [u, v].some(number => !Number.isInteger(number / BILLBOARD_GRID))) { reader.issue(`${path}.offset`, 'grid', `Expected multiples of ${BILLBOARD_GRID} world units`); continue; }
+    if (id && roomId && face && width && poster && u !== null && v !== null) billboards.push({ id, roomId, face, offset: [u, v], width, poster });
   }
   const story = version >= 13 && 'story' in root ? readStory(root.story, '$.story', reader) : null;
   if (!rooms.length) reader.issue('$.rooms', 'rooms', 'At least one room is required');
@@ -390,8 +402,8 @@ function readLevelDocument(input, semantics) {
   /** @type {import('../../../levelDocument.js').LevelDocument} */
   const document = relay
     ? version >= 13
-      ? { ...base, formatVersion: version >= 19 ? 19 : version >= 18 ? 18 : version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
-        ...(escape ? { escape } : {}), ...(linkedRelays.length ? { linkedRelays } : {}), ...(choice ? { choice } : {}) }, ...(story ? { story } : {}), ...(generators.length ? { generators } : {}), ...(patterns.length ? { patterns } : {}) }
+      ? { ...base, formatVersion: version >= 20 ? 20 : version >= 19 ? 19 : version >= 18 ? 18 : version >= 17 ? 17 : version >= 16 ? 16 : version >= 15 ? 15 : version === 14 ? 14 : 13, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId,
+        ...(escape ? { escape } : {}), ...(linkedRelays.length ? { linkedRelays } : {}), ...(choice ? { choice } : {}) }, ...(story ? { story } : {}), ...(generators.length ? { generators } : {}), ...(patterns.length ? { patterns } : {}), ...(billboards.length ? { billboards } : {}) }
       : { ...base, formatVersion: version === 12 ? 12 : version === 11 ? 11 : version === 10 ? 10 : version === 9 ? 9 : version === 8 ? 8 : version === 7 ? 7 : expanded ? 6 : shaped ? 5 : oriented ? 4 : modern ? 3 : 2, devices, doors, mission: { type: 'relay-clear-and-exit', requiredEnemyIds, requiredDeviceIds, exitId, ...(escape ? { escape } : {}) } }
     : { ...base, formatVersion: 1, mission: { type: 'clear-and-exit', requiredEnemyIds, exitId } };
   if (semantics) validateSemantics(document, (path, code, message) => reader.issue(path, code, message));

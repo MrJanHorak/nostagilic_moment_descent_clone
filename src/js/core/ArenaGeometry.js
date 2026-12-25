@@ -9,6 +9,7 @@ import { buildSlidingDoor } from './SlidingDoor.js';
 import { buildForceField } from './ForceField.js';
 import { buildReactor } from './Reactor.js';
 import interiorDetails from './InteriorDetails.js';
+import buildBillboards from './Billboards.js';
 
 // Geometry stays at identity world transform. Keep the complete small arena loaded.
 /** @param {import('../levelDocument.js').ArenaLevel} level */
@@ -46,6 +47,7 @@ export default function buildArena(level) {
     for (const door of level.doors ?? []) if (door.sliding) buildSlidingDoor(group, colliders, door, materialFor, doorLayouts(level.sourceDocument, door));
     for (const door of level.doors ?? []) if (door.kind === 'force-field') buildForceField(group, colliders, door);
     interiorDetails(group, level, materialFor);
+    buildBillboards(group, level.sourceDocument);
     group.add(new THREE.HemisphereLight(0xe4f4ff, 0x394455, 2));
     for (const device of level.devices ?? []) {
       if (device.kind === 'reactor') { buildReactor(group, colliders, device); continue; }

@@ -7,6 +7,9 @@ import storyDialog from './StoryDialog.js';
 import campaignDialog from './CampaignDialog.js';
 import openPaintPanel, { FINISH_NAMES } from './PaintPanel.js';
 import PatternShelf from './PatternShelf.js';
+import openBillboardPanel from './BillboardPanel.js';
+import { POSTERS, billboardsOf } from '../core/levels/document/Billboard.js';
+import { loadFonts } from '../ui/LoadingScreen.js';
 import { patternRef, patternsOf } from '../core/levels/document/CustomPattern.js';
 import UserCampaignLibrary from '../core/UserCampaignLibrary.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
@@ -20,6 +23,7 @@ import openResizeDialog from './ResizeDialog.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
 import deepworks from '../core/levels/documents/asterion-deepworks.v18.json';
 import sample from '../core/levels/documents/signal-breach.v18.json';
+import withBillboards from '../core/levels/CampaignBillboards.js';
 import ViewportMenu from './ViewportMenu.js';
 import openContextActions from './ContextActions.js';
 import EditorDraftStore from './EditorDraftStore.js';
@@ -297,7 +301,7 @@ function selectTarget(target) {
 /** The full tool list for a target. @param {import('./EditorPicking.js').ViewportTarget} target */
 function openTools(target) {
   if (!inSelection(target)) selectTarget(target);
-  if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), paint, moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection });
+  if (menu) openContextActions(target, { model, viewport, menu, commit, select: selectTarget, inspect: () => setInspector(selectionKind), paint, billboard, moveSelected: () => setToolMode('translate'), group: () => group.size ? selection() : [], deleteGroup: deleteSelection });
 }
 const viewport = new EditorViewport(element('viewport'), id => { group.clear(); selectedId = id; selectionKind = 'room'; selectedFace = null; refresh(false); }, (id, values) => perform(() => {
   const room = model.room(id), moved = values.position && values.position.some((value, axis) => value !== room.position[axis]);
@@ -326,7 +330,7 @@ const buildBar = new BuildBar(element('build-bar'), {
   run: action => { try { commit(action); return true; } catch (error) { buildBar.say(plainProblem(error), true); return false; } },
   pick: target => selectTarget({ localPoint: target.face ? toLocal(model.room(target.roomId), portFrame(model.room(target.roomId), target.face).center) : [0, 0, 0], clientX: 0, clientY: 0, ...target }),
   move: () => setToolMode('translate'), details: () => setInspector('content'), remove: () => deleteSelection(),
-  resize: () => button('resize-room').click(), duplicate: () => button('duplicate-room').click(), playHere: () => button('playtest-here').click(), paint: target => paint(target),
+  resize: () => button('resize-room').click(), duplicate: () => button('duplicate-room').click(), playHere: () => button('playtest-here').click(), paint: target => paint(target), billboard: target => billboard(target),
   more: () => { const target = viewport.keyboardTarget(); if (target) openTools({ ...target, localPoint: selectionKind === 'wall' ? [...pickedPoint] : target.localPoint }); },
 });
 
@@ -348,7 +352,7 @@ function refresh(rebuild = true) {
   input('name').value = model.document.name;
   const saveState = saveStateLabel({ dirty: model.dirty, draftSaved: lastDraftSaved, draftAvailable: !!drafts.storage, lastExportAt: exportLog.get(model.document.id), now: Date.now() });
   element('save-state').textContent = saveState.text; element('save-state').dataset.tone = saveState.tone;
-  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 19 ? ' · Your own wall patterns' : model.document.formatVersion >= 18 ? ' · Eight-sided rooms' : model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
+  element('format-version').textContent = `Format ${model.document.formatVersion}${model.document.formatVersion >= 20 ? ' · Billboards' : model.document.formatVersion >= 19 ? ' · Your own wall patterns' : model.document.formatVersion >= 18 ? ' · Eight-sided rooms' : model.document.formatVersion >= 17 ? ' · Choice relays' : model.document.formatVersion >= 16 ? ' · Robot generators' : model.document.formatVersion >= 15 ? ' · Linked relays for team missions' : model.document.formatVersion >= 14 ? ' · Room names and story' : model.document.formatVersion >= 13 ? ' · Story: radio messages, data logs and miners' : model.document.formatVersion >= 12 ? ' · Destructible reactors and escape' : model.document.formatVersion >= 11 ? ' · Relay force fields and reactor escape' : model.document.formatVersion >= 10 ? ' · Reactor escape countdown' : model.document.formatVersion >= 9 ? ' · Lava, water and sliding doors' : model.document.formatVersion >= 8 ? ' · Sliding and concealed doors' : model.document.formatVersion === 7 ? ' · Shared openings and loop connections' : model.document.formatVersion >= 6 ? ' · Expanded dimensions and 256 rooms' : model.document.formatVersion === 5 ? ' · Supports sloped and diagonal corridors' : model.document.formatVersion === 4 ? ' · Supports pitch, roll, offset openings and face styles' : model.document.formatVersion === 3 ? ' · Supports offset openings and face styles' : ''}`;
   element('room-count').textContent = `${model.document.rooms.length} / ${EXPANDED_LIMITS.rooms}`;
   button('undo').disabled = !model.past.length; button('redo').disabled = !model.future.length;
   button('undo').title = model.undoLabel ? `Undo: ${model.undoLabel} (Ctrl+Z)` : 'Nothing to undo';
@@ -383,6 +387,7 @@ function refresh(rebuild = true) {
     ...model.document.entities.map(entity => ({ id: entity.id, text: `${entity.id} · ${entity.kind} · ${entity.roomId}` })),
     ...(model.document.formatVersion !== 1 ? model.document.devices.map(device => ({ id: device.id, text: `${device.id} · ${device.kind ?? 'relay'} · ${device.roomId}` })) : []),
     ...storyPlacements(model.document).map(item => ({ id: item.id, text: item.kind === 'log' ? `${item.id} · data log “${item.title}” · ${item.roomId}` : `${item.id} · miner ${item.name} · ${item.roomId}` })),
+    ...billboardsOf(model.document).map(board => ({ id: board.id, text: `${board.id} · “${POSTERS[board.poster]}” · ${board.roomId}` })),
   ];
   if (!content.some(value => value.id === selectedContentId)) selectedContentId = '@spawn';
   element('entities').replaceChildren(...content.map(value => {
@@ -539,6 +544,13 @@ function paint(target) {
   if (!menu) return; menu.close(false); viewport.showPaint(true, target.roomId, target.face); positionMenu(); // Turn first: moving the view closes menus.
   openPaintPanel({ menu, model: () => model, shelf: patternShelf, run: commit }, target); viewport.controls.enabled = false;
 }
+/** @param {import('./BillboardPanel.js').BillboardTarget} target */
+function billboard(target) {
+  if (!menu) return; menu.close(false); viewport.showPaint(true, target.roomId, target.face); positionMenu();
+  openBillboardPanel({ menu, model: () => model, run: commit }, target); viewport.controls.enabled = false;
+}
+// Posters drawn before the game's own type arrived are drawn again with it.
+loadFonts().then(() => { if (billboardsOf(model.document).length && !viewport.presenting) viewport.show(model.document); });
 element('paint-wall').onclick = () => paint({ roomId: selectedId, face: selectedFace });
 element('reset-surface').onclick = () => perform(() => model.resetSurface(selectedId, /** @type {import('../levelDocument.js').Face | 'all'} */ (select('surface-face').value)));
 element('add-content').onclick = () => perform(() => {
@@ -655,7 +667,7 @@ const startScreen = new StartScreen({
   resume: () => button('restore-draft').click(),
   starter: world => { openWorld(world.document, world.ideas); },
   blank: () => { openWorld(createDocument()); },
-  example: key => { openWorld(key === 'sample' ? sample : deepworks); },
+  example: key => { openWorld(withBillboards(key === 'sample' ? sample : deepworks)); },
   importFile: () => input('file').click(),
   open: key => { location.assign(`/editor.html?level=${encodeURIComponent(key)}`); },
 });

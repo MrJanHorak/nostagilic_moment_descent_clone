@@ -10,7 +10,7 @@ All base fields below are required. Later version sections describe optional fie
 
 | Field | Contents |
 | --- | --- |
-| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, `12` for destructible reactors, `18` for eight-sided rooms, `19` for drawn wall patterns (see the version sections below); unknown versions are rejected |
+| `formatVersion` | Literal `1` for the base format, `2` for relays, `3` for openings/styles, `4` for orientation, `5` for shaped corridors, `6` for expanded authoring, `7` for shared/multiple openings, `8` for sliding/shot/concealed doors, `9` for lava/water, `10` for escape countdowns, `11` for fields, `12` for destructible reactors, `18` for eight-sided rooms, `19` for drawn wall patterns, `20` for billboards (see the version sections below); unknown versions are rejected |
 | `id`, `name` | Stable document identity and display name |
 | `rooms` | Room/prefab definitions |
 | `connections` | Named face ports and an opening size; v1/v2 use centered ports, v3 supports offsets |
@@ -355,3 +355,18 @@ Every mission uses it. `node scripts/angle-missions.mjs` writes the `.v18.json` 
 - **Use:** a face says `"pattern": "@pattern-1"`. A name that is not in `patterns` is refused.
 - **On the wall:** tiles are laid out from the wall, not the world, so both ends match and a drawing reads the right way round from inside the room (`core/PaintedWalls.js`). Hidden doors carry on the drawing of the wall on each side. Angled corners and sloped tunnels carry it too.
 - **Paint:** worn and grimy like the built-in finishes (`paintPixels` in `core/SurfaceTextures.js`). Walls that share a pattern and a colour share one 256-pixel texture.
+
+## Version 20: billboards
+
+`billboards` hangs up to 24 posters on upright walls. A billboard names one of the game's own posters, never an image or a link, so a shared level cannot bring in a picture nobody has looked at.
+
+```json
+"billboards": [{ "id": "billboard-1", "roomId": "arrival", "face": "negativeX", "offset": [-5.5, 0], "width": 6, "poster": "safety" }]
+```
+
+- **`width`:** 4, 6, 8 or 12 units. The height is half of that.
+- **`offset`:** from the middle of the wall, along the same world axes as an opening's offset, in steps of 0.25.
+- **`poster`:** a name from `POSTERS` in `levels/document/Billboard.js`. To add one, add its name there and its drawing in `core/BillboardPosters.js`.
+- **Where:** 0.25 clear of the wall's edges, angled corners, doorways and other billboards. Not on floors, ceilings or sloped sides.
+- **In flight:** the frame stands off the wall by less than a ship's radius, so it has no collider and changes neither flights nor replays (`core/Billboards.js`).
+- **Campaign:** the missions' billboards are listed in `levels/CampaignBillboards.js` and added as the missions load, so the build scripts cannot lose them.

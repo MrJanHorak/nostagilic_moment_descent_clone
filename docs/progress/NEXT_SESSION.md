@@ -2,9 +2,19 @@
 
 Updated with Crossfire Relay, stronger tactics and durability/salvage/weapons after implementation baseline `164bf41` (October 21) and documentation commit `5a044ec`. Start with the [current roadmap](../ROADMAP.md); the October 14 [assessment](../PROJECT_ASSESSMENT.md) and older checkpoint reports describe history.
 
+## December 24: billboards
+
+On branch `billboards`. Format 20; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-20-billboards) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#put-up-a-billboard).
+- **Ten invented posters** drawn on a canvas (`core/BillboardPosters.js`), framed and hung by `core/Billboards.js`. No real companies, ad network or tracking.
+- **Designer:** *Billboard…* on every upright wall (`editor/BillboardPanel.js`); *Put up a billboard* in the headset's wall menu.
+- **Campaign:** three or four in each mission (`levels/CampaignBillboards.js`). The two team missions have none.
+- **Deploy the server with the client:** an older server refuses format 20 levels when they are shared.
+- **Owner checks:** read the posters in a headset, and look at frame rate there.
+- **Tests:** `billboards.test.mjs` and browser `editor-billboards.spec.js`.
+
 ## December 24: wall patterns
 
-Not committed yet. Format 19; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-19-drawn-wall-patterns) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#paint-the-walls).
+Committed as `f0ab35d`. Format 19; see [the format](../LEVEL_DOCUMENT_FORMAT.md#version-19-drawn-wall-patterns) and the [tutorial](../LEVEL_EDITOR_TUTORIAL.md#paint-the-walls).
 - **Paint panel** on every wall, floor and room (`editor/PaintPanel.js`), replacing the old *Wall color and pattern* form, and a **drawing board** (`editor/PatternBoard.js`). Drawn patterns are also kept in the browser for other mines (`descended.patterns.v1`).
 - **VR:** *Paint it* in the wall menu. Drawing needs the page.
 - **Fixed on the way:** deleting a room in a format 15 or later level left its story entries behind, which made the level invalid.

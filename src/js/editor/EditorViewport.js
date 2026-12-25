@@ -4,6 +4,9 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import compileLevelDocument from '../core/levels/document/compileLevelDocument.js';
 import buildArena from '../core/ArenaGeometry.js';
 import { openingFrame, orient, portFrame, roomOutline, shear, toWorld } from '../core/levels/document/RoomMath.js';
+import { WALL_THICKNESS } from '../core/levels/document/LevelContent.js';
+import { billboardCenter, billboardsOf } from '../core/levels/document/Billboard.js';
+import { billboardPlace } from '../core/Billboards.js';
 import { overlappingRoomIds } from '../core/levels/document/RoomOverlap.js';
 import validateSemantics from '../core/levels/document/validateSemantics.js';
 import resizeRoom from './ResizeRoom.js';
@@ -23,7 +26,7 @@ function roomGeometry(room) {
 export default class EditorViewport {
   /** @param {HTMLElement} host @param {(id: string) => void} select
    * @param {(id: string, values: {position: number[], yaw: number, pitch: number, roll: number}) => void} commit
-   * @param {{selectTarget?: (target: import('./EditorPicking.js').ViewportTarget) => void, context?: (target: import('./EditorPicking.js').ViewportTarget) => void, dismiss?: () => void, resize?: (id: string, size: number[]) => void, resizePreview?: (size: number[], error?: string) => void, moveContent?: (id: string, world: number[]) => void, contentPreview?: (id: string, world: number[]) => {world: number[], error: string}, cancel?: () => void}} [interaction] */
+   * @param {{selectTarget?: (target: import('./EditorPicking.js').ViewportTarget) => void, context?: (target: import('./EditorPicking.js').ViewportTarget) => void, dismiss?: () => void, resize?: (id: string, size: number[]) => void, resizePreview?: (size: number[], error?: string) => void, moveContent?: (id: string, world: number[]) => void, contentPreview?: (id: string, world: number[]) => {world: number[], error: string, face?: import('../levelDocument.js').Face}, cancel?: () => void}} [interaction] */
   constructor(host, select, commit, interaction = {}) {
     this.host = host; this.select = select; this.commit = commit;
     /** The headset draws this scene now (VrBuilder), so the page must not. */ this.presenting = false;
@@ -134,10 +137,18 @@ export default class EditorViewport {
       const delta = new THREE.Vector3().fromArray(preview.world).sub(marker.position);
       marker.position.fromArray(preview.world); /** @type {THREE.MeshBasicMaterial} */ (marker.material).color.setHex(preview.error ? 0xff384b : 0xffffff);
       this.arenaGroup?.getObjectByName(this.selectedContent)?.position.fromArray(preview.world);
+      this.turnBillboard(marker, preview.face, marker.userData.roomId);
       // Group members follow the primary item; the release validates them together.
       for (const other of this.markers) if (other !== marker && this.group.has(String(other.userData.contentId))) other.position.add(delta);
     }
     this.render();
+  }
+  /** Show a billboard's marker while it moves, facing out from the wall it would hang on.
+   * @param {THREE.Object3D} marker @param {import('../levelDocument.js').Face} [face] @param {string} [roomId] */
+  turnBillboard(marker, face, roomId) {
+    const room = this.document?.rooms.find(room => room.id === roomId);
+    if (!marker.userData.billboard || !(marker instanceof THREE.Mesh) || !room || !face) return;
+    marker.material.visible = true; marker.rotation.y = billboardPlace(room, { face, offset: [0, 0] }).turn;
   }
   resizeDimensions() {
     const room = this.document?.rooms.find(room => room.id === this.resizePivot.userData.roomId);
@@ -177,6 +188,9 @@ export default class EditorViewport {
       const source = rooms.get(item.roomId), marker = this.markers.find(marker => marker.userData.contentId === item.id);
       if (source && marker) marker.position.fromArray(toWorld(source, item.position));
     }
+    for (const board of billboardsOf(layout)) {
+      const source = rooms.get(board.roomId); if (source) this.markers.find(marker => marker.userData.contentId === board.id)?.position.fromArray(billboardCenter(source, board));
+    }
     this.interaction.resizePreview?.(size, error || undefined); this.render();
   }
   /** @param {import('../levelDocument.js').LevelDocument} document */
@@ -199,6 +213,7 @@ export default class EditorViewport {
           }
           for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
             if (material instanceof THREE.ShaderMaterial) continue;
+            if (material.userData.poster) continue; // Adverts stay readable through the walls.
             material.transparent = this.view === 'xray'; material.opacity = this.view === 'xray' ? 0.22 : 1; material.depthWrite = this.view !== 'xray';
           }
         }
@@ -250,7 +265,16 @@ export default class EditorViewport {
       ring.name = `generator:${generator.id}`;
       this.world.add(ring);
     }
-    this.showHover('', null); this.setSelection(this.selected); this.render();
+    // A billboard is picked by its whole face. Its marker shows only when selected, or while it moves.
+    for (const board of billboardsOf(document)) {
+      const room = rooms.get(board.roomId); if (!room) continue;
+      const marker = new THREE.Mesh(new THREE.BoxGeometry(board.width + 0.32, board.width / 2 + 0.32, 0.4).translate(0, 0, WALL_THICKNESS + 0.22), new THREE.MeshBasicMaterial({ visible: false, color: 0xffc16e, transparent: true, opacity: 0.45, depthWrite: false }));
+      marker.add(new THREE.LineSegments(new THREE.EdgesGeometry(marker.geometry), new THREE.LineBasicMaterial({ color: 0xffc16e })));
+      marker.position.fromArray(billboardCenter(room, board)); marker.rotation.y = billboardPlace(room, board).turn;
+      Object.assign(marker.userData, { roomId: room.id, contentId: board.id, billboard: { roomId: room.id, face: board.face, reach: board.width / 4 } });
+      this.world.add(marker); this.markers.push(marker);
+    }
+    this.cutAway(); this.showHover('', null); this.setSelection(this.selected); this.render();
   }
   /** Solid cutaway: take away the walls between the camera and each room, whichever side you look from,
    * so every wall can be reached by turning the view. */
@@ -263,6 +287,11 @@ export default class EditorViewport {
       let cut = hidden.get(key);
       if (cut === undefined) { const { center, normal } = portFrame(room, face); cut = normal.reduce((sum, value, axis) => sum + value * (eye[axis] - center[axis]), 0) > 0; hidden.set(key, cut); }
       wall.visible = !cut;
+    }
+    for (const marker of this.markers) {
+      const board = marker.userData.billboard; if (!board) continue;
+      marker.visible = !hidden.get(`${board.roomId}/${board.face}`);
+      const sign = this.arenaGroup?.children.find(child => child.userData.billboardId === marker.userData.contentId); if (sign) sign.visible = marker.visible;
     }
   }
   /** Outline rooms that a build button would add. @param {readonly import('../levelDocument.js').RoomDocument[]} rooms */
@@ -371,7 +400,8 @@ export default class EditorViewport {
   setGroup(ids) { this.group = new Set(ids); this.drawSelection(); this.render(); }
   drawSelection() {
     disposeObject(this.selectionOverlay); this.selectionOverlay = new THREE.Group(); this.scene.add(this.selectionOverlay);
-    for (const marker of this.markers) marker.scale.setScalar(marker.userData.contentId === this.selectedContent || this.group.has(String(marker.userData.contentId)) ? 1.5 : 1);
+    for (const marker of this.markers) if (marker.userData.billboard) marker.children[0].visible = !this.arenaGroup || marker.userData.contentId === this.selectedContent || this.group.has(String(marker.userData.contentId));
+    else marker.scale.setScalar(marker.userData.contentId === this.selectedContent || this.group.has(String(marker.userData.contentId)) ? 1.5 : 1);
     for (const proxy of this.rooms) {
       const edges = /** @type {THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>} */ (proxy.children[0]);
       if (!proxy.userData.overlaps && proxy.userData.roomId !== this.selected) edges.material.color.setHex(this.group.has(String(proxy.userData.roomId)) ? 0xffd890 : 0x7d9aaf);
@@ -415,7 +445,7 @@ export default class EditorViewport {
     /** @param {THREE.Object3D} object */
     const visible = object => { for (let node = /** @type {THREE.Object3D | null} */ (object); node; node = node.parent) if (!node.visible) return false; return true; };
     ray.params.Line.threshold = 0.3;
-    const hits = ray.intersectObjects([...this.walls.filter(visible), ...this.markers, ...this.passages.values()], false);
+    const hits = ray.intersectObjects([...this.walls.filter(visible), ...this.markers.filter(visible), ...this.passages.values()], false);
     const hit = (this.view === 'xray' ? hits.find(hit => hit.object.userData.contentId) : null) ?? hits[0];
     const fallback = hit ?? ray.intersectObjects(this.rooms, false)[0]; if (!fallback) return null;
     const roomId = String(fallback.object.userData.roomId), room = this.document.rooms.find(room => room.id === roomId); if (!room) return null;

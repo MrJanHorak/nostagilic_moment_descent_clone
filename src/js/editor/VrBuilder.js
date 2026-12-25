@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { POSTERS, POSTER_IDS, billboardWall, billboardsOf } from '../core/levels/document/Billboard.js';
 import EnemyFactory, { AUTHORED_ROBOT_SCALE } from '../entities/EnemyFactory.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
 import UserSettings from '../core/UserSettings.js';
@@ -13,7 +14,7 @@ import { wrapText } from '../xr/wrapText.js';
 import { roomShapes, shapeOf } from './RoomShape.js';
 import { faceLabel, placementPosition } from './EditorPicking.js';
 import { createDocument } from './EditorDocument.js';
-import { DOORS, PLACEABLE, SIZE_STEPS, build, closeDoorway, doorKind, doorwayAt, itemName, plainProblem, previewBuild, roomName, setDoorKind, stepSize, wallOptions, wallTitle } from './QuickBuild.js';
+import { DOORS, PLACEABLE, SIZE_STEPS, billboardSizes, build, closeDoorway, doorKind, doorwayAt, itemName, plainProblem, previewBuild, roomName, setDoorKind, stepSize, wallOptions, wallTitle } from './QuickBuild.js';
 import { STARTER_WORLDS, worldSummary } from './StarterWorlds.js';
 import { FINISH_NAMES, wallColor } from './PaintPanel.js';
 import { patternRef, patternsOf } from '../core/levels/document/CustomPattern.js';
@@ -33,7 +34,7 @@ export { PLACEABLE, itemName };
 /** @typedef {import('./EditorDocument.js').LevelDocument} LevelDocument */
 /** @typedef {{ model: () => import('./EditorDocument.js').default, run: (action: () => void) => string,
  *   history: (kind: 'undo' | 'redo') => string, save: () => string, fly: () => string, open: (document: unknown) => string }} BuilderEdit `run` and `open` return the problem, or '' */
-/** @typedef {'' | 'main' | 'add' | 'item' | 'wall' | 'door' | 'paint' | 'room' | 'worlds'} Page */
+/** @typedef {'' | 'main' | 'add' | 'item' | 'wall' | 'door' | 'paint' | 'poster' | 'room' | 'worlds'} Page */
 /** @typedef {{ id: string, distance: number, roomId: string, offset: THREE.Vector3, first: string, key: string, world: number[], error: string }} Carried
  * `offset` is from the ray to the item when it was picked up; `first` is the spot it started in. */
 
@@ -55,14 +56,14 @@ export function roomAt(document, world, current = '') {
 }
 
 /** The item a hand means: the closest to the ray, allowing for an unsteady hand, and not behind a wall.
- * @param {THREE.Ray} ray @param {readonly { id: string, position: THREE.Vector3 }[]} items @param {number} wall distance to the first wall */
+ * @param {THREE.Ray} ray @param {readonly { id: string, position: THREE.Vector3, reach?: number }[]} items `reach` is how far a big one can be missed by @param {number} wall distance to the first wall */
 export function aimedItem(ray, items, wall) {
   let best = null, bestMiss = Infinity;
   const to = new THREE.Vector3();
   for (const item of items) {
     const along = to.copy(item.position).sub(ray.origin).dot(ray.direction);
     if (along < 0 || along > wall + 1) continue;
-    const miss = ray.distanceToPoint(item.position) / (0.8 + along * 0.04);
+    const miss = ray.distanceToPoint(item.position) / Math.max(item.reach ?? 0, 0.8 + along * 0.04);
     if (miss < 1 && miss < bestMiss) { best = { id: item.id, distance: Math.max(along, MIN_CARRY) }; bestMiss = miss; }
   }
   return best;
@@ -73,6 +74,7 @@ export function aimedItem(ray, items, wall) {
 export function carryTarget(model, id, world, roomId) {
   const content = /** @type {any} */ (model.content(id));
   const room = roomAt(model.document, world, roomId) ?? model.room(roomId);
+  if (content.kind === 'billboard') return { roomId: room.id, world }; // It finds the nearest wall by itself.
   const exit = model.document.entities.find(entity => entity.kind === 'exit');
   const kind = content.kind === 'pickup' ? content.type : content.kind;
   const local = placementPosition(/** @type {any} */ (room), toLocal(/** @type {any} */ (room), world), kind, content.type, exit?.kind === 'exit' ? exit.radius : 1.5);
@@ -308,7 +310,7 @@ export default class VrBuilder {
     if (!ray || this.page) { if (!this.page) viewport.showHover('', null); return; }
     const caster = new THREE.Raycaster(ray.origin, ray.direction, 0, 500); caster.params.Line.threshold = 0.4;
     const hit = caster.intersectObjects(viewport.walls, false)[0], wall = hit?.distance ?? Infinity;
-    if (!this.carried) this.aim = aimedItem(ray, viewport.markers.map(marker => ({ id: String(marker.userData.contentId), position: marker.position })), wall);
+    if (!this.carried) this.aim = aimedItem(ray, viewport.markers.map(marker => ({ id: String(marker.userData.contentId), position: marker.position, reach: marker.userData.billboard?.reach })), wall);
     if (hit && !this.carried && !this.aim) {
       // The frame of a doorway means the doorway, not the wall beyond it.
       const frame = caster.intersectObjects([...viewport.passages.values()], false).find(line => line.distance < wall + 0.6), { object, point } = frame ?? hit;
@@ -321,12 +323,13 @@ export default class VrBuilder {
     dot.position.copy(this.tip); dot.scale.setScalar(Math.max(0.03, ray.origin.distanceTo(this.tip) * 0.008)); dot.visible = !this.carried;
   }
 
-  /** @param {string} id @param {number[]} world @param {boolean} bad */
-  showAt(id, world, bad) {
+  /** @param {string} id @param {number[]} world @param {boolean} bad @param {{ roomId: string, face?: import('../levelDocument.js').Face }} [turn] the wall a billboard would hang on */
+  showAt(id, world, bad, turn) {
     const marker = this.viewport.markers.find(marker => marker.userData.contentId === id), robot = this.robots.get(id);
     marker?.position.fromArray(world); robot?.position.fromArray(world);
     this.viewport.arenaGroup?.getObjectByName(id)?.position.fromArray(world);
     if (!marker) return;
+    this.viewport.turnBillboard?.(marker, turn?.face, turn?.roomId);
     const material = /** @type {THREE.MeshBasicMaterial} */ (marker.material);
     marker.userData.color ??= material.color.getHex();
     material.color.setHex(bad ? 0xff384b : marker.userData.color);
@@ -347,9 +350,9 @@ export default class VrBuilder {
       if (key === carried.key) return;
       carried.first ||= key; // The first answer is where it already is.
       const preview = model.previewContentMove(carried.id, target.world, target.roomId);
-      Object.assign(carried, { key, roomId: target.roomId, world: preview.world, error: preview.error });
+      Object.assign(carried, { key, roomId: target.roomId, world: preview.world, error: preview.error, face: preview.face });
     } catch (error) { carried.error = error instanceof Error ? error.message : String(error); }
-    this.showAt(carried.id, carried.world, !!carried.error);
+    this.showAt(carried.id, carried.world, !!carried.error, carried);
   }
 
   drop() {
@@ -398,7 +401,7 @@ export default class VrBuilder {
     const { menu, rig, camera } = this; if (!menu || !rig || !camera) return;
     if (page && !this.page) {
       // In front of the face, level, and then it stays put.
-      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), aside = page === 'wall' || page === 'door' || page === 'paint' ? 0.42 : 0, yaw = Math.atan2(-facing.x, -facing.z) + aside; // To the left, so the wall stays in view.
+      const facing = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), aside = page === 'wall' || page === 'door' || page === 'paint' || page === 'poster' ? 0.42 : 0, yaw = Math.atan2(-facing.x, -facing.z) + aside; // To the left, so the wall stays in view.
       menu.mesh.position.set(0, -0.03, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(camera.position); menu.mesh.rotation.y = yaw;
     }
     this.page = page; this.confirming = page === 'worlds' ? this.confirming : '';
@@ -422,6 +425,7 @@ export default class VrBuilder {
         ...(doorway ? [{ label: `Doorway to ${roomName(model.room(doorway.other))}`, value: '›', action: /** @type {const} */ ('build:doorway'), detail: 'Add a door or a force field, hide it, or wall it up.' }] : []),
         ...options.map(option => ({ label: option.label, value: option.problem ? 'No space' : '', action: /** @type {const} */ (`build:piece:${option.key}`), detail: option.problem || option.detail })),
         { label: 'Paint it', value: '›', action: 'build:paint', detail: 'A pattern for this wall. Draw your own on the page.' },
+        ...(billboardWall(model.room(wall.roomId), wall.face) ? [{ label: 'Put up a billboard', value: '›', action: /** @type {const} */ ('build:poster'), detail: 'A poster on this wall. Nothing collides with it.' }] : []),
         { label: 'Place a robot or item here', value: '›', action: 'build:place', detail: 'The A button does this too.' }, { label: 'Back', action: 'back' }] };
     }
     if (page === 'paint' && wall) {
@@ -429,6 +433,12 @@ export default class VrBuilder {
       return { title: 'PAINT', color, lines: [wallTitle(model, wall)], items: [
         ...[...patternsOf(model.document).map(pattern => ({ key: /** @type {string} */ (patternRef(pattern.id)), name: pattern.name })), ...SURFACE_PATTERNS.map(pattern => ({ key: /** @type {string} */ (pattern), name: FINISH_NAMES[pattern] }))]
           .map(({ key, name }) => ({ label: name, value: key === now ? 'Now' : '', action: /** @type {const} */ (`build:paint:${key}`) })),
+        { label: 'Back', action: 'back' }] };
+    }
+    if (page === 'poster') {
+      const known = this.billboard(), { usual, full } = !known && wall ? billboardSizes(model, wall) : { usual: 1, full: false };
+      return { title: 'BILLBOARD', color, lines: [full ? 'This mine has all the billboards it can hold' : usual ? 'Choose a poster' : 'No free space on this wall'], items: [
+        ...(usual ? POSTER_IDS.map(poster => ({ label: POSTERS[poster], value: known?.poster === poster ? 'Now' : '', action: /** @type {const} */ (`build:poster:${poster}`) })) : []),
         { label: 'Back', action: 'back' }] };
     }
     if (page === 'door' && wall) {
@@ -451,6 +461,7 @@ export default class VrBuilder {
       return { title: itemName(item).toUpperCase(), color, lines: [`${item.id === '@spawn' ? '' : `${item.id} · `}${item.roomId}`], items: [
         ...(item.kind === 'enemy' ? [{ label: 'Must be destroyed', value: model.document.mission.requiredEnemyIds.includes(item.id) ? 'Yes' : 'No', action: /** @type {const} */ ('build:required') }] : []),
         ...(item.kind === 'spawn' ? [{ label: 'Face the way I am looking', action: /** @type {const} */ ('build:face') }] : []),
+        ...(item.kind === 'billboard' ? [{ label: 'Change the poster', value: '›', action: /** @type {const} */ ('build:poster') }] : []),
         ...(fixed ? [] : [{ label: 'Delete', action: /** @type {const} */ ('build:delete') }]),
         { label: 'Back', action: 'back' }] };
     }
@@ -482,6 +493,15 @@ export default class VrBuilder {
     else if (action === 'build:place') { this.open('add'); return; }
     else if (action === 'build:doorway') { this.open('door'); return; }
     else if (action === 'build:paint') { this.open('paint'); return; }
+    else if (action === 'build:poster') { this.open('poster'); return; }
+    else if (action.startsWith('build:poster:')) {
+      const poster = /** @type {import('../core/levels/document/Billboard.js').PosterId} */ (action.slice(13)), known = this.billboard(), { wall } = subject;
+      this.status = this.attempt(() => {
+        if (known) { model.updateBillboard(known.id, { poster }); return; }
+        const width = wall && billboardSizes(model, wall).usual; if (wall && width) model.addBillboard(wall.roomId, wall.face, wall.point, poster, width);
+      }) || `${POSTERS[poster]}. B takes it back.`;
+      this.open(''); return;
+    }
     else if (action.startsWith('build:paint:') && subject.wall) {
       const { roomId, face } = subject.wall;
       this.status = this.attempt(() => model.setSurface(roomId, face, wallColor(model.room(roomId), face), /** @type {import('../levelDocument.js').SurfacePattern} */ (action.slice(12)))) || 'Painted. B takes it back.';
@@ -503,6 +523,9 @@ export default class VrBuilder {
     }
     if (this.page) this.open(this.page);
   }
+
+  /** The billboard a menu is about, if it is about one. */
+  billboard() { return billboardsOf(this.edit.model().document).find(board => board.id === this.subject.id); }
 
   /** An edit, with its problem in plain words. @param {() => void} action */
   attempt(action) { const problem = this.edit.run(action); return problem ? plainProblem(problem) : ''; }

@@ -1,6 +1,7 @@
 import EditorDocument from './EditorDocument.js';
 import { faceLabel } from './EditorPicking.js';
 import { connectableFace, openingFrame, portFrame, toLocal, toWorld } from '../core/levels/document/RoomMath.js';
+import { BILLBOARD_LIMIT, BILLBOARD_WIDTHS, billboardSpot, billboardsOf } from '../core/levels/document/Billboard.js';
 import { enemyTypes } from '../entities/EnemyTypes.js';
 
 /** What can be built on the thing you picked, in plain words. The page's build bar and the
@@ -34,7 +35,7 @@ export const DOORS = Object.freeze([
   { key: 'hidden', label: 'Hidden door', detail: 'Looks like plain wall. Shooting it opens the way: good for secrets.' },
 ]);
 
-const KIND_LABEL = /** @type {Record<string, string>} */ ({ spawn: 'Player start', exit: 'Exit', relay: 'Relay', reactor: 'Reactor', log: 'Data log', survivor: 'Trapped miner', health: 'Health', pulseAmmo: 'Pulse ammo' });
+const KIND_LABEL = /** @type {Record<string, string>} */ ({ spawn: 'Player start', exit: 'Exit', relay: 'Relay', reactor: 'Reactor', log: 'Data log', survivor: 'Trapped miner', billboard: 'Billboard', health: 'Health', pulseAmmo: 'Pulse ammo' });
 const capital = (/** @type {string} */ text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** @param {any} content */
@@ -57,6 +58,7 @@ export const roomName = room => room.label || `${room.prefab === 'box-room' ? 'R
 /** One short sentence for a person, from a validator or editor error. @param {unknown} error */
 export function plainProblem(error) {
   const text = error instanceof Error ? error.message : String(error);
+  if (/billboard would|billboard does not/.test(text)) return 'A billboard is in the way. Move it or take it down first.';
   if (/Rooms .+ overlap/.test(text)) return 'No space: it would run into another room.';
   if (/opening|passage overlaps|No clear space|angled corners|ports|clear area/i.test(text)) return 'No space on this wall. Make the room bigger, or use another wall.';
   if (/not connected|unreachable/i.test(text)) return 'That would cut part of the mine off from the start.';
@@ -190,6 +192,16 @@ export function placeNear(model, roomId, point, kind, type = 'scout') {
     try { return model.placeAt(roomId, toLocal(room, [world[0] + x, world[1], world[2] + z]), kind, type); } catch (error) { problem ??= error; }
   }
   throw new Error(plainProblem(problem));
+}
+
+/** The billboard sizes a wall has space for near a point, and the one to start with: big enough to
+ * read from across the room, small enough to leave wall around it. None at all: `usual` is 0.
+ * @param {EditorDocument} model @param {WallTarget} target @param {import('../levelDocument.js').BillboardDocument} [known] the billboard being changed */
+export function billboardSizes(model, { roomId, face, point }, known) {
+  const near = known ? known.offset : model.wallOffset(roomId, face, point), full = !known && billboardsOf(model.document).length >= BILLBOARD_LIMIT;
+  const fits = BILLBOARD_WIDTHS.filter(width => !full && billboardSpot(model.document, { roomId, face, width, ...(known ? { id: known.id } : {}) }, near));
+  const usual = fits.filter(width => width <= 8 && width <= Math.max(4, portFrame(model.room(roomId), face).width / 2)).at(-1) ?? fits[0] ?? 0;
+  return { fits, usual, full };
 }
 
 /** Resize steps for the room around you. @type {readonly { key: string, label: string, axis: 'across' | 'up' | 'along', by: number }[]} */

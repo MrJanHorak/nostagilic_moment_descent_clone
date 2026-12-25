@@ -1,6 +1,7 @@
 /** Short, human names for undo steps, worked out by comparing two documents.
  * Every edit gets a name without each command having to supply one. */
 
+import { billboardsOf } from '../core/levels/document/Billboard.js';
 import { patternsOf } from '../core/levels/document/CustomPattern.js';
 
 /** @typedef {import('./DraftTypes.js').EditorLevelDocument} LevelDocument */
@@ -45,6 +46,9 @@ export function describeChange(before, after) {
     if (change.added.length) return `Place ${plural(word, change.added.length)}`;
     if (change.removed.length) return `Delete ${plural(word, change.removed.length)}`;
   }
+  const boards = delta(billboardsOf(before), billboardsOf(after));
+  if (boards.added.length) return 'Put up billboard';
+  if (boards.removed.length) return boards.removed.length === 1 ? 'Delete billboard' : `Delete ${boards.removed.length} billboards`;
   const links = delta(before.connections, after.connections);
   if (links.added.length) return 'Connect rooms';
   if (links.removed.length) return 'Disconnect rooms';
@@ -65,6 +69,10 @@ export function describeChange(before, after) {
     if (/** @type {{label?: string}} */ (old ?? {}).label !== /** @type {{label?: string}} */ (next).label) return `Rename ${next.id}`;
     if (JSON.stringify(old?.position) !== JSON.stringify(next.position)) return rooms.changed.length > 1 ? `Move ${rooms.changed.length} rooms` : `Move ${next.id}`;
     return `Edit ${next.id}`;
+  }
+  if (boards.changed.length) {
+    const old = billboardsOf(before).find(board => board.id === boards.changed[0].id), next = boards.changed[0];
+    return old?.poster !== next.poster ? 'Change poster' : old?.width !== next.width ? 'Resize billboard' : 'Move billboard';
   }
   /** @type {{id: string, position?: unknown}[]} */ const moved = [...items.changed, ...delta(beforeStory?.logs ?? [], afterStory?.logs ?? []).changed, ...delta(beforeStory?.survivors ?? [], afterStory?.survivors ?? []).changed];
   if (JSON.stringify(before.playerSpawn) !== JSON.stringify(after.playerSpawn)) {
