@@ -27,7 +27,7 @@ Measured with the real simulation, on a 2-core VM (November 25, 2026):
 | Co-op, Fabricator, 4 pilots | 1.1 ms (6%) | ~1.6 KB |
 
 - **CPU:** an e2-micro has a sustained 0.25 vCPU that can burst higher. That is fine for one or two rooms at a time, which suits inviting friends to test. If the game stutters with more rooms, switch to **e2-small** or **e2-medium**; that is a paid machine type, so check the current price first.
-- **Traffic:** each pilot receives about 20 snapshots a second, roughly 35 KB/s or about 120 MB an hour. The free 1 GB covers roughly 8 pilot-hours a month; after that you pay per GB.
+- **Traffic:** each pilot receives about 20 snapshots a second. Messages are compressed (since December 26, 2026), which makes that about 21–25 MB an hour instead of 160–230 MB. The free 1 GB covers roughly 40 pilot-hours a month; after that you pay per GB. Measured on one machine without the encryption and network overhead, so expect a little more on the bill.
 - **Budget alert:** set one in Billing → Budgets & alerts (for example $5) so nothing surprises you.
 
 ## One-time setup (about 10 minutes)
@@ -146,5 +146,6 @@ The host-controlled online waiting room needs both the updated website and the u
   ```
   Uploads are limited to one a minute and five a day per address, and 60 a day for the whole server.
 - **Run verification:** leaderboard runs carry a replay that the server flies headless in a worker thread; verified times get a ✓. On the e2-micro this only runs while no online match is in progress, and long missions may time out (they stay on the board unverified). Set `VERIFY_RUNS=0` in `/etc/descended/env` to turn it off.
+- **Compression:** on by default for every current browser, with no change to the website. If it ever causes trouble, set `COMPRESS=0` in `/etc/descended/env` and run `sudo systemctl restart descended`. To check it in a browser: developer tools → Network → the `play` connection → the response headers include `Sec-WebSocket-Extensions: permessage-deflate`.
 - **Your own domain:** point an A record at the static IP, run `add-metadata ... --metadata=domain=play.example.com`, and rerun the startup script. Caddy fetches a certificate for it.
 - **Stop paying for anything:** `gcloud compute instances delete descended-server --zone=us-east1-b && gcloud compute addresses delete descended-ip --region=us-east1`. Do this if you leave the free tier, because a static IP left without a VM is billed.

@@ -37,10 +37,10 @@ export const SERVER_LIMITS = Object.freeze({
 const ROOM_RATE_WINDOW_MS = 60000;
 
 /**
- * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null, limits?: Partial<typeof SERVER_LIMITS>}} [options]
+ * @param {{port?: number, host?: string, log?: (line: string) => void, rules?: object, allowOrigins?: string[] | null, dataDir?: string | null, adminToken?: string | null, compress?: boolean, limits?: Partial<typeof SERVER_LIMITS>}} [options]
  * @returns {Promise<{port: number, rooms: Map<string, any>, close: () => Promise<void>}>}
  */
-export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null, verifyRuns = true, limits = {} } = {}) {
+export async function startGameServer({ port = 8787, host = '0.0.0.0', log = line => console.log(line), rules = {}, allowOrigins = null, dataDir = null, adminToken = null, firebaseProjectId = null, firebaseApiKey = null, verifyAccount = null, verifyRuns = true, compress = true, limits = {} } = {}) {
   const limit = { ...SERVER_LIMITS, ...limits };
   /** address -> open connections */
   const perAddress = new Map();
@@ -70,7 +70,7 @@ export async function startGameServer({ port = 8787, host = '0.0.0.0', log = lin
     if (!request.url?.startsWith('/play')) { socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return; }
     const origin = request.headers.origin;
     if (allowOrigins && origin && !allowOrigins.includes(origin)) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
-    const connection = acceptWebSocket(request, socket, { maxMessageBytes: MAX_MESSAGE_BYTES });
+    const connection = acceptWebSocket(request, socket, { maxMessageBytes: MAX_MESSAGE_BYTES, compress });
     if (!connection) return;
     const address = clientAddress(request);
     connections++; perAddress.set(address, (perAddress.get(address) ?? 0) + 1);
