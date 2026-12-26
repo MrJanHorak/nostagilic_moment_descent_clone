@@ -1,11 +1,12 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import { roomVertices, toWorld } from '../../src/js/core/levels/document/RoomMath.js';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { advanceUntil, timeLimit } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 
 const test = base.extend({
   cleanBrowser: [async ({ page }, use) => {
@@ -99,7 +100,7 @@ async function flyAxis(page, frame, axis, target) {
 
 test('development: designer shaped corridor authors and flies a combined ramp/diagonal mission with relay, export and return', async ({ page }, testInfo) => {
   test.setTimeout(timeLimit(180000));
-  const time = Date.UTC(2026, 0, 1); await page.clock.install({ time });
+  const time = Date.UTC(2026, 0, 1); await page.clock.install({ time }); await drawOnDemand(page);
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5183/editor.html?smoke=1&start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Playtest level', exact: true }).waitFor({ state: 'visible' }); await page.clock.pauseAt(time + 3600000);
   await page.getByRole('button', { name: 'Attach shaped corridor', exact: true }).click();

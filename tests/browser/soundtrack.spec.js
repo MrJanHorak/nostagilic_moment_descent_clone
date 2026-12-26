@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 
 test('production: the title music starts after the first click, and a mission brings its own', async ({ page }) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));

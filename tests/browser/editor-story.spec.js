@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { PerspectiveCamera, Vector3 } from 'three';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 import { openClockedGame } from '../helpers/browser-clock.mjs';
 
 test('development: Foundry Ring opens as an Anarchy match with a scoreline and no mission', async ({ page }, info) => {

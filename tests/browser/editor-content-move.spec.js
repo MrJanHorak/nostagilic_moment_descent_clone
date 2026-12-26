@@ -1,5 +1,5 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { PerspectiveCamera, Vector3 } from 'three';
 import EditorDocument, { createDocument } from '../../src/js/editor/EditorDocument.js';

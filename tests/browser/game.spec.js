@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import os from 'node:os';
 import { FlightController } from '../helpers/browser-flight.mjs';
 import { openClockedGame, advanceUntil, hasControlledClock, timeLimit } from '../helpers/browser-clock.mjs';

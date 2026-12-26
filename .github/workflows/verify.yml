@@ -55,7 +55,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        suite: [production, campaign, combat, prototypes, deep-relay, encounters]
+        suite: [production, campaign, route-breach, route-foundry, route-nightfall, combat, prototypes, deep-relay, encounters]
     steps:
       - uses: actions/checkout@v7
         with:

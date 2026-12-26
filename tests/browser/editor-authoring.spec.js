@@ -1,7 +1,9 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
+import { advanceUntil } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 
 const test = base.extend({
   cleanBrowser: [async ({ page }, use) => {
@@ -62,6 +64,7 @@ test('designer: overlap warnings, corner openings, relay doors and patterned sol
 });
 
 test('designer: authored content plays to completion and returns to an unchanged document and history', async ({ page }, testInfo) => {
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'All properties', exact: true }).click();
@@ -88,16 +91,19 @@ test('designer: authored content plays to completion and returns to an unchanged
   await page.getByRole('combobox', { name: 'Surface pattern', exact: true }).selectOption('grid');
   await page.getByRole('button', { name: 'Apply face style', exact: true }).click();
   const before = await saveJSON(page, testInfo, 'before-playtest.json');
+  await page.clock.pauseAt(start + 3600000); // The flight is timed in game seconds, not in how fast the machine draws.
   await page.getByRole('button', { name: 'Playtest level', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Mission playtest"]');
   await frame.getByRole('button', { name: 'Start playtest', exact: true }).press('Enter');
   await expect(frame.locator('#arena-guide')).toContainText('RELAYS 0/1', { ignoreCase: true });
+  for (let tick = 0; tick < 3; tick++) await page.clock.fastForward(100); // The held clock has drawn nothing yet.
   await page.screenshot({ path: testInfo.outputPath('first-person-preview.png'), fullPage: true });
   await page.keyboard.press('r');
   await expect(frame.locator('#arena-guide')).toContainText('RELAYS 1/1', { ignoreCase: true });
   await page.keyboard.down('w');
-  try { await expect(frame.getByRole('heading', { name: 'MISSION COMPLETE', exact: true })).toBeVisible({ timeout: 15000 }); }
+  try { await advanceUntil(page, () => frame.getByRole('heading', { name: 'MISSION COMPLETE', exact: true }).isVisible(), { ticks: 150, message: 'Authored mission did not complete within 15 simulation seconds' }); }
   finally { await page.keyboard.up('w'); }
+  await page.clock.resume();
   await page.getByRole('button', { name: 'Return to editor', exact: true }).click();
   await expect(page.locator('#playtest-panel')).toBeHidden(); await expect(page.locator('iframe')).toHaveCount(0);
   expect(await saveJSON(page, testInfo, 'after-playtest.json')).toBe(before);

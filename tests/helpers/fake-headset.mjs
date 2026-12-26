@@ -29,10 +29,15 @@ export function fakeHeadset({ layers = true } = {}) {
         if (!this.announced) { this.announced = true; const event = new Event('inputsourceschange'); event.added = this.inputSources; event.removed = []; this.dispatchEvent(event); }
         this.frames++;
         const { depthNear, depthFar } = this.renderState;
-        callback(time, {
+        // Software drawing is slow, so a frame gets pixels only when a test reads them. The
+        // others still run all their script, shaders and vertices.
+        const { gl, readers } = window.headset, skip = gl && !readers.length;
+        if (skip) gl.enable(gl.RASTERIZER_DISCARD);
+        try { callback(time, {
           session: this, getPose: space => pose(...space.at), getJointPose: () => null,
           getViewerPose: () => ({ ...head(0), views: [-0.03, 0.03].map((x, index) => ({ eye: index ? 'right' : 'left', index, projectionMatrix: projection(depthNear, depthFar), ...head(x) })) }),
-        });
+        }); } finally { if (skip) gl.disable(gl.RASTERIZER_DISCARD); }
+        if (!skip && readers.length) { const pixels = window.headset.read(); for (const done of readers.splice(0)) done(pixels); }
       });
     }
     cancelAnimationFrame(id) { window.cancelAnimationFrame(id); }
@@ -67,16 +72,18 @@ export function fakeHeadset({ layers = true } = {}) {
     hand(side) { return this.session.inputSources.find(item => item.handedness === side).gamepad; },
     /** Press and let go. */
     async tap(side, index) { const button = this.hand(side).buttons[index]; button.pressed = true; button.value = 1; await this.frames(2); button.pressed = false; button.value = 0; await this.frames(2); },
-    /** The last frame, both eyes side by side (projection layer only). */
-    pixels() {
+    /** The next frame, both eyes side by side (projection layer only). @type {((pixels: Uint8Array) => void)[]} */
+    readers: [],
+    pixels() { return new Promise(done => { this.readers.push(done); }); },
+    read() {
       const { gl, color } = this, old = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), buffer = gl.createFramebuffer(), pixels = new Uint8Array(WIDTH * 2 * HEIGHT * 4);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, buffer); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, color, 0);
       gl.readPixels(0, 0, WIDTH * 2, HEIGHT, gl.RGBA, gl.UNSIGNED_BYTE, pixels); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, old); gl.deleteFramebuffer(buffer);
       return pixels;
     },
-    /** How much of the last frame is not black, 0..1. */
-    lit() {
-      const pixels = this.pixels();
+    /** How much of the next frame is not black, 0..1. */
+    async lit() {
+      const pixels = await this.pixels();
       let count = 0; for (let i = 0; i < pixels.length; i += 4) if (pixels[i] + pixels[i + 1] + pixels[i + 2] > 24) count++;
       return count / (pixels.length / 4);
     },

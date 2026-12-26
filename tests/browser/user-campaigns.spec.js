@@ -1,4 +1,4 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { createDocument } from '../../src/js/editor/EditorDocument.js';
 import { openClockedGame, reloadGame, advanceUntil } from '../helpers/browser-clock.mjs';

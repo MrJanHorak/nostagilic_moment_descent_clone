@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../helpers/browser-test.mjs';
 
 test('builder: put a mine in a campaign and write the story line without leaving', async ({ page }, info) => {
   const errors = []; page.on('pageerror', error => errors.push(error.message));

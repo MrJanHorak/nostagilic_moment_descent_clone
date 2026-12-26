@@ -1,9 +1,10 @@
 import { openAuthoringPanels } from '../helpers/editor-layout.mjs';
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from '../helpers/browser-test.mjs';
 import { readFile } from 'node:fs/promises';
 import { PerspectiveCamera, Vector3 } from 'three';
 import compileLevelDocument from '../../src/js/core/levels/document/compileLevelDocument.js';
 import { advanceUntil } from '../helpers/browser-clock.mjs';
+import { drawOnDemand } from '../helpers/browser-drawing.mjs';
 
 const test = base.extend({
   cleanBrowser: [async ({ page }, use) => {
@@ -27,7 +28,7 @@ async function projectStarter(page, point) {
 }
 
 test('designer vertical: attach a shaft from a floor menu, author a hatch and fly through two vertical passages', async ({ page }, testInfo) => {
-  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start });
+  const start = Date.UTC(2026, 0, 1); await page.clock.install({ time: start }); await drawOnDemand(page);
   await page.setViewportSize({ width: 1280, height: 800 }); await page.goto('http://127.0.0.1:5184/editor.html?start=blank'); await openAuthoringPanels(page);
   await page.getByRole('button', { name: 'Playtest level', exact: true }).waitFor({ state: 'visible' }); await page.clock.pauseAt(start + 3600000);
   const floor = await projectStarter(page, [0, -5.5, 0]); await page.mouse.click(floor.x, floor.y, { button: 'right' });
