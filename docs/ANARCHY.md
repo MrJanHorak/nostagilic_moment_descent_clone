@@ -62,7 +62,7 @@ Run it with `npm run server` (default port 8787). `PORT`, `HOST` and `ALLOW_ORIG
   - The address comes from `X-Forwarded-For` only when the request arrives from the same machine (Caddy in the GCP setup); a client connecting directly cannot claim another address. The score and level-upload rate limits use the same rule (`server/ClientAddress.mjs`).
 - **WebSocket layer:** `server/WebSocket.mjs`, a small RFC 6455 implementation (text and control frames; client frames must be masked; 4 KB message limit).
 
-**Hosting:** Netlify serves static files only, so the server needs a Node host that allows WebSockets (Fly.io, Render, Railway, or any small VPS behind TLS, giving `wss://`). Bandwidth is small: a full 8-pilot snapshot is about 1–2 KB, 20 times a second per player.
+**Hosting:** Netlify serves static files only, so the server needs a Node host that allows WebSockets (Fly.io, Render, Railway, or any small VPS behind TLS, giving `wss://`). A full 8-pilot snapshot is about 2 KB of text, 20 times a second per player; compressed on the wire (permessage-deflate, December 26, 2026) that is about 21–25 MB an hour per player.
 
 ## Playing online
 

@@ -65,7 +65,7 @@ First written as an evaluation on Nov 23 from commit 8865550 (74 commits, 507 te
   - **Editor save line** says when work exists only in this browser and when it was last exported.
   - **Playtest kit** (`docs/PLAYTEST_KIT.md`).
   - **Reactor escape drama** (merged as PR #1): during the countdown a klaxon, rising rumble, quickening alarm pulses, red emergency light and screen edge, camera tremor, call-outs at 60/30/20 s and a big 10…1; when time runs out a blast, fire filling the tunnel and embers, then the meltdown screen, which says how far the exit was and whether the boost went unused. Presentation only (replays unaffected); gentler with Visual hit cues off. (`core/EscapeTension.js`, `core/AlarmSounds.js`, `effects/ReactorDrama.js`.)
-- **Hosting:** free e2-micro VM on GCP (`deploy/gcp/`) with Caddy, sslip.io TLS and systemd; `VITE_GAME_SERVER` set on Netlify (Nov 27). About 6–15% of one core per room and ~120 MB/hour of traffic per pilot before bots. CI browser checks are informational because hosted runners time out.
+- **Hosting:** free e2-micro VM on GCP (`deploy/gcp/`) with Caddy, sslip.io TLS and systemd; `VITE_GAME_SERVER` set on Netlify (Nov 27). About 6–15% of one core per room and, compressed, 21–25 MB/hour of traffic per pilot (160–230 MB before December 26). CI browser checks are informational because hosted runners time out.
 
 ## Owner to-do (Dec 10)
 1. **Run the five first-session playtests** (see Playtest plan) and fix the top three problems.
